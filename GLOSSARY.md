@@ -11,7 +11,7 @@ A notification the Command Center sends to the Companion App: one per Needs you 
 _Avoid_: Push (that is the Pushover notification), alert
 
 **Needs-you Card**:
-The Companion App's Live Activity on the Lock Screen: how many Needs you entries are open and the top one. Tapping it opens that entry.
+The Companion App's Live Activity on the Lock Screen, also shown in the paired Apple Watch's Smart Stack: how many Needs you entries are open and the top one. Tapping it opens that entry (on the watch: offers to open it on the iPhone).
 _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)
 
 **Push Action**:

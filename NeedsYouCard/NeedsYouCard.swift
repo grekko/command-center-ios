@@ -8,12 +8,13 @@ struct NeedsYouCardBundle: WidgetBundle {
     var body: some Widget { NeedsYouCard() }
 }
 
-/// The Needs-you Card (spec NC-4…6): how many Needs you entries are open and the top one.
+/// The Needs-you Card (spec NC-4…6, NC-9…10): how many Needs you entries are open and the top one.
 /// Tapping it opens the top entry's page through the app's `cc-ios://` link.
+/// The `.small` family is the paired Apple Watch's Smart Stack.
 struct NeedsYouCard: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NeedsYouAttributes.self) { context in
-            LockScreenView(state: context.state)
+            CardView(state: context.state)
                 .widgetURL(PushTarget(path: context.state.topPath).deepLink)
                 .activityBackgroundTint(nil)
         } dynamicIsland: { context in
@@ -38,6 +39,36 @@ struct NeedsYouCard: Widget {
             .widgetURL(PushTarget(path: state.topPath).deepLink)
             .keylineTint(Color("AccentColor"))
         }
+        .supplementalActivityFamilies([.small])
+    }
+}
+
+/// Picks the layout for where the Card is shown: Lock Screen (`.medium`) or Apple Watch (`.small`).
+struct CardView: View {
+    let state: NeedsYouState
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .small: WatchView(state: state)
+        default: LockScreenView(state: state)
+        }
+    }
+}
+
+/// The Apple Watch Smart Stack layout (NC-9): the headline and the top entry's title, no body.
+struct WatchView: View {
+    let state: NeedsYouState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label(cardHeadline(state.count), systemImage: "person.crop.circle.badge.exclamationmark")
+                .font(.headline)
+                .foregroundStyle(Color("AccentColor"))
+            Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
     }
 }
 
@@ -46,7 +77,7 @@ struct LockScreenView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(headline, systemImage: "person.crop.circle.badge.exclamationmark")
+            Label(cardHeadline(state.count), systemImage: "person.crop.circle.badge.exclamationmark")
                 .font(.headline)
                 .foregroundStyle(Color("AccentColor"))
             Entry(state: state)
@@ -54,10 +85,11 @@ struct LockScreenView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
     }
+}
 
-    private var headline: String {
-        String(localized: "\(state.count) need you", comment: "card.count: Needs-you Card headline; plural one is \"1 needs you\"")
-    }
+/// card.count, shared by the Lock Screen and the Apple Watch.
+func cardHeadline(_ count: Int) -> String {
+    String(localized: "\(count) need you", comment: "card.count: Needs-you Card headline; plural one is \"1 needs you\"")
 }
 
 struct Entry: View {
@@ -78,4 +110,9 @@ struct Entry: View {
     NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you",
                   topBody: "Should the Needs-you Card show the oldest entry or the newest one on top?", topPath: "/projects/1")
     NeedsYouState(count: 1, topTitle: "Command Center · low disk", topBody: "8 GB free", topPath: "/")
+}
+
+#Preview("Apple Watch", traits: .fixedLayout(width: 184, height: 90)) {
+    WatchView(state: NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you",
+                                   topBody: "", topPath: "/projects/1"))
 }
