@@ -6,7 +6,7 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
 
 - [ ] **Confirm your iPhone runs iOS 26 or later.** Why: the app's minimum is iOS 26. Settings → General → About → iOS Version.
 - [x] **Register the App ID and create the app in App Store Connect.** Done 2026-11-07: "CC-iOS", bundle `de.grekko.cc-ios`, Apple ID 6832003961. Push Notifications on the bundle ID gets switched on by a Worker.
-- [ ] **Create the APNs key and save it.** Why: the Command Center needs it to send App Pushes and update the Needs-you Card. Apple shows the download only once.
+- [x] **Create the APNs key and save it.** (done 2026-11-07: Key ID 379F5C574M, file ~/.apns/AuthKey_379F5C574M.p8, mode 600) Why: the Command Center needs it to send App Pushes and update the Needs-you Card. Apple shows the download only once.
       developer.apple.com → Keys → **+** → name "Command Center APNs" → tick **Apple Push Notifications service (APNs)** → Configure: environment **Sandbox & Production**, Key Restriction **Team Scoped (All Topics)** → Save → Register → **Download**. Note the **Key ID**.
       Then, in this chat, run (replace `KEYID` with the Key ID):
       `! mkdir -p ~/.apns && mv ~/Downloads/AuthKey_KEYID.p8 ~/.apns/ && chmod 700 ~/.apns && chmod 600 ~/.apns/AuthKey_KEYID.p8`
