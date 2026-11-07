@@ -73,9 +73,10 @@ struct LinkPolicyTests {
         #expect(LinkPolicy.destination(of: URL(string: "https://cc.grekko.de/projects/1")!, base: base) == .app)
     }
 
-    @Test func accessLoginStaysInTheApp() {
-        #expect(LinkPolicy.destination(of: URL(string: "https://grekko.cloudflareaccess.com/cdn-cgi/access/login/cc.grekko.de")!, base: base) == .app)
-        #expect(LinkPolicy.destination(of: URL(string: "https://cc.grekko.de/cdn-cgi/access/authorized?code=x")!, base: base) == .app)
+    @Test func accessLoginGoesToTheLoginView() {
+        #expect(LinkPolicy.destination(of: URL(string: "https://grekko.cloudflareaccess.com/cdn-cgi/access/login/cc.grekko.de")!, base: base) == .accessLogin)
+        #expect(LinkPolicy.destination(of: URL(string: "https://cc.grekko.de/cdn-cgi/access/authorized?code=x")!, base: base) == .accessLogin)
+        #expect(LinkPolicy.destination(of: URL(string: "http://grekko.cloudflareaccess.com/x")!, base: base) == .external)
     }
 
     @Test func otherHostsLeave() {
@@ -89,6 +90,8 @@ struct LinkPolicyTests {
         let stub = URL(string: "http://localhost:4567")!
         #expect(LinkPolicy.destination(of: URL(string: "http://localhost:4567/projects/1")!, base: stub) == .app)
         #expect(LinkPolicy.destination(of: URL(string: "http://localhost:3000/")!, base: stub) == .external)
+        let fakeAccess = URL(string: "http://127.0.0.1:4567")!
+        #expect(LinkPolicy.destination(of: URL(string: "http://127.0.0.1:4567/login")!, base: stub, access: fakeAccess) == .accessLogin)
     }
 }
 

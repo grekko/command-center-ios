@@ -1,0 +1,19 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld need you" : {
+      "comment" : "card.count: Needs-you Card headline; plural one is \"1 needs you\"",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld needs you" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld need you" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
