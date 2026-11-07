@@ -1,0 +1,3 @@
+# A native Companion App replaces Pushover for Command Center pushes
+
+The Command Center's ADR 0014 chose Pushover and rejected a native app because of the APNs work and TestFlight's 90-day build expiry. In practice its pushes are too many, open no useful context and mix with the Main Operator's other Pushover alerts, so we build the Companion App: Hotwire Native around the existing web UI, with APNs App Pushes and a Needs-you Card. It is used by the Main Operator alone, through TestFlight only; standing permission to upload internal TestFlight builds covers the 90-day expiry. Pushover runs in parallel for 7 days and is then switched off for Command Center pushes, but only if the app was registered and received App Pushes in that time.
