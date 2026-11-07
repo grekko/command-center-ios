@@ -1,0 +1,26 @@
+#!/bin/bash
+# Creates the two App Store provisioning profiles bin/testflight signs with, and installs them on this Mac.
+# Needs the Main Operator's approval (an App Store Connect write): auto mode refuses it for Sessions.
+#   CC-iOS App Store                  de.grekko.cc-ios               (bundle id UVRQ9DF4Q5)
+#   CC-iOS Needs-you Card App Store   de.grekko.cc-ios.NeedsYouCard  (bundle id QXB35YXM2C)
+# Both use the team's Apple Distribution certificate 2S8KFH6D3N (expires 2027-10-29).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p tmp
+for entry in "CC-iOS App Store:UVRQ9DF4Q5:app" "CC-iOS Needs-you Card App Store:QXB35YXM2C:card"; do
+  IFS=: read -r name bundle tag <<<"$entry"
+  printf '{"data":{"type":"profiles","attributes":{"name":"%s","profileType":"IOS_APP_STORE"},"relationships":{"bundleId":{"data":{"type":"bundleIds","id":"%s"}},"certificates":{"data":[{"type":"certificates","id":"2S8KFH6D3N"}]}}}}\n' \
+    "$name" "$bundle" > "tmp/profile-$tag.json"
+  bin/asc POST /v1/profiles "tmp/profile-$tag.json" > "tmp/profile-$tag.out.json"
+done
+python3 - <<'PY'
+import base64, json, os
+for tag in ("app", "card"):
+    data = json.load(open(f"tmp/profile-{tag}.out.json"))["data"]["attributes"]
+    content = base64.b64decode(data["profileContent"])
+    for folder in ("~/Library/MobileDevice/Provisioning Profiles", "~/Library/Developer/Xcode/UserData/Provisioning Profiles"):
+        folder = os.path.expanduser(folder)
+        os.makedirs(folder, exist_ok=True)
+        open(os.path.join(folder, data["uuid"] + ".mobileprovision"), "wb").write(content)
+    print(f'{data["name"]}: {data["uuid"]}, expires {data["expirationDate"]}')
+PY

@@ -7,3 +7,4 @@ xcuserdata/
 .claude/worktrees/
 .claude/settings.local.json
 tmp/
+*.xcodeproj/

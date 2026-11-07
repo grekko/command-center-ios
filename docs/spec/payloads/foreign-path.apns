@@ -1,0 +1,8 @@
+{
+  "Simulator Target Bundle": "de.grekko.cc-ios",
+  "aps": {
+    "alert": { "title": "Test · foreign path", "body": "Must open the dashboard, never example.com." },
+    "thread-id": "test"
+  },
+  "path": "//example.com/phish"
+}

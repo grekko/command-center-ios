@@ -1,0 +1,77 @@
+import Foundation
+
+/// The Command Center's `/native/*` endpoints (contract: docs/briefs/handoff-command-center-app-pushes.md).
+/// Builds the requests and reads the answers; sending them, with the Access cookie, is the app's job.
+public struct NativeAPI: Sendable {
+    public enum Environment: String, Sendable { case sandbox, production }
+
+    public enum Result: Equatable, Sendable {
+        case ok
+        /// The Access session is missing or expired: Access answered instead of the Command Center (SB-8).
+        case needsLogin
+        case failed(Int?)
+    }
+
+    public let base: URL
+
+    public init(base: URL) { self.base = base }
+
+    public func registerDevice(apnsToken: Data, environment: Environment, pushToStartToken: Data? = nil) -> URLRequest {
+        var body = ["apns_token": apnsToken.hex, "environment": environment.rawValue]
+        body["push_to_start_token"] = pushToStartToken?.hex
+        return post("/native/devices", body)
+    }
+
+    public func registerLiveActivity(activityID: String, pushToken: Data) -> URLRequest {
+        post("/native/live_activities", ["activity_id": activityID, "push_token": pushToken.hex])
+    }
+
+    public func dismissProposal(id: Int) -> URLRequest {
+        post("/native/proposals/\(id)/dismiss", [:])
+    }
+
+    /// A Dismiss answered 409 found the Proposal already approved or dismissed: done, not a failure.
+    public func classifyDismiss(_ response: HTTPURLResponse?) -> Result {
+        if response?.statusCode == 409, response?.url?.host() == base.host() { return .ok }
+        return classify(response)
+    }
+
+    public static func proposalID(userInfo: [AnyHashable: Any]) -> Int? {
+        switch userInfo["proposal_id"] {
+        case let id as Int: id
+        case let id as String: Int(id)
+        default: nil
+        }
+    }
+
+    /// Success only when the Command Center itself answered 2xx with JSON or no content.
+    /// A redirect, an answer from another host (Access's login page after a followed redirect),
+    /// HTML, 401 or 403 all mean the Access session has to be renewed in the web view.
+    public func classify(_ response: HTTPURLResponse?) -> Result {
+        guard let response else { return .failed(nil) }
+        if response.url?.host() != base.host() { return .needsLogin }
+        let status = response.statusCode
+        let isJSON = response.value(forHTTPHeaderField: "Content-Type")?.contains("json") ?? false
+        switch status {
+        case 204: return .ok
+        case 200..<300: return isJSON ? .ok : .needsLogin
+        case 300..<400, 401, 403: return isJSON ? .failed(status) : .needsLogin
+        default: return .failed(status)
+        }
+    }
+
+    /// Every POST is JSON, even an empty `{}`: the Command Center answers anything else with 415.
+    private func post(_ path: String, _ body: [String: String]) -> URLRequest {
+        var request = URLRequest(url: URL(string: path, relativeTo: base)!.absoluteURL, timeoutInterval: 20)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys)
+        return request
+    }
+}
+
+extension Data {
+    /// APNs tokens as lowercase hex, the form APNs providers send them in.
+    var hex: String { map { String(format: "%02x", $0) }.joined() }
+}

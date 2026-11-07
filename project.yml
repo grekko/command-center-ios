@@ -1,0 +1,119 @@
+name: CCiOS
+options:
+  bundleIdPrefix: de.grekko
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  HotwireNative:
+    url: https://github.com/hotwired/hotwire-native-ios
+    exactVersion: 1.3.1
+  CompanionKit:
+    path: Packages/CompanionKit
+settings:
+  base:
+    DEVELOPMENT_TEAM: G42DG8HWAK
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+targets:
+  CCiOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+    dependencies:
+      - package: HotwireNative
+      - package: CompanionKit
+      - target: NeedsYouCard
+    entitlements:
+      path: App/CCiOS.entitlements
+      properties:
+        aps-environment: $(APS_ENVIRONMENT)
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: CC
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        CFBundleURLTypes:
+          - CFBundleURLName: de.grekko.cc-ios
+            CFBundleURLSchemes: [cc-ios]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.grekko.cc-ios
+        PRODUCT_NAME: CCiOS
+        TARGETED_DEVICE_FAMILY: "1"  # iPhone only; XcodeGen's target preset would set 1,2
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+      configs:
+        Debug:
+          APS_ENVIRONMENT: development
+          CODE_SIGN_STYLE: Automatic
+        Release:
+          APS_ENVIRONMENT: production
+          # The Debug test hooks never reach a TestFlight build (testflight.md step 2).
+          EXCLUDED_SOURCE_FILE_NAMES: "Debug*.swift"
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: CC-iOS App Store
+  NeedsYouCard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NeedsYouCard
+      - path: Shared
+    dependencies:
+      - package: CompanionKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: NeedsYouCard/Info.plist
+      properties:
+        CFBundleDisplayName: Needs-you Card
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.grekko.cc-ios.NeedsYouCard
+        PRODUCT_NAME: NeedsYouCard
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+      configs:
+        Debug:
+          CODE_SIGN_STYLE: Automatic
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: CC-iOS Needs-you Card App Store
+schemes:
+  CCiOS:
+    build:
+      targets:
+        CCiOS: all
+    run:
+      config: Debug
+    archive:
+      config: Release

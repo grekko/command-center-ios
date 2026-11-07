@@ -1,0 +1,25 @@
+import Foundation
+
+/// Where a link opens (spec SB-5): the Command Center and its Cloudflare Access login inside the app,
+/// every other site outside it, so claude.ai links reach the Claude app.
+public enum LinkPolicy {
+    public enum Destination: Equatable, Sendable {
+        case app
+        /// The Access login, shown in the app's own login web view rather than a Hotwire screen.
+        case accessLogin
+        case external
+    }
+
+    /// The Cloudflare Access team domain that serves the login of cc.grekko.de.
+    public static let access = URL(string: "https://grekko.cloudflareaccess.com")!
+
+    public static func destination(of url: URL, base: URL, access: URL = access) -> Destination {
+        if sameOrigin(url, base) { return url.path().hasPrefix("/cdn-cgi/access/") ? .accessLogin : .app }
+        if sameOrigin(url, access) { return .accessLogin }
+        return .external
+    }
+
+    static func sameOrigin(_ a: URL, _ b: URL) -> Bool {
+        a.scheme == b.scheme && a.host() == b.host() && a.port == b.port
+    }
+}
