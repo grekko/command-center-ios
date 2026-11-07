@@ -37,3 +37,16 @@ Read `~/scm/command-center-ios/GLOSSARY.md` and `docs/adr/` there (Companion App
 ## Done when
 
 A draft pull request in this repo with the endpoints, APNs sender (alerts and Live Activity), Pushover cutover, ADR and GLOSSARY terms, tests for payload building, collapse, Card start/update/end and cutover rules; the Access session set to 30 days; and the Handback names what the iOS Project must know (final contract, anything changed).
+
+## Contract additions from the #459 server Worker (relayed by the Orchestrator, 2026-11-07)
+
+1. Every `/native/*` POST sends `Content-Type: application/json`, also the Dismiss (body `{}`); anything else gets 415.
+2. Success is 204; 422 is bad input. Dismiss answers 409 `{error}` when the Proposal was already approved or dismissed (the app treats it as done) and 404 for an unknown id.
+3. App Push: the first push of an entry has sound "default"; a replacement under the same `apns-collapse-id` is `interruption-level: passive` without sound. Collapse id = entry id (e.g. `waiting:<uuid>`), or its SHA256 hex when longer than 64 bytes. A push carries either `url` (claude.ai Remote Control) or `path: "/"`, never both. Body ≤ 200 characters.
+4. Needs-you Card: `top_path` is always `/`. Start: event `start`, `attributes-type` `NeedsYouAttributes`, attributes `{}`, alert title "Needs you", body "<count> open · <top_title>", no sound. No updates until the app posts the update token to `/native/live_activities` (as soon as `pushTokenUpdates` yields it, and on every rotation). End: event `end`, `dismissal-date` now. Restart by push-to-start after 8 h while entries remain.
+5. `/native/live_activities` carries no environment; the server uses the environment of the device registered most recently.
+6. Needs you holds no Proposals today, so no push carries `PROPOSAL` or `proposal_id` yet; the app has the Dismiss action anyway.
+7. The Access session is 730 h, Cloudflare's maximum.
+8. Devices answering 410/BadDeviceToken are deleted; the app registers on every launch (upsert).
+
+The app sends APNs tokens (device, push-to-start, update) as lowercase hex.

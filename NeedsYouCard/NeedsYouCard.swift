@@ -36,7 +36,7 @@ struct NeedsYouCard: Widget {
                 Text(state.count, format: .number).monospacedDigit()
             }
             .widgetURL(PushTarget(path: state.topPath).deepLink)
-            .keylineTint(.accentColor)
+            .keylineTint(Color("AccentColor"))
         }
     }
 }
@@ -48,7 +48,7 @@ struct LockScreenView: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(headline, systemImage: "person.crop.circle.badge.exclamationmark")
                 .font(.headline)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color("AccentColor"))
             Entry(state: state)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

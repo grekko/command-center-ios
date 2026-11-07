@@ -8,7 +8,7 @@ enum NativeClient {
     /// launch (a Dismiss from the Lock Screen) no page has loaded, so `HTTPCookieStorage` may be empty.
     /// Redirects are not followed, so an expired Access session shows as a redirect, not as Access's login page.
     @MainActor
-    static func send(_ request: URLRequest) async -> NativeAPI.Result {
+    static func send(_ request: URLRequest, isDismiss: Bool = false) async -> NativeAPI.Result {
         var request = request
         let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
         if let url = request.url {
@@ -22,7 +22,8 @@ enum NativeClient {
         request.httpShouldHandleCookies = false
         do {
             let (_, response) = try await URLSession.shared.data(for: request, delegate: NoRedirects())
-            let result = AppConfig.api.classify(response as? HTTPURLResponse)
+            let http = response as? HTTPURLResponse
+            let result = isDismiss ? AppConfig.api.classifyDismiss(http) : AppConfig.api.classify(http)
             log.info("\(request.httpMethod ?? "", privacy: .public) \(request.url?.path() ?? "", privacy: .public) → \(String(describing: result), privacy: .public)")
             return result
         } catch {

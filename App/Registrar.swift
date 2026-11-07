@@ -56,10 +56,13 @@ final class Registrar {
         Task { await sendDevice() }
     }
 
-    private func observe(_ activity: Activity<NeedsYouAttributes>) {
+    func observe(_ activity: Activity<NeedsYouAttributes>) {
         guard observedCards.insert(activity.id).inserted else { return }
         Task {
-            for await token in activity.pushTokenUpdates { await sendCard(id: activity.id, token: token) }
+            for await token in activity.pushTokenUpdates {
+                log.info("Card \(activity.id, privacy: .public) update token")
+                await sendCard(id: activity.id, token: token)
+            }
         }
     }
 

@@ -27,7 +27,13 @@ public struct NativeAPI: Sendable {
     }
 
     public func dismissProposal(id: Int) -> URLRequest {
-        post("/native/proposals/\(id)/dismiss", nil)
+        post("/native/proposals/\(id)/dismiss", [:])
+    }
+
+    /// A Dismiss answered 409 found the Proposal already approved or dismissed: done, not a failure.
+    public func classifyDismiss(_ response: HTTPURLResponse?) -> Result {
+        if response?.statusCode == 409, response?.url?.host() == base.host() { return .ok }
+        return classify(response)
     }
 
     public static func proposalID(userInfo: [AnyHashable: Any]) -> Int? {
@@ -54,14 +60,13 @@ public struct NativeAPI: Sendable {
         }
     }
 
-    private func post(_ path: String, _ body: [String: String]?) -> URLRequest {
+    /// Every POST is JSON, even an empty `{}`: the Command Center answers anything else with 415.
+    private func post(_ path: String, _ body: [String: String]) -> URLRequest {
         var request = URLRequest(url: URL(string: path, relativeTo: base)!.absoluteURL, timeoutInterval: 20)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys)
-        }
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys)
         return request
     }
 }

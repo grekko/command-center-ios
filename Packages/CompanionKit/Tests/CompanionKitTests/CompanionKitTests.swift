@@ -129,11 +129,21 @@ struct NativeAPITests {
         #expect(body["push_token"] as? String == "dead")
     }
 
-    @Test func dismiss() {
+    @Test func dismiss() throws {
         let request = api.dismissProposal(id: 459)
         #expect(request.url?.absoluteString == "https://cc.grekko.de/native/proposals/459/dismiss")
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
+        // The server answers 415 without a JSON content type, even for an empty body.
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(try json(request).isEmpty)
+    }
+
+    @Test func dismissOfAnAlreadyDecidedProposalIsDone() {
+        #expect(api.classifyDismiss(response(409, "https://cc.grekko.de/native/proposals/1/dismiss")) == .ok)
+        #expect(api.classifyDismiss(response(404, "https://cc.grekko.de/native/proposals/1/dismiss")) == .failed(404))
+        #expect(api.classifyDismiss(response(204, type: nil)) == .ok)
+        #expect(api.classify(response(409)) == .failed(409))
     }
 
     @Test func proposalIDFromPayload() throws {
@@ -170,6 +180,7 @@ struct NativeAPITests {
 
     @Test func serverErrorFails() {
         #expect(api.classify(response(500)) == .failed(500))
+        #expect(api.classify(response(422)) == .failed(422))
         #expect(api.classify(response(404)) == .failed(404))
         #expect(api.classify(nil) == .failed(nil))
     }

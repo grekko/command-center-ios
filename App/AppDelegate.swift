@@ -44,7 +44,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let background = UIApplication.shared.beginBackgroundTask(withName: "Dismiss")
         defer { UIApplication.shared.endBackgroundTask(background) }
         let id = NativeAPI.proposalID(userInfo: content.userInfo)
-        let result: NativeAPI.Result = if let id { await NativeClient.send(AppConfig.api.dismissProposal(id: id)) } else { .failed(nil) }
+        let result: NativeAPI.Result = if let id { await NativeClient.send(AppConfig.api.dismissProposal(id: id), isDismiss: true) } else { .failed(nil) }
         log.info("Dismiss proposal \(id ?? -1) → \(String(describing: result), privacy: .public)")
         guard result != .ok else { return }
 

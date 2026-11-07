@@ -11,7 +11,7 @@ Journeys, one file each, criteria ids by prefix:
 | Dismiss a Proposal from its App Push | `dismiss-proposal.md` | `DP` |
 | Needs-you Card on the Lock Screen | `needs-you-card.md` | `NC` |
 
-The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459). This spec builds against it unchanged, plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
+The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459), including its "Contract additions" section from the server Worker. This spec builds against it unchanged, plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
 
 ## Decisions
 
