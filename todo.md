@@ -14,7 +14,7 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
 
 ## Later: the Orchestrator will ask
 
-- [ ] **Approve the Command Center Handoff** on the Command Center card. Why: the server side (APNs sender, device registration, push payloads, Needs-you Card, Pushover cutover, Access session 30 days) belongs to that Project.
+- [x] **Approve the Command Center Handoff** (approved 2026-11-07, #459) on the Command Center card. Why: the server side (APNs sender, device registration, push payloads, Needs-you Card, Pushover cutover, Access session 30 days) belongs to that Project.
 - [ ] **Approve the Specification** (Stage of the iOS Blueprint). Why: Implementation starts only after your OK.
 - [ ] **Install TestFlight on your iPhone and accept the invite** once the first build is up.
 - [ ] **Log in once** in the app through Cloudflare Access and **allow notifications** when asked.
