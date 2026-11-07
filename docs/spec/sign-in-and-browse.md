@@ -27,6 +27,7 @@ The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The
 - **SB-9** Given no network, when the app opens, then the connection error screen shows "Can't reach the Command Center" with Try again, which reloads the page.
 - **SB-10** Given a page, when they pull down, then it reloads.
 - **SB-11** Given a Debug build started with `-baseURL http://localhost:4567`, then the app uses the stub server instead of cc.grekko.de; a Release build ignores the argument (no such code in the binary).
+- **SB-12** Given a form submission that takes a while (＋ Task answers only once its Worker started, seconds), then a spinner shows over the page until the answer is in. Turbo's own progress bar belongs to the browser adapter and doesn't show under Hotwire Native.
 
 ## Kit tests
 

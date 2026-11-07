@@ -4,7 +4,8 @@
     bin/stub-server [port]          # default 4567; then launch the app with -baseURL http://localhost:<port>
 
 - http://localhost:<port> plays the Command Center: a dashboard and a Project page with Turbo, a form that
-  redirects back, a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for a second
+  redirects back, a slow "＋ Task" form below the fold (TASK_DELAY seconds, default 8, then a 303 to / with a
+  one-shot notice, or with TASK_DROP=1 no answer at all; the Command Center's keep-draft logic inline), a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for a second
   Dismiss, 415 without a JSON content type). Every request is logged, /native/* with its body.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie the Command Center
   redirects there; its login form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets
@@ -19,10 +20,14 @@ from urllib.parse import parse_qs, quote, urlparse
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 4567
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TURBO = os.environ.get("TURBO_JS") or next(iter(sorted(glob.glob(os.path.expanduser(
-    "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")))), None)
+# The Command Center's Ruby (Homebrew) first: its turbo-rails is the version cc.grekko.de serves.
+TURBO = os.environ.get("TURBO_JS") or next(iter(
+    sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
+    + sorted(glob.glob(os.path.expanduser(
+        "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
 tokens = set()
 dismissed = set()
+flash = []  # one-shot notices, like Rails' flash: the next dashboard render shows and drops them
 
 
 def jwt():
@@ -33,7 +38,15 @@ def jwt():
 def page(title, body):
     return f"""<!DOCTYPE html><html><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script type="module" src="/turbo.min.js"></script></head>
+<script type="module" src="/turbo.min.js"></script>
+<meta name="turbo-refresh-method" content="morph"><meta name="turbo-refresh-scroll" content="preserve">
+<script>// CC's keep_draft_controller.js without Stimulus: drafts survive a reload, dropped after a successful submit renders
+const key = f => f.form && f.name ? `keep-draft:${{f.form.action}}#${{f.name}}` : null; let sent = null;
+addEventListener("input", e => {{ const k = key(e.target); if (k) localStorage.setItem(k, e.target.value) }});
+addEventListener("turbo:submit-end", e => {{ if (e.detail.success) sent = [...e.target.querySelectorAll("textarea")].map(key) }});
+const restore = () => {{ if (sent && !document.querySelector("[role=alert]")) sent.forEach(k => localStorage.removeItem(k)); sent = null;
+  for (const f of document.querySelectorAll("textarea")) {{ const d = localStorage.getItem(key(f)); if (d != null && f.value == f.defaultValue) f.value = d }} }};
+addEventListener("turbo:render", restore); addEventListener("turbo:load", restore)</script></head>
 <body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px"><h1>{title}</h1>{body}</body></html>"""
 
 
@@ -89,10 +102,15 @@ class Handler(BaseHTTPRequestHandler):
         if not self.signed_in():
             return self.to_login()
         if url.path == "/":
-            body = ('<p><a href="/projects/1">Project Command Center iOS</a></p>'
+            notices = "".join(f'<p role="status" style="background:#dfd">{n}</p>' for n in flash)
+            flash.clear()
+            body = (notices + '<p><a href="/projects/1">Project Command Center iOS</a></p>'
                     '<p><a href="https://claude.ai/code" target="_blank">Remote Control link</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
-                    f'<p>Dismissed: {sorted(dismissed)}</p>' + "<p>filler</p>" * 40)
+                    f'<p>Dismissed: {sorted(dismissed)}</p>' + "<p>filler</p>" * 25 +
+                    '<details><summary>＋ Task</summary><form method="post" action="/projects/1/tasks">'
+                    '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>'
+                    + "<p>filler</p>" * 15)
             return self.send(200, page("CC", body).encode())
         if url.path.startswith("/projects/"):
             return self.send(200, page("Command Center iOS", '<p><a href="/">Dashboard</a></p>').encode())
@@ -118,6 +136,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(409, b'{"error":"already dismissed"}', "application/json")
                 dismissed.add(proposal)
             return self.send(204)
+        if url.path.endswith("/tasks"):  # "+ Task": the Command Center starts the Worker before answering (seconds)
+            time.sleep(float(os.environ.get("TASK_DELAY", 8)))
+            flash.append(f"Started Worker for: {parse_qs(body.decode()).get('brief', [''])[0][:40]}")
+            if os.environ.get("TASK_DROP"):  # the Worker started, but the answer never reaches the app
+                self.close_connection = True
+                return
+            return self.send(303, headers=[("Location", f"http://localhost:{PORT}/")])  # absolute, like Rails
         if url.path.endswith("/dismiss"):
             dismissed.add(url.path.split("/")[2])
             return self.redirect("/")
