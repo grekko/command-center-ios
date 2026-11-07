@@ -16,6 +16,11 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
       developer.apple.com → Certificates, IDs & Profiles → Identifiers → **de.grekko.cc-ios** → tick **Push Notifications** → Save.
       Then **+** → App IDs → App → Description "CC-iOS Needs-you Card", Bundle ID explicit `de.grekko.cc-ios.NeedsYouCard`, no capabilities → Continue → Register.
 
+- [ ] **Let the TestFlight setup run** (App Store Connect writes auto mode refuses for Sessions). Why: the first build needs two App Store provisioning profiles (the app and its Needs-you Card extension) and the internal TestFlight group with you in it. Either tell the Orchestrator "approve make-profiles, testflight-group and the upload" so a Worker runs them, or run them yourself in a Session at the repo root (the branch `worktree-build-v1-app-0f25` or `main` once merged):
+      `! bin/make-profiles` (creates "CC-iOS App Store" and "CC-iOS Needs-you Card App Store", installs them on this Mac)
+      `! bin/testflight-group` (group "Main Operator", all builds, you as tester)
+      Then the upload, which the standing permission covers but auto mode still asks for: `! git worktree add -q --detach "$PWD/tmp/tf" HEAD && (cd tmp/tf && bin/testflight); git worktree remove --force tmp/tf`
+
 ## Later: the Orchestrator will ask
 
 - [x] **Approve the Command Center Handoff** (approved 2026-11-07, #459) on the Command Center card. Why: the server side (APNs sender, device registration, push payloads, Needs-you Card, Pushover cutover, Access session 30 days) belongs to that Project.
