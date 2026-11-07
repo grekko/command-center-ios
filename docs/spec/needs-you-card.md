@@ -1,6 +1,6 @@
-# Journey: Needs-you Card on the Lock Screen
+# Journey: Needs-you Card on the Lock Screen and the Apple Watch
 
-Persona: the Main Operator. Screens: the Lock Screen and the Dynamic Island.
+Persona: the Main Operator. Screens: the Lock Screen, the Dynamic Island and the paired Apple Watch's Smart Stack.
 
 The Needs-you Card is a Live Activity the Command Center starts, updates and ends by push (#459): started by push-to-start when Needs you goes from empty to non-empty, updated on each change, ended when empty, restarted if iOS ended it. The app's part: offer the tokens and draw the Card.
 
@@ -20,6 +20,8 @@ The Needs-you Card is a Live Activity the Command Center starts, updates and end
 - **NC-6** Given a running Card, when the Main Operator taps it, then the app opens `top_path` (validated as in `AP-3`; invalid or empty opens the dashboard).
 - **NC-7** Given the server ends the Card (count 0), then it disappears; the app does nothing itself.
 - **NC-8** Given the Info.plist, then `NSSupportsLiveActivities` is `YES` and `NSSupportsLiveActivitiesFrequentUpdates` is `YES` (Needs you can change often).
+- **NC-9** Given a running Card and an Apple Watch paired with the iPhone, then the Card appears in the watch's Smart Stack (iOS does this itself, no Watch app) in its own `.small` layout: headline "3 need you" ("1 needs you", the same `card.count`) and below it `top_title` (up to 2 lines, truncated); no `top_body`. The Lock Screen is unchanged (`NC-4`).
+- **NC-10** Given the Card in the watch's Smart Stack, when the Main Operator taps it, then watchOS shows the Card with the option to open the app on the iPhone (the system's behaviour, per Apple's "Launching your app from a Live Activity"); opening it there behaves as `NC-6`.
 
 ## Checks without #459
 
