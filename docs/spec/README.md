@@ -64,3 +64,5 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 ## Approved during Implementation
 
 Specification approved 2026-11-07 as written, with its defaulted questions and copy ("approve spec and the two ASC writes").
+
+2026-11-07: Approve from a push (`approve-proposal.md`, ADR 0005), decided by the Main Operator ("q21 want it"), reversing "Approve never from a push". Its copy awaits approval.
