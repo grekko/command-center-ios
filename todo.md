@@ -12,6 +12,10 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
       `! mkdir -p ~/.apns && mv ~/Downloads/AuthKey_KEYID.p8 ~/.apns/ && chmod 700 ~/.apns && chmod 600 ~/.apns/AuthKey_KEYID.p8`
       Never paste the key's content into chat.
 
+- [ ] **Let a Worker change the App ID in App Store Connect** (or do it yourself). Why: App Pushes need the Push Notifications capability on `de.grekko.cc-ios`, and the Needs-you Card needs its own App ID `de.grekko.cc-ios.NeedsYouCard`. A Worker tried this through the API on 2026-11-07; auto mode refused the write. Either reply "approve the two ASC writes" to the Orchestrator, or by hand:
+      developer.apple.com → Certificates, IDs & Profiles → Identifiers → **de.grekko.cc-ios** → tick **Push Notifications** → Save.
+      Then **+** → App IDs → App → Description "CC-iOS Needs-you Card", Bundle ID explicit `de.grekko.cc-ios.NeedsYouCard`, no capabilities → Continue → Register.
+
 ## Later: the Orchestrator will ask
 
 - [ ] **Approve the Command Center Handoff** on the Command Center card. Why: the server side (APNs sender, device registration, push payloads, Needs-you Card, Pushover cutover, Access session 30 days) belongs to that Project.

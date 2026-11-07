@@ -1,0 +1,33 @@
+# Journey: Sign in and browse the web UI
+
+Persona: the Main Operator, on their iPhone with iOS 26 or later. Screens: the live pages of cc.grekko.de (dashboard `/`, Project `/projects/:id`, history `/projects/:id/history`) and the Cloudflare Access login.
+
+## Behaviour
+
+The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The first time, Cloudflare Access sits in front: its email one-time-PIN login shows inside the app, and the Access cookie it sets is kept for the Access session (30 days, set by #459). Every page and form of the web UI works as in Safari; links leave the app only for other sites. Once a signed-in page has loaded, the app asks for notification permission (once), registers for App Pushes and posts its tokens to the Command Center on every launch.
+
+## States
+
+- First launch, not signed in: Access login page.
+- Signed in: dashboard; pushed pages have a back button and the page's `<title>` as title.
+- Access session expired: the next load shows the Access login again; after it, the app returns to the page that was asked for (Access's `redirect_url`).
+- Offline or server down: connection error screen with Try again.
+- Notifications denied: the app works as a browser; no prompt again (iOS Settings changes it).
+
+## Acceptance criteria
+
+- **SB-1** Given a fresh install, when the Main Operator opens the app, then the Access login of `grekko.cloudflareaccess.com` shows inside the app (not in Safari), and after entering the PIN the dashboard `/` shows.
+- **SB-2** Given the Main Operator signed in, when they quit the app and open it again (within the Access session), then the dashboard shows without a login.
+- **SB-3** Given the dashboard, when they tap a Project, then its page is pushed with a back button; when they go back, the dashboard shows at its scroll position.
+- **SB-4** Given any page, when they submit a form that redirects back to the same page (e.g. Approve, Dismiss, Run mode), then the page updates in place and no new screen is pushed.
+- **SB-5** Given a page with a link to another host (a Session's claude.ai Remote Control link, a GitHub link), when they tap it, then it opens outside the app (`UIApplication.open`: the Claude app for claude.ai links if installed, else Safari), and the app stays on its page.
+- **SB-6** Given a signed-in page has loaded, when the app sends a native request to `/native/*`, then the request carries the `CF_Authorization` cookie (checked on the live server: `POST /native/devices` answers 2xx, not a redirect to Access).
+- **SB-7** Given the first signed-in page load, then the app asks for notification permission once (alert, sound, badge not requested); on Allow it registers for remote notifications and posts `POST /native/devices {apns_token, environment, push_to_start_token}` once both tokens are known; on every later launch it posts again (upsert).
+- **SB-8** Given a native request whose answer is a redirect away from cc.grekko.de or a 200 that isn't JSON, then the Kit classifies it as "needs login", never as success, and the app retries the registration after the next signed-in page load.
+- **SB-9** Given no network, when the app opens, then the connection error screen shows "Can't reach the Command Center" with Try again, which reloads the page.
+- **SB-10** Given a page, when they pull down, then it reloads.
+- **SB-11** Given a Debug build started with `-baseURL http://localhost:4567`, then the app uses the stub server instead of cc.grekko.de; a Release build ignores the argument (no such code in the binary).
+
+## Kit tests
+
+`SB-5`'s link decision (in app, Access login in app, external) and `SB-8`'s response classification are pure functions in CompanionKit with unit tests.
