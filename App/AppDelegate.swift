@@ -9,10 +9,11 @@ let log = Logger(subsystem: "de.grekko.cc-ios", category: "app")
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     static let proposalCategory = "PROPOSAL"
+    static let approveAction = "APPROVE"
     static let dismissAction = "DISMISS"
 
     // Everything that can arrive before a scene exists is wired here: taps on App Pushes after a cold
-    // launch, the background Dismiss and the Card's token wakeups.
+    // launch, the background Push Actions and the Card's token wakeups.
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         #if DEBUG
@@ -20,11 +21,15 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         let center = UNUserNotificationCenter.current()
         center.delegate = self
+        // Approve first: the Apple Watch's double-tap runs a notification's first button (ADR 0005).
+        let approve = UNNotificationAction(identifier: Self.approveAction,
+                                           title: String(localized: "push.action.approve", defaultValue: "Approve"),
+                                           options: [.authenticationRequired])
         let dismiss = UNNotificationAction(identifier: Self.dismissAction,
                                            title: String(localized: "push.action.dismiss", defaultValue: "Dismiss"),
                                            options: [.destructive, .authenticationRequired])
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: Self.proposalCategory, actions: [dismiss], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Self.proposalCategory, actions: [approve, dismiss], intentIdentifiers: []),
         ])
         Registrar.shared.start()
         DebugHooks.run()
@@ -39,24 +44,39 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         log.error("APNs registration failed: \(error.localizedDescription, privacy: .public)")
     }
 
-    /// The Push Action Dismiss (spec DP-3…5): runs without bringing the app to the front.
-    private func dismissProposal(_ content: UNNotificationContent) async {
-        let background = UIApplication.shared.beginBackgroundTask(withName: "Dismiss")
+    /// A Push Action on a Proposal, Approve (spec PA-3…5) or Dismiss (DP-3…5): runs without bringing the app to the front.
+    private func decide(_ action: Decision, _ content: UNNotificationContent) async {
+        let background = UIApplication.shared.beginBackgroundTask(withName: action.name)
         defer { UIApplication.shared.endBackgroundTask(background) }
         let id = NativeAPI.proposalID(userInfo: content.userInfo)
-        let result: NativeAPI.Result = if let id { await NativeClient.send(AppConfig.api.dismissProposal(id: id), isDismiss: true) } else { .failed(nil) }
-        log.info("Dismiss proposal \(id ?? -1) → \(String(describing: result), privacy: .public)")
+        let result: NativeAPI.Result = if let id { await NativeClient.send(action.request(id), isDecision: true) } else { .failed(nil) }
+        log.info("\(action.name, privacy: .public) proposal \(id ?? -1) → \(String(describing: result), privacy: .public)")
         guard result != .ok else { return }
 
-        // DP-4: never fail silently. Tapping this notice opens the Proposal's page.
+        // PA-4 / DP-4: never fail silently. Tapping this notice opens the Proposal's page.
         let notice = UNMutableNotificationContent()
-        notice.title = String(localized: "push.dismiss.failed.title", defaultValue: "Dismiss didn't go through")
-        notice.body = String(format: String(localized: "push.dismiss.failed.body", defaultValue: "%@. Open to dismiss it in the app."),
-                             content.body)
+        notice.title = action.failedTitle
+        notice.body = String(format: action.failedBody, content.body)
         notice.threadIdentifier = content.threadIdentifier
         notice.userInfo = ["path": content.userInfo["path"] as? String ?? "/"]
         try? await UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: "dismiss-failed-\(id ?? 0)", content: notice, trigger: nil))
+            UNNotificationRequest(identifier: "\(action.name.lowercased())-failed-\(id ?? 0)", content: notice, trigger: nil))
+    }
+
+    private struct Decision: Sendable {
+        let name: String
+        let request: @Sendable (Int) -> URLRequest
+        let failedTitle: String
+        let failedBody: String
+
+        static let approve = Decision(
+            name: "Approve", request: { AppConfig.api.approveProposal(id: $0) },
+            failedTitle: String(localized: "push.approve.failed.title", defaultValue: "Approve didn't go through"),
+            failedBody: String(localized: "push.approve.failed.body", defaultValue: "%@. Open to approve it in the app."))
+        static let dismiss = Decision(
+            name: "Dismiss", request: { AppConfig.api.dismissProposal(id: $0) },
+            failedTitle: String(localized: "push.dismiss.failed.title", defaultValue: "Dismiss didn't go through"),
+            failedBody: String(localized: "push.dismiss.failed.body", defaultValue: "%@. Open to dismiss it in the app."))
     }
 }
 
@@ -72,9 +92,10 @@ extension AppDelegate: @preconcurrency UNUserNotificationCenterDelegate {
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let content = response.notification.request.content
         switch response.actionIdentifier {
-        case Self.dismissAction:
+        case Self.approveAction, Self.dismissAction:
+            let action: Decision = response.actionIdentifier == Self.approveAction ? .approve : .dismiss
             Task {
-                await dismissProposal(content)
+                await decide(action, content)
                 completionHandler()
             }
             return

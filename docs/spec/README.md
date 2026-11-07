@@ -9,6 +9,7 @@ Journeys, one file each, criteria ids by prefix:
 | Sign in and browse the web UI | `sign-in-and-browse.md` | `SB` |
 | Open an App Push | `app-push.md` | `AP` |
 | Dismiss a Proposal from its App Push | `dismiss-proposal.md` | `DP` |
+| Approve a Proposal from its App Push | `approve-proposal.md` | `PA` |
 | Needs-you Card on the Lock Screen and the Apple Watch | `needs-you-card.md` | `NC` |
 
 The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459), including its "Contract additions" section from the server Worker. This spec builds against it unchanged, plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
@@ -35,19 +36,22 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 ## Open questions, defaulted to the recommendation
 
 1. **Ask for notifications when?** After the first page of cc.grekko.de loads signed in (not at first launch, where the Access login is still in front). Default: yes.
-2. **Dismiss needs Face ID on a locked iPhone?** Yes: the action has `.authenticationRequired`. A Dismiss changes state on a system that starts Workers.
+2. **Approve and Dismiss need Face ID on a locked iPhone?** Yes: both actions have `.authenticationRequired`. Both change state on a system that starts Workers.
 3. **Clear delivered App Pushes once their entry is resolved?** Not in v1: it needs a server change (a background push per resolved entry). A later replacement with the same collapse id replaces it; opening the app does not clear the list. Revisit after the 7-day overlap.
 4. **App icon badge with the Needs you count?** Not in v1: the Needs-you Card shows the count. The contract sends no `badge`.
 5. **Pull to refresh** on every page: yes (Hotwire default).
 6. **App Pushes while the app is open:** shown as banners all the same (the Main Operator may be on another page).
-7. **Failed Dismiss:** the app posts a local notification saying so, which opens the Proposal's page (`DP-4`). No silent failure.
+7. **Failed Approve or Dismiss:** the app posts a local notification saying so, which opens the Proposal's page (`PA-4`, `DP-4`). No silent failure.
 
 ## Copy awaiting approval
 
 | Key | Text | Where |
 |---|---|---|
 | App display name | CC | Home Screen |
-| `push.action.dismiss` | Dismiss | Button on a Proposal's App Push |
+| `push.action.approve` | Approve | First button on a Proposal's App Push (added 2026-11-07, awaiting approval) |
+| `push.approve.failed.title` | Approve didn't go through | Local notification (added 2026-11-07, awaiting approval) |
+| `push.approve.failed.body` | %@. Open to approve it in the app. | %@ = the Proposal's push body (added 2026-11-07, awaiting approval) |
+| `push.action.dismiss` | Dismiss | Second button on a Proposal's App Push |
 | `push.dismiss.failed.title` | Dismiss didn't go through | Local notification |
 | `push.dismiss.failed.body` | %@. Open to dismiss it in the app. | %@ = the Proposal's push body (the title) |
 | `card.count` | %d need you / 1 needs you | Needs-you Card headline (Lock Screen and Apple Watch) |

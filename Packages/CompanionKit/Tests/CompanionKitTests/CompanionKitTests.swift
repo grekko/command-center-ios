@@ -139,10 +139,20 @@ struct NativeAPITests {
         #expect(try json(request).isEmpty)
     }
 
-    @Test func dismissOfAnAlreadyDecidedProposalIsDone() {
-        #expect(api.classifyDismiss(response(409, "https://cc.grekko.de/native/proposals/1/dismiss")) == .ok)
-        #expect(api.classifyDismiss(response(404, "https://cc.grekko.de/native/proposals/1/dismiss")) == .failed(404))
-        #expect(api.classifyDismiss(response(204, type: nil)) == .ok)
+    @Test func approve() throws {
+        let request = api.approveProposal(id: 459)
+        #expect(request.url?.absoluteString == "https://cc.grekko.de/native/proposals/459/approve")
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(try json(request).isEmpty)
+    }
+
+    @Test func decisionOnAnAlreadyDecidedProposalIsDone() {
+        for action in ["dismiss", "approve"] {
+            #expect(api.classifyDecision(response(409, "https://cc.grekko.de/native/proposals/1/\(action)")) == .ok)
+            #expect(api.classifyDecision(response(404, "https://cc.grekko.de/native/proposals/1/\(action)")) == .failed(404))
+        }
+        #expect(api.classifyDecision(response(204, type: nil)) == .ok)
         #expect(api.classify(response(409)) == .failed(409))
     }
 

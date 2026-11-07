@@ -15,5 +15,5 @@ The Companion App's Live Activity on the Lock Screen, also shown in the paired A
 _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)
 
 **Push Action**:
-A button on an App Push that acts without opening the app. v1 has one: Dismiss on a Proposal.
+A button on an App Push that acts without opening the app. A Proposal's App Push has two: Approve (first, so the Apple Watch's double-tap approves; ADR 0005) and Dismiss.
 _Avoid_: quick action
