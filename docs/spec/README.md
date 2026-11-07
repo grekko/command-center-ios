@@ -55,6 +55,7 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 | `error.offline.title` | Can't reach the Command Center | Connection error screen |
 | `error.offline.body` | Check your connection, then try again. | Connection error screen |
 | `error.retry` | Try again | Connection error screen |
+| Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation
 

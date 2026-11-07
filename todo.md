@@ -16,10 +16,12 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
       developer.apple.com → Certificates, IDs & Profiles → Identifiers → **de.grekko.cc-ios** → tick **Push Notifications** → Save.
       Then **+** → App IDs → App → Description "CC-iOS Needs-you Card", Bundle ID explicit `de.grekko.cc-ios.NeedsYouCard`, no capabilities → Continue → Register.
 
-- [ ] **Let the TestFlight setup run** (App Store Connect writes auto mode refuses for Sessions). Why: the first build needs two App Store provisioning profiles (the app and its Needs-you Card extension) and the internal TestFlight group with you in it. Either tell the Orchestrator "approve make-profiles, testflight-group and the upload" so a Worker runs them, or run them yourself in a Session at the repo root (the branch `worktree-build-v1-app-0f25` or `main` once merged):
-      `! bin/make-profiles` (creates "CC-iOS App Store" and "CC-iOS Needs-you Card App Store", installs them on this Mac)
-      `! bin/testflight-group` (group "Main Operator", all builds, you as tester)
-      Then the upload, which the standing permission covers but auto mode still asks for: `! git worktree add -q --detach "$PWD/tmp/tf" HEAD && (cd tmp/tf && bin/testflight); git worktree remove --force tmp/tf`
+- [ ] **Let the TestFlight setup run.** Why: the first build needs two App Store provisioning profiles (the app and its Needs-you Card extension), the internal TestFlight group with you in it, and the upload; auto mode refuses these App Store Connect writes for Workers even with your approval in chat. Either run these three in order (any Session; they work from any directory):
+      1. `! /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/bin/make-profiles` (creates "CC-iOS App Store" and "CC-iOS Needs-you Card App Store", installs them on this Mac)
+      2. `! /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/bin/testflight-group` (group "Main Operator", all builds, you as its tester)
+      3. `! git -C /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25 worktree add -q --detach /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/tmp/tf HEAD && (cd /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/tmp/tf && bin/testflight); git -C /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25 worktree remove --force /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/tmp/tf` (archives, signs and uploads the branch head)
+      If this worktree is gone by then: after the branch is merged into `main`, use `/Users/gregoryigelmund/scm/command-center-ios` in place of the worktree path.
+      Or add a Permission Profile allow rule for `bin/asc POST /v1/profiles`, `bin/asc POST /v1/betaGroups`, `bin/asc POST /v1/betaTesters` and `bin/testflight` in this Project, so a Worker can run them (and later uploads, as the standing permission intends).
 
 ## Later: the Orchestrator will ask
 

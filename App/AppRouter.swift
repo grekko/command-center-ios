@@ -43,15 +43,17 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         self.navigator = navigator
         window?.rootViewController = navigator.rootViewController
         navigator.start()
+        // `pending` stays until a page has loaded signed in: if Access takes over first, the next Navigator opens it.
         let target = pending.map { $0.url(base: AppConfig.base) } ?? landed
-        pending = nil
         if let target, target.path() != "/" { navigator.route(target) }
     }
 
     // MARK: NavigatorDelegate
 
     func requestDidFinish(at url: URL) {
-        if AppConfig.destination(of: url) == .app { Registrar.shared.signedInPageLoaded() }
+        guard AppConfig.destination(of: url) == .app else { return }
+        if let pending, url == pending.url(base: AppConfig.base) || pending == .dashboard { self.pending = nil }
+        Registrar.shared.signedInPageLoaded()
     }
 
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
