@@ -9,7 +9,7 @@ Journeys, one file each, criteria ids by prefix:
 | Sign in and browse the web UI | `sign-in-and-browse.md` | `SB` |
 | Open an App Push | `app-push.md` | `AP` |
 | Dismiss a Proposal from its App Push | `dismiss-proposal.md` | `DP` |
-| Needs-you Card on the Lock Screen | `needs-you-card.md` | `NC` |
+| Needs-you Card on the Lock Screen and the Apple Watch | `needs-you-card.md` | `NC` |
 
 The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459), including its "Contract additions" section from the server Worker. This spec builds against it unchanged, plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
 
@@ -50,7 +50,7 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 | `push.action.dismiss` | Dismiss | Button on a Proposal's App Push |
 | `push.dismiss.failed.title` | Dismiss didn't go through | Local notification |
 | `push.dismiss.failed.body` | %@. Open to dismiss it in the app. | %@ = the Proposal's push body (the title) |
-| `card.count` | %d need you / 1 needs you | Needs-you Card headline |
+| `card.count` | %d need you / 1 needs you | Needs-you Card headline (Lock Screen and Apple Watch) |
 | `card.compact` | %d | Dynamic Island, compact trailing and minimal |
 | `error.offline.title` | Can't reach the Command Center | Connection error screen |
 | `error.offline.body` | Check your connection, then try again. | Connection error screen |
