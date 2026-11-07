@@ -7,7 +7,7 @@ The Main Operator's iPhone app for the Command Center: the whole web UI, plus Ap
 _Avoid_: iOS client, wrapper
 
 **App Push**:
-A notification the Command Center sends to the Companion App, one per Needs you entry. A later change to the same entry replaces it rather than adding another. App Pushes are grouped by Project.
+A notification the Command Center sends to the Companion App: one per Needs you entry, and one quiet one (no sound) per new Proposal, which does not count toward the Needs-you Card. A later change to the same entry replaces it rather than adding another. App Pushes are grouped by Project.
 _Avoid_: Push (that is the Pushover notification), alert
 
 **Needs-you Card**:
