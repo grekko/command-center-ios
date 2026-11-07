@@ -5,11 +5,7 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
 ## Now: blocks the build
 
 - [ ] **Confirm your iPhone runs iOS 26 or later.** Why: the app's minimum is iOS 26. Settings → General → About → iOS Version.
-- [ ] **Register the App ID.** Why: App Store Connect needs it before the app exists, and pushes need its capability.
-      developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → **+** → App IDs → App.
-      Team `G42DG8HWAK` · Description "Command Center" · Bundle ID (explicit) `de.grekko.commandcenter` · tick **Push Notifications** · Register.
-- [ ] **Create the app in App Store Connect.** Why: the API can't create apps, and TestFlight needs one.
-      appstoreconnect.apple.com → Apps → **+** → New App · iOS · Name "Command Center" (if taken: "Command Center GI") · language German or English · Bundle ID `de.grekko.commandcenter` · SKU `command-center-ios` · Full Access.
+- [x] **Register the App ID and create the app in App Store Connect.** Done 2026-11-07: "CC-iOS", bundle `de.grekko.cc-ios`, Apple ID 6832003961. Push Notifications on the bundle ID gets switched on by a Worker.
 - [ ] **Create the APNs key and save it.** Why: the Command Center needs it to send App Pushes and update the Needs-you Card. Apple shows the download only once.
       developer.apple.com → Keys → **+** → name "Command Center APNs" → tick **Apple Push Notifications service (APNs)** → Configure: environment **Sandbox & Production**, Key Restriction **Team Scoped (All Topics)** → Save → Register → **Download**. Note the **Key ID**.
       Then, in this chat, run (replace `KEYID` with the Key ID):
@@ -26,4 +22,4 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
 
 ## Decided (2026-11-07)
 
-You alone, TestFlight only · Pushover in parallel 7 days, then off for Command Center pushes if App Pushes arrived · whole web UI in the app, App Pushes open the right page · Push Action: Dismiss on Proposals only · one Needs-you Card · push only Needs you entries, one per entry, replaced on change · grouped by Project · team `G42DG8HWAK`, bundle ID `de.grekko.commandcenter` · Access login in the web view, no service token · ~200 characters of text per push · minimum iOS 26 · Blueprint Stages: Specification, Implementation, TestFlight · standing permission for internal TestFlight uploads of this app only. See `GLOSSARY.md` and `docs/adr/`.
+You alone, TestFlight only · Pushover in parallel 7 days, then off for Command Center pushes if App Pushes arrived · whole web UI in the app, App Pushes open the right page · Push Action: Dismiss on Proposals only · one Needs-you Card · push only Needs you entries, one per entry, replaced on change · grouped by Project · team `G42DG8HWAK`, bundle ID `de.grekko.cc-ios` · Access login in the web view, no service token · ~200 characters of text per push · minimum iOS 26 · Blueprint Stages: Specification, Implementation, TestFlight · standing permission for internal TestFlight uploads of this app only. See `GLOSSARY.md` and `docs/adr/`.
