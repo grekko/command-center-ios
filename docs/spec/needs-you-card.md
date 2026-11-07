@@ -13,7 +13,7 @@ The Needs-you Card is a Live Activity the Command Center starts, updates and end
 ## Acceptance criteria
 
 - **NC-1** Given the content state JSON of the contract, then `NeedsYouAttributes.ContentState` decodes it exactly: `top_title`, `top_body`, `top_path` map through explicit `CodingKeys` (Swift's default keys would not match). A Kit test decodes the contract JSON verbatim.
-- **NC-2** Given the app has launched with notifications allowed, then it reads `Activity<NeedsYouAttributes>.pushToStartTokenUpdates` and sends the token as `push_to_start_token` in `POST /native/devices`, again whenever it changes.
+- **NC-2** Given the app has launched with notifications allowed, then it reads `Activity<NeedsYouAttributes>.pushToStartTokenUpdates` and, whenever a token arrives or changes, posts `POST /native/devices` again with the APNs token plus `push_to_start_token`. Device registration never waits for it (`SB-7`).
 - **NC-3** Given a Card was started (by push or otherwise), then the app observes `Activity<NeedsYouAttributes>.activityUpdates` and each activity's `pushTokenUpdates`, and posts `POST /native/live_activities {activity_id, push_token}` for every new token, also when iOS woke the app in the background for it.
 - **NC-4** Given a running Card, then the Lock Screen shows: headline "3 need you" ("1 needs you"), below it `top_title` and `top_body` (body up to 3 lines, truncated), in the system's Live Activity style with the app's tint, legible in light and dark.
 - **NC-5** Given a running Card on an iPhone with a Dynamic Island, then compact leading shows the app symbol, compact trailing and minimal show the count, expanded shows the Lock Screen content.
