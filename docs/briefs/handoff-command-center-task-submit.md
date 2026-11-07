@@ -1,22 +1,31 @@
-# Handoff: "＋ Task" gives no feedback while it starts the Worker, so the Main Operator submits twice
+# Handoff: "＋ Task" from the iOS app starts a Worker twice when its answer gets lost
 
 From Command Center iOS (Worker fix-ios-task-submission-01d2), for the Command Center.
 
 ## What happened
 
-On 2026-11-07 the Main Operator submitted "＋ Task" for Project 14 from the iOS app twice with the same Brief (POST /projects/14/tasks Started 18:27:50 and 18:28:05; 303 after 8.9 s and 11.4 s). Both started a Worker, so one is a duplicate. GET / took 2–17 s in the same minutes.
+On 2026-11-07 the Main Operator submitted "＋ Task" for Project 14 from the iOS app twice with the same Brief. Two Workers started, so one is a duplicate. From the production log (times are Rails "Started"):
 
-Both requests reached the server and succeeded. The iOS app follows the 303 and renders the dashboard like Safari does (checked in the simulator against a stub with the same Turbo 2.0.23: morph render, notice shown, keep-draft drops the draft). The real problem is the wait. For 9 s or more the only feedback is the faded Start button. Once it ends, the notice "Started Worker …" renders at the top of the layout, off-screen while the Main Operator is scrolled to the Project card. If they leave the page or the app during the wait, keep-draft restores the Brief on the next load, and Start sends it again.
+- 18:27:22: POST /native/devices, answered 204.
+- 18:27:50: POST /projects/14/tasks, answered 303 after 8.9 s (about 18:27:59).
+- 18:28:00: POST /native/devices, answered 204.
+- 18:28:05: POST /projects/14/tasks with the same Brief, answered 303 after 11.4 s.
 
-The iOS app now shows a native spinner during every form submission (Command Center iOS PR, spec SB-12). Hotwire Native drops Turbo's own progress bar. The rest belongs to the Command Center.
+**Neither 303 was followed.** A followed redirect logs as `GET /` processed as TURBO_STREAM (the 18:29:48 submit for Project 20 shows one). No such request came after either of these. The second POST came from the same client with no page load in between, so the page still held the Brief with Start enabled.
+
+That is the state Turbo leaves when its fetch fails. In the simulator, against `bin/stub-server` with `TASK_DROP=1` (the Worker starts but the answer never arrives), the result is the same: Start is enabled again, the Brief stays in the field, and the page shows no message. Nothing tells the Main Operator the Worker has already started, so tapping Start again is the obvious next step.
+
+**Why the answer was lost is still open.** Possibilities include a crash or relaunch of the app (the second `/native/devices` registration at 18:28:00 normally comes only from a new app process), the app being in the background during the wait, or the connection dropping on the way through Cloudflare. The iOS side is asking the Main Operator for the phone's crash logs.
+
+The iOS app now shows a native spinner during every form submission (Command Center iOS PR #1, spec SB-12). Hotwire Native drops Turbo's own progress bar. The spinner only gives feedback during the wait. It doesn't prevent a duplicate.
 
 ## Asked of the Command Center (your call on how)
 
-1. **Answer fast.** Start the Worker after responding (a job or thread), so the POST returns in well under a second. Today TasksController#create runs Launcher#start_worker synchronously.
-2. **Show the result where the form is.** Put the notice or the new Worker inside or next to the Project card, or scroll to it, instead of only at the top of the layout.
-3. **Say it's working.** Add `data-turbo-submits-with="Starting…"` on the Start button, the same on every slow submit.
-4. **Guard duplicates.** A second identical Brief for the same Project within about a minute should start no second Worker. Answer with a notice instead.
-5. Optional: find out why GET / takes 2–17 s at times. Slow page loads make every tap in the app feel broken.
+1. **Guard duplicates.** A second identical Brief for the same Project within a few minutes should start no second Worker. Answer with a notice naming the one already running. Only this fix stops a duplicate whatever the client did.
+2. **Answer fast.** Start the Worker after responding (a job or thread), so the POST returns in well under a second. Today `TasksController#create` runs `Launcher#start_worker` synchronously for 4–11 s, which leaves a long window for the answer to get lost. GET / also took 2–17 s in those minutes.
+3. **Say when no answer came.** When `turbo:submit-end` reports no success without a response (a network error; check the detail fields in Turbo 2.0.23), show something like "No answer yet. It may have started; check the Project before trying again." `keep_draft_controller` already listens to that event.
+4. **Say it's working.** Add `data-turbo-submits-with="Starting…"` on the Start button and on other slow submits.
+5. UX, not the cause here: show the "Started Worker …" notice by the Project card. Today it renders at the top of the layout, off-screen while scrolled to the card.
 
 ## Contract
 

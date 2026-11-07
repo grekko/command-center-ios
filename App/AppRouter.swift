@@ -12,6 +12,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     private var window: UIWindow?
     private var navigator: Navigator?
     private var pending: PushTarget?
+    private var submitting: Visitable?
 
     func attach(_ window: UIWindow) {
         self.window = window
@@ -59,15 +60,13 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// Turbo's progress bar is the browser adapter's; under Hotwire Native a slow submit (＋ Task starts a Worker
     /// before it answers, seconds) showed nothing but a faded button. The spinner is native (spec SB-12).
     func formSubmissionDidStart(to url: URL) {
-        submittingVisitable?.showVisitableActivityIndicator()
+        submitting = navigator?.activeNavigationController.topViewController as? Visitable
+        submitting?.showVisitableActivityIndicator()
     }
 
     func formSubmissionDidFinish(at url: URL) {
-        submittingVisitable?.hideVisitableActivityIndicator()
-    }
-
-    private var submittingVisitable: Visitable? {
-        navigator?.activeNavigationController.topViewController as? Visitable
+        submitting?.hideVisitableActivityIndicator()
+        submitting = nil
     }
 
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {

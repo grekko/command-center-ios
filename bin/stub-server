@@ -5,7 +5,7 @@
 
 - http://localhost:<port> plays the Command Center: a dashboard and a Project page with Turbo, a form that
   redirects back, a slow "＋ Task" form below the fold (TASK_DELAY seconds, default 8, then a 303 to / with a
-  one-shot notice; the Command Center's keep-draft logic inline), a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for a second
+  one-shot notice, or with TASK_DROP=1 no answer at all; the Command Center's keep-draft logic inline), a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for a second
   Dismiss, 415 without a JSON content type). Every request is logged, /native/* with its body.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie the Command Center
   redirects there; its login form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets
@@ -139,6 +139,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.endswith("/tasks"):  # "+ Task": the Command Center starts the Worker before answering (seconds)
             time.sleep(float(os.environ.get("TASK_DELAY", 8)))
             flash.append(f"Started Worker for: {parse_qs(body.decode()).get('brief', [''])[0][:40]}")
+            if os.environ.get("TASK_DROP"):  # the Worker started, but the answer never reaches the app
+                self.close_connection = True
+                return
             return self.send(303, headers=[("Location", f"http://localhost:{PORT}/")])  # absolute, like Rails
         if url.path.endswith("/dismiss"):
             dismissed.add(url.path.split("/")[2])
