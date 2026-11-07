@@ -9,7 +9,21 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Layout
 
-`docs/spec/` (Specification), `docs/adr/`, `docs/briefs/`, `bin/` (helpers). From Implementation: `Packages/CompanionKit` (pure Swift, `swift test`), `App/`, `NeedsYouCard/` (Widget Extension), `project.yml`.
+`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `docs/briefs/`, `bin/` (helpers: `asc`, `testflight`, `stub-server`, `mcp.py`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
+
+## Where code goes
+
+- Logic without UIKit, WebKit or ActivityKit goes in `Packages/CompanionKit`, test-first: `cd Packages/CompanionKit && swift test --scratch-path ../../build/kit`.
+- `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts.
+- Build with `-derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages`.
+
+## Checking on the simulator
+
+1. `bin/stub-server` (plays cc.grekko.de and Cloudflare Access on localhost:4567).
+2. Point Debug builds at it: `xcrun simctl spawn <udid> defaults write de.grekko.cc-ios baseURL http://localhost:4567` (a launch argument is lost when a notification launches the app).
+3. Pushes: `xcrun simctl push <udid> de.grekko.cc-ios docs/spec/payloads/<name>.apns`. Live Activity updates can't be sent this way; they need APNs.
+4. Taps: `MCP_DEVICE=<udid> python3 bin/mcp.py <tool> '<json>'` (mobile-mcp). A local Card: launch with `-startCard YES`.
+5. Logs: `xcrun simctl spawn <udid> log show --info --predicate 'subsystem == "de.grekko.cc-ios"'`. Never `simctl launch --console`.
 
 ## Ground rules
 
