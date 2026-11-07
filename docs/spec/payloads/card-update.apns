@@ -1,0 +1,13 @@
+{
+  "Simulator Target Bundle": "de.grekko.cc-ios",
+  "aps": {
+    "timestamp": 1794064000,
+    "event": "update",
+    "content-state": {
+      "count": 3,
+      "top_title": "Command Center iOS · asks you",
+      "top_body": "Should the Needs-you Card show the oldest entry or the newest one on top?",
+      "top_path": "/projects/1"
+    }
+  }
+}

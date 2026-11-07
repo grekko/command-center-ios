@@ -2,4 +2,4 @@
 
 The Main Operator's iPhone app for the Command Center (cc.grekko.de): the whole web UI through Hotwire Native, App Pushes, the Dismiss Push Action and the Needs-you Card. TestFlight only. Terms: `GLOSSARY.md`; decisions: `docs/adr/`; the Main Operator's own tasks: `todo.md`.
 
-Stage: Specification
+Stage: Implementation

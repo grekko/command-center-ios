@@ -12,14 +12,21 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
       `! mkdir -p ~/.apns && mv ~/Downloads/AuthKey_KEYID.p8 ~/.apns/ && chmod 700 ~/.apns && chmod 600 ~/.apns/AuthKey_KEYID.p8`
       Never paste the key's content into chat.
 
-- [ ] **Let a Worker change the App ID in App Store Connect** (or do it yourself). Why: App Pushes need the Push Notifications capability on `de.grekko.cc-ios`, and the Needs-you Card needs its own App ID `de.grekko.cc-ios.NeedsYouCard`. A Worker tried this through the API on 2026-11-07; auto mode refused the write. Either reply "approve the two ASC writes" to the Orchestrator, or by hand:
+- [x] **Let a Worker change the App ID in App Store Connect** (or do it yourself). Why: App Pushes need the Push Notifications capability on `de.grekko.cc-ios`, and the Needs-you Card needs its own App ID `de.grekko.cc-ios.NeedsYouCard`. A Worker tried this through the API on 2026-11-07; auto mode refused the write. Either reply "approve the two ASC writes" to the Orchestrator, or by hand (done 2026-11-07 by the Orchestrator through the API: Push Notifications on, App ID `de.grekko.cc-ios.NeedsYouCard` id QXB35YXM2C):
       developer.apple.com → Certificates, IDs & Profiles → Identifiers → **de.grekko.cc-ios** → tick **Push Notifications** → Save.
       Then **+** → App IDs → App → Description "CC-iOS Needs-you Card", Bundle ID explicit `de.grekko.cc-ios.NeedsYouCard`, no capabilities → Continue → Register.
+
+- [ ] **Let the TestFlight setup run.** Why: the first build needs two App Store provisioning profiles (the app and its Needs-you Card extension), the internal TestFlight group with you in it, and the upload; auto mode refuses these App Store Connect writes for Workers even with your approval in chat. Either run these three in order (any Session; they work from any directory):
+      1. `! /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/bin/make-profiles` (creates "CC-iOS App Store" and "CC-iOS Needs-you Card App Store", installs them on this Mac)
+      2. `! /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/bin/testflight-group` (group "Main Operator", all builds, you as its tester)
+      3. `! git -C /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25 worktree add -q --detach /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/tmp/tf HEAD && (cd /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/tmp/tf && bin/testflight); git -C /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25 worktree remove --force /Users/gregoryigelmund/scm/command-center-ios/.claude/worktrees/build-v1-app-0f25/tmp/tf` (archives, signs and uploads the branch head)
+      If this worktree is gone by then: after the branch is merged into `main`, use `/Users/gregoryigelmund/scm/command-center-ios` in place of the worktree path.
+      Or add a Permission Profile allow rule for `bin/asc POST /v1/profiles`, `bin/asc POST /v1/betaGroups`, `bin/asc POST /v1/betaTesters` and `bin/testflight` in this Project, so a Worker can run them (and later uploads, as the standing permission intends).
 
 ## Later: the Orchestrator will ask
 
 - [x] **Approve the Command Center Handoff** (approved 2026-11-07, #459) on the Command Center card. Why: the server side (APNs sender, device registration, push payloads, Needs-you Card, Pushover cutover, Access session 30 days) belongs to that Project.
-- [ ] **Approve the Specification** (Stage of the iOS Blueprint). Why: Implementation starts only after your OK.
+- [x] **Approve the Specification** (Stage of the iOS Blueprint). Why: Implementation starts only after your OK. Approved 2026-11-07 as written.
 - [ ] **Install TestFlight on your iPhone and accept the invite** once the first build is up.
 - [ ] **Log in once** in the app through Cloudflare Access and **allow notifications** when asked.
 - [ ] **Merge approval** for any pull request, by name, once the app is past its first TestFlight build.

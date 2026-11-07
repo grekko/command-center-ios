@@ -11,7 +11,7 @@ Journeys, one file each, criteria ids by prefix:
 | Dismiss a Proposal from its App Push | `dismiss-proposal.md` | `DP` |
 | Needs-you Card on the Lock Screen | `needs-you-card.md` | `NC` |
 
-The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459). This spec builds against it unchanged, plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
+The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459), including its "Contract additions" section from the server Worker. This spec builds against it unchanged, plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
 
 ## Decisions
 
@@ -55,7 +55,8 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 | `error.offline.title` | Can't reach the Command Center | Connection error screen |
 | `error.offline.body` | Check your connection, then try again. | Connection error screen |
 | `error.retry` | Try again | Connection error screen |
+| Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation
 
-(Empty.)
+Specification approved 2026-11-07 as written, with its defaulted questions and copy ("approve spec and the two ASC writes").

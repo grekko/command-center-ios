@@ -1,0 +1,85 @@
+import CompanionKit
+@preconcurrency import HotwireNative
+import UIKit
+
+/// Owns the window's root: the Hotwire Navigator once signed in, the Access login before.
+/// Targets from App Pushes and the Needs-you Card that arrive before the Navigator is ready
+/// (cold launch, login in front) wait and open once it is (spec AP-8).
+@MainActor
+final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
+    static let shared = AppRouter()
+
+    private var window: UIWindow?
+    private var navigator: Navigator?
+    private var pending: PushTarget?
+
+    func attach(_ window: UIWindow) {
+        self.window = window
+        startNavigator()
+    }
+
+    func open(_ target: PushTarget) {
+        if case .external(let url) = target {
+            UIApplication.shared.open(url)
+        }
+        guard let navigator else {
+            pending = target
+            return
+        }
+        navigator.route(target.url(base: AppConfig.base))
+    }
+
+    /// The Access login took over (cold boot, or a session expired mid-use).
+    func showLogin(_ url: URL) {
+        guard !(window?.rootViewController is AccessLoginViewController) else { return }
+        navigator = nil
+        window?.rootViewController = AccessLoginViewController(url: url) { [weak self] landed in
+            self?.startNavigator(landedAt: landed)
+        }
+    }
+
+    private func startNavigator(landedAt landed: URL? = nil) {
+        let navigator = Navigator(configuration: .init(name: "main", startLocation: AppConfig.base), delegate: self)
+        self.navigator = navigator
+        window?.rootViewController = navigator.rootViewController
+        navigator.start()
+        // `pending` stays until a page has loaded signed in: if Access takes over first, the next Navigator opens it.
+        let target = pending.map { $0.url(base: AppConfig.base) } ?? landed
+        if let target, target.path() != "/" { navigator.route(target) }
+    }
+
+    // MARK: NavigatorDelegate
+
+    func requestDidFinish(at url: URL) {
+        guard AppConfig.destination(of: url) == .app else { return }
+        if let pending, url == pending.url(base: AppConfig.base) || pending == .dashboard { self.pending = nil }
+        Registrar.shared.signedInPageLoaded()
+    }
+
+    func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
+        ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler)
+    }
+}
+
+/// Decides every route with CompanionKit's LinkPolicy (spec SB-5). Replaces Hotwire's default handlers:
+/// the Access login would otherwise open in SFSafariViewController, which doesn't share the app's cookies.
+struct LinkPolicyRouteHandler: RouteDecisionHandler {
+    let name = "link-policy"
+
+    func matches(proposal: VisitProposal, configuration: Navigator.Configuration) -> Bool { true }
+
+    func handle(proposal: VisitProposal, configuration: Navigator.Configuration, navigator: Navigating) -> Router.Decision {
+        let url = proposal.url
+        switch AppConfig.destination(of: url) {
+        case .app:
+            return .navigate
+        case .accessLogin:
+            MainActor.assumeIsolated { AppRouter.shared.showLogin(url) }
+        case .external:
+            if ["https", "http", "mailto", "tel"].contains(url.scheme ?? "") {
+                MainActor.assumeIsolated { _ = UIApplication.shared.open(url) }
+            }
+        }
+        return .cancel
+    }
+}
