@@ -58,4 +58,4 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 
 ## Approved during Implementation
 
-(Empty.)
+Specification approved 2026-11-07 as written, with its defaulted questions and copy ("approve spec and the two ASC writes").

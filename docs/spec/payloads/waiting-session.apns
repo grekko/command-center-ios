@@ -1,0 +1,9 @@
+{
+  "Simulator Target Bundle": "de.grekko.cc-ios",
+  "aps": {
+    "alert": { "title": "Command Center iOS · waits for you", "body": "build-v1-app-0f25" },
+    "thread-id": "command-center-ios",
+    "sound": "default"
+  },
+  "url": "https://claude.ai/code/session_01AGebGUNykG9xU2q4xJJM5n"
+}

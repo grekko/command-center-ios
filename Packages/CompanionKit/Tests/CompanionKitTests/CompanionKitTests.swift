@@ -1,0 +1,199 @@
+import CompanionKit
+import Foundation
+import Testing
+
+let base = URL(string: "https://cc.grekko.de")!
+
+/// The payload files in docs/spec/payloads, which also feed `xcrun simctl push`.
+func payload(_ name: String) throws -> [AnyHashable: Any] {
+    let url = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+        .appending(path: "docs/spec/payloads/\(name).apns")
+    return try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [AnyHashable: Any]
+}
+
+@Suite("App Push target (AP-1…4, NC-6)")
+struct PushTargetTests {
+    @Test func pathOpensThePage() throws {
+        #expect(PushTarget(userInfo: try payload("page")) == .page("/projects/1"))
+    }
+
+    @Test func urlOpensOutside() throws {
+        #expect(PushTarget(userInfo: try payload("waiting-session"))
+            == .external(URL(string: "https://claude.ai/code/session_01AGebGUNykG9xU2q4xJJM5n")!))
+    }
+
+    @Test func foreignPathOpensTheDashboard() throws {
+        #expect(PushTarget(userInfo: try payload("foreign-path")) == .dashboard)
+    }
+
+    @Test func pathWinsOverURL() {
+        #expect(PushTarget(userInfo: ["path": "/projects/2", "url": "https://claude.ai/x"]) == .page("/projects/2"))
+    }
+
+    @Test(arguments: ["//example.com", "https://example.com/", "projects/1", "", "/\\example.com", "javascript:alert(1)", " /x"])
+    func invalidPathsAreRefused(path: String) {
+        #expect(PushTarget.validPath(path) == nil)
+        #expect(PushTarget(userInfo: ["path": path]) == .dashboard)
+    }
+
+    @Test(arguments: ["http://claude.ai/x", "javascript:alert(1)", "file:///etc/passwd", "claude.ai/x"])
+    func nonHTTPSURLsAreRefused(url: String) {
+        #expect(PushTarget(userInfo: ["url": url]) == .dashboard)
+    }
+
+    @Test func nothingOpensTheDashboard() {
+        #expect(PushTarget(userInfo: [:]) == .dashboard)
+    }
+
+    @Test func pageURLKeepsTheQuery() {
+        #expect(PushTarget.page("/projects/1?tab=history").url(base: base).absoluteString
+            == "https://cc.grekko.de/projects/1?tab=history")
+        #expect(PushTarget.dashboard.url(base: base).absoluteString == "https://cc.grekko.de/")
+    }
+
+    @Test func cardPath() {
+        #expect(PushTarget(path: "/projects/3") == .page("/projects/3"))
+        #expect(PushTarget(path: nil) == .dashboard)
+        #expect(PushTarget(path: "//x") == .dashboard)
+    }
+
+    @Test func cardDeepLinkRoundTrips() {
+        let link = PushTarget.page("/projects/3?a=b").deepLink
+        #expect(PushTarget(deepLink: link) == .page("/projects/3?a=b"))
+        #expect(PushTarget(deepLink: URL(string: "cc-ios://open?path=//evil")!) == .dashboard)
+        #expect(PushTarget(deepLink: URL(string: "https://cc.grekko.de/x")!) == nil)
+    }
+}
+
+@Suite("Where links open (SB-5)")
+struct LinkPolicyTests {
+    @Test func ownPagesStayInTheApp() {
+        #expect(LinkPolicy.destination(of: URL(string: "https://cc.grekko.de/projects/1")!, base: base) == .app)
+    }
+
+    @Test func accessLoginStaysInTheApp() {
+        #expect(LinkPolicy.destination(of: URL(string: "https://grekko.cloudflareaccess.com/cdn-cgi/access/login/cc.grekko.de")!, base: base) == .app)
+        #expect(LinkPolicy.destination(of: URL(string: "https://cc.grekko.de/cdn-cgi/access/authorized?code=x")!, base: base) == .app)
+    }
+
+    @Test func otherHostsLeave() {
+        #expect(LinkPolicy.destination(of: URL(string: "https://claude.ai/code/session_x")!, base: base) == .external)
+        #expect(LinkPolicy.destination(of: URL(string: "https://github.com/grekko")!, base: base) == .external)
+        #expect(LinkPolicy.destination(of: URL(string: "https://cc.grekko.de.example.com/")!, base: base) == .external)
+        #expect(LinkPolicy.destination(of: URL(string: "http://cc.grekko.de/")!, base: base) == .external)
+    }
+
+    @Test func localStubIsTheApp() {
+        let stub = URL(string: "http://localhost:4567")!
+        #expect(LinkPolicy.destination(of: URL(string: "http://localhost:4567/projects/1")!, base: stub) == .app)
+        #expect(LinkPolicy.destination(of: URL(string: "http://localhost:3000/")!, base: stub) == .external)
+    }
+}
+
+@Suite("Native API (SB-7, SB-8, NC-2, NC-3, DP-3)")
+struct NativeAPITests {
+    let api = NativeAPI(base: base)
+
+    func json(_ request: URLRequest) throws -> [String: Any] {
+        try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as! [String: Any]
+    }
+
+    @Test func deviceWithoutPushToStart() throws {
+        let request = api.registerDevice(apnsToken: Data([0x0a, 0xff]), environment: .production)
+        #expect(request.url?.absoluteString == "https://cc.grekko.de/native/devices")
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
+        let body = try json(request)
+        #expect(body["apns_token"] as? String == "0aff")
+        #expect(body["environment"] as? String == "production")
+        #expect(body.keys.contains("push_to_start_token") == false)
+    }
+
+    @Test func deviceWithPushToStart() throws {
+        let body = try json(api.registerDevice(apnsToken: Data([1]), environment: .sandbox, pushToStartToken: Data([0xab, 0x01])))
+        #expect(body["environment"] as? String == "sandbox")
+        #expect(body["push_to_start_token"] as? String == "ab01")
+    }
+
+    @Test func liveActivity() throws {
+        let request = api.registerLiveActivity(activityID: "A-1", pushToken: Data([0xde, 0xad]))
+        #expect(request.url?.path == "/native/live_activities")
+        let body = try json(request)
+        #expect(body["activity_id"] as? String == "A-1")
+        #expect(body["push_token"] as? String == "dead")
+    }
+
+    @Test func dismiss() {
+        let request = api.dismissProposal(id: 459)
+        #expect(request.url?.absoluteString == "https://cc.grekko.de/native/proposals/459/dismiss")
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
+    }
+
+    @Test func proposalIDFromPayload() throws {
+        #expect(NativeAPI.proposalID(userInfo: try payload("proposal")) == 459)
+        #expect(NativeAPI.proposalID(userInfo: ["proposal_id": "12"]) == 12)
+        #expect(NativeAPI.proposalID(userInfo: ["proposal_id": "x"]) == nil)
+        #expect(NativeAPI.proposalID(userInfo: [:]) == nil)
+    }
+
+    func response(_ status: Int, _ url: String = "https://cc.grekko.de/native/devices", type: String? = "application/json") -> HTTPURLResponse {
+        HTTPURLResponse(url: URL(string: url)!, statusCode: status, httpVersion: nil,
+                        headerFields: type.map { ["Content-Type": $0] } ?? [:])!
+    }
+
+    @Test func jsonSuccess() {
+        #expect(api.classify(response(200, type: "application/json; charset=utf-8")) == .ok)
+        #expect(api.classify(response(201)) == .ok)
+    }
+
+    @Test func emptySuccess() {
+        #expect(api.classify(response(204, type: nil)) == .ok)
+    }
+
+    @Test func redirectNeedsLogin() {
+        #expect(api.classify(response(302, type: "text/html")) == .needsLogin)
+        #expect(api.classify(response(200, "https://grekko.cloudflareaccess.com/cdn-cgi/access/login/cc.grekko.de", type: "application/json")) == .needsLogin)
+    }
+
+    @Test func htmlSuccessNeedsLogin() {
+        #expect(api.classify(response(200, type: "text/html; charset=UTF-8")) == .needsLogin)
+        #expect(api.classify(response(401, type: "text/html")) == .needsLogin)
+        #expect(api.classify(response(403, type: "text/html")) == .needsLogin)
+    }
+
+    @Test func serverErrorFails() {
+        #expect(api.classify(response(500)) == .failed(500))
+        #expect(api.classify(response(404)) == .failed(404))
+        #expect(api.classify(nil) == .failed(nil))
+    }
+}
+
+@Suite("Needs-you Card content state (NC-1)")
+struct NeedsYouStateTests {
+    @Test func decodesTheContractJSON() throws {
+        let json = #"{"count": 3, "top_title": "Command Center iOS · asks you", "top_body": "Which one?", "top_path": "/projects/12"}"#
+        let state = try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
+        #expect(state == NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you", topBody: "Which one?", topPath: "/projects/12"))
+    }
+
+    @Test func decodesThePayloadFile() throws {
+        let aps = try payload("card-update")["aps"] as! [String: Any]
+        let data = try JSONSerialization.data(withJSONObject: aps["content-state"]!)
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: data).count == 3)
+    }
+
+    @Test func encodesWithContractKeys() throws {
+        let data = try JSONEncoder().encode(NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/"))
+        let keys = Set((try JSONSerialization.jsonObject(with: data) as! [String: Any]).keys)
+        #expect(keys == ["count", "top_title", "top_body", "top_path"])
+    }
+
+    @Test func toleratesMissingTopFields() throws {
+        let state = try JSONDecoder().decode(NeedsYouState.self, from: Data(#"{"count": 0}"#.utf8))
+        #expect(state.topTitle == "" && state.topBody == "" && state.topPath == nil)
+    }
+}
