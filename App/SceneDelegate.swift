@@ -20,7 +20,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // A Home Screen Action that launched the app (spec SB-24).
         if let item = connectionOptions.shortcutItem { HomeScreenActions.perform(item) }
         HomeScreenActions.install()
-        // Visible first: a sheet a launch opens (＋ Task, a Project) can only be presented from a root in the window.
+        // Visible first: a sheet routed while the window is hidden (a Card's link that launched the app) never appears.
         window.makeKeyAndVisible()
         AppRouter.shared.attach(window)
     }
@@ -30,9 +30,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         completionHandler(HomeScreenActions.perform(shortcutItem))
     }
 
-    func sceneDidEnterBackground(_ scene: UIScene) {
+    func sceneWillResignActive(_ scene: UIScene) {
         guard let windowScene = scene as? UIWindowScene else { return }
-        AppLock.shared.didEnterBackground(windowScene)
+        AppLock.shared.willResignActive(windowScene)
     }
 
     /// Also runs once at launch, before the first frame: a relaunch after five minutes away comes up locked.

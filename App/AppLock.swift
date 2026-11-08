@@ -32,8 +32,10 @@ final class AppLock {
                           locked: defaults.bool(forKey: Self.lockedKey), lockAfter: AppConfig.lockAfter)
     }
 
-    /// Before the app switcher takes its snapshot.
-    func didEnterBackground(_ scene: UIWindowScene) {
+    /// On resigning active, not only in the background: the app switcher opened from inside the app snapshots it while
+    /// merely inactive, and an app killed there never reaches the background. Control Center and system alerts show
+    /// the cover too, until the app is active again.
+    func willResignActive(_ scene: UIWindowScene) {
         state.enterBackground(at: .now)
         save()
         showCover(in: scene)
@@ -53,7 +55,11 @@ final class AppLock {
     }
 
     func didBecomeActive() {
-        guard state.locked, !prompted else { return }
+        guard state.locked else {
+            cover = nil
+            return
+        }
+        guard !prompted else { return }
         prompted = true
         authenticate()
     }
@@ -62,9 +68,9 @@ final class AppLock {
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
-            // No passcode on this iPhone: nothing to unlock with, so no lock.
             log.error("App Lock: can't authenticate: \(error?.localizedDescription ?? "-", privacy: .public)")
-            unlock()
+            // No passcode on this iPhone: nothing to unlock with, so no lock. Any other error keeps the cover and its button.
+            if error?.code == LAError.passcodeNotSet.rawValue { unlock() }
             return
         }
         Task {
