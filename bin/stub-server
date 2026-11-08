@@ -36,7 +36,7 @@ def jwt():
     return f"{part({'alg': 'none'})}.{part({'exp': int(time.time()) + 730 * 3600, 'n': secrets.token_hex(4)})}.sig"
 
 
-def page(title, body):
+def page(title, body, heading=True):
     return f"""<!DOCTYPE html><html><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script type="module" src="/turbo.min.js"></script>
@@ -48,7 +48,7 @@ addEventListener("turbo:submit-end", e => {{ if (e.detail.success) sent = [...e.
 const restore = () => {{ if (sent && !document.querySelector("[role=alert]")) sent.forEach(k => localStorage.removeItem(k)); sent = null;
   for (const f of document.querySelectorAll("textarea")) {{ const d = localStorage.getItem(key(f)); if (d != null && f.value == f.defaultValue) f.value = d }} }};
 addEventListener("turbo:render", restore); addEventListener("turbo:load", restore)</script></head>
-<body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px"><h1>{title}</h1>{body}</body></html>"""
+<body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px">{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -131,7 +131,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page("Work History", '<form method="get"><input name="q"><button>Search</button></form>'
                                        f'<p>Results for: {query.get("q", [""])[0]}</p>').encode())
         if url.path.startswith("/popovers/"):
-            return self.send(200, page("Proposal 1", '<form method="post" action="/proposals/1/dismiss"><button>Dismiss</button></form>').encode())
+            return self.send(200, page("Proposal 1",  # like CC's: no <h1>, its first line has no top margin (SB-17)
+                                  '<p style="margin:0;font-size:12px">Proposal 1</p><p>Its text.</p>'
+                                  '<form method="post" action="/proposals/1/dismiss"><button>Dismiss</button></form>', heading=False).encode())
         if url.path.startswith("/projects/"):
             notices = "".join(f'<p role="status" style="background:#dfd">{n}</p>' for n in flash)
             flash.clear()

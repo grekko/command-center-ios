@@ -55,11 +55,18 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// `replace` visit, which Turbo morphs. Hotwire covers the web view with the page's screenshot while that visit
     /// starts, but only takes the screenshot when the page is left, and a sheet doesn't leave it: the screenshot was
     /// empty, so the page went white until the morph. Take it now, so the cover shows the page as it is (spec SB-13).
+    ///
+    /// The Command Center pads its pages by `max(1rem, env(safe-area-inset-top))`: under a sheet's bar that is
+    /// exactly the bar, so a sheet's first line touched it. 16 pt more safe area gives the sheet the 1rem gap
+    /// its sides have (spec SB-17). The dashboard's own header brings its gap, so pushed pages stay as they are.
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
         if [.clearAll, .refresh].contains(proposal.presentation) {
             (navigator.rootViewController.topViewController as? Visitable)?.visitableView.updateScreenshot()
         }
-        return .accept
+        guard proposal.context == .modal else { return .accept }
+        let controller = Hotwire.config.defaultViewController(proposal.url)
+        controller.additionalSafeAreaInsets.top = 16
+        return .acceptCustom(controller)
     }
 
     func requestDidFinish(at url: URL) {
