@@ -5,8 +5,9 @@
 
 - http://localhost:<port> plays the Command Center: a dashboard and a Project page with Turbo, a form that
   redirects back, Popover links (`/popovers/1`, a sheet under the path configuration, its Dismiss redirects to /;
-  once a Proposal is decided, `/popovers/<id>` and `/popovers/popover_proposal_<id>` redirect to /, or to DECIDED_REDIRECT
-  such as /recede_historical_location, which answers bare text as turbo-rails does;
+  once a Proposal is decided, `/popovers/<id>` and `/popovers/popover_proposal_<id>` redirect to /recede_historical_location
+  in the app (#491; DECIDED_REDIRECT=/ restores the redirect before #491), and sheet forms answer the app with
+  /refresh_historical_location; the historical locations answer bare text as turbo-rails does;
   `/popovers/dashboard-settings`, a half-height one), Work History (`/projects/1/history`, a sheet), a slow "＋ Task" form below the fold
   (in the app a link to its sheet `/projects/1/tasks/new`, as the Command Center does; a notice survives a sheet's redirect to /) (TASK_DELAY seconds, default 8, then a 303 to / with a
   one-shot notice, or with TASK_DROP=1 no answer at all; the Command Center's keep-draft logic inline), a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for an Approve or
@@ -47,7 +48,11 @@ def page(title, body, heading=True):
 // Its state lives on <body> (CC's controller instance), so a visit that replaces the body forgets it; only a morph keeps it.
 const key = f => f.form && f.name ? `keep-draft:${{f.form.action}}#${{f.name}}` : null;
 addEventListener("input", e => {{ const k = key(e.target); if (k) localStorage.setItem(k, e.target.value) }});
-addEventListener("turbo:submit-end", e => {{ if (e.detail.success) document.body._sent = [...e.target.querySelectorAll("textarea")].map(key) }});
+// #491: a historical-location answer (the app closes the sheet without rendering) drops the draft unless it has ?alert.
+addEventListener("turbo:submit-end", e => {{ if (!e.detail.success) return; const sent = [...e.target.querySelectorAll("textarea")].map(key);
+  const url = e.detail.fetchResponse?.response.url;
+  if (url?.includes("_historical_location")) {{ if (!new URL(url).searchParams.has("alert")) sent.forEach(k => localStorage.removeItem(k)); return }}
+  document.body._sent = sent }});
 const restore = () => {{ const sent = document.body._sent; if (sent && !document.querySelector("[role=alert]")) sent.forEach(k => localStorage.removeItem(k)); document.body._sent = null;
   for (const f of document.querySelectorAll("textarea")) {{ const d = localStorage.getItem(key(f)); if (d != null && f.value == f.defaultValue) f.value = d }} }};
 addEventListener("turbo:render", restore); addEventListener("DOMContentLoaded", restore)</script></head>
@@ -134,7 +139,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page("Work History", '<form method="get"><input name="q"><button>Search</button></form>'
                                        f'<p>Results for: {query.get("q", [""])[0]}</p>').encode())
         if url.path.startswith("/popovers/") and url.path.split("/")[2].removeprefix("popover_proposal_") in decided:  # CC's PopoversController for a decided Proposal
-            return self.redirect(os.environ.get("DECIDED_REDIRECT", "/"))  # #491 plans /recede_historical_location
+            # #491: native requests recede (DECIDED_REDIRECT overrides, e.g. / as before #491)
+            return self.redirect(os.environ.get("DECIDED_REDIRECT", "/recede_historical_location" if self.native else "/"))
         if url.path in ("/recede_historical_location", "/resume_historical_location", "/refresh_historical_location"):
             text = {"recede": "Going back…", "resume": "Staying put…", "refresh": "Refreshing…"}[url.path[1:].split("_")[0]]
             return self.send(200, text.encode())  # turbo-rails' Turbo::Native::NavigationController: bare text, no Turbo
@@ -175,14 +181,15 @@ class Handler(BaseHTTPRequestHandler):
             if os.environ.get("TASK_DROP"):  # the Worker started, but the answer never reaches the app
                 self.close_connection = True
                 return
-            return self.send(303, headers=[("Location", f"http://localhost:{PORT}/")])  # absolute, like Rails
+            # absolute, like Rails; #491: native requests close the sheet and refresh the dashboard behind it
+            return self.send(303, headers=[("Location", f"http://localhost:{PORT}/{'refresh_historical_location' if self.native else ''}")])
         if url.path == "/projects/1/name":  # a Project Settings form: redirects back to the same page
             flash.append(f"Renamed to {parse_qs(body.decode()).get('name', [''])[0]}")
             return self.send(303, headers=[("Location", "/projects/1")])
         if url.path.endswith("/dismiss"):
             decided[url.path.split("/")[2]] = "dismiss"
             flash.append(f"Dismissed Proposal {url.path.split('/')[2]}")
-            return self.redirect("/")
+            return self.redirect("/refresh_historical_location" if self.native and "/popovers/" in self.headers.get("Referer", "") else "/")
         self.send(404)
 
 

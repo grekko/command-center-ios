@@ -1,6 +1,6 @@
-Command Center: until the next Companion App build, don't answer a decided Proposal's Popover with `recede_historical_location`
+Command Center: until the next Companion App build, stop answering a decided Proposal's cold Popover load with `recede_historical_location`
 
-Why: the Command Center Orchestrator asked (sheets of #486, 2026-11-08) what happens when a Proposal's push is tapped after the Proposal was decided. `/popovers/<id>` redirects to `/`, and on that first, cold load Hotwire Native shows the dashboard inside the sheet. Item 1 of #491 (`docs/briefs/handoff-hotwire-native-alignment.md`) plans to answer that case with `recede_or_redirect_to`. On the installed TestFlight build that is worse: the sheet spins for 30 seconds, then shows "Can't reach the Command Center". Command Center iOS Worker `sheet-edge-cases-db25` fixed the app side (draft PR from `worktree-sheet-edge-cases-db25`, spec `SB-19`). Builds with that fix close the sheet for both redirects.
+Why: the Command Center Orchestrator asked (sheets of #486, 2026-11-08) what happens when a Proposal's push is tapped after the Proposal was decided. `/popovers/<id>` redirects to `/`, and on that first, cold load Hotwire Native shows the dashboard inside the sheet. Item 1 of #491 (`docs/briefs/handoff-hotwire-native-alignment.md`, deployed 2026-11-08) answers that case with a recede. On the installed TestFlight build that is worse: the sheet spins for 30 seconds, then shows "Can't reach the Command Center". Command Center iOS Worker `sheet-edge-cases-db25` fixed the app side (draft PR from `worktree-sheet-edge-cases-db25`, spec `SB-19`). Builds with that fix close the sheet for both redirects.
 
 ## Evidence
 
@@ -20,12 +20,12 @@ Why: the Command Center Orchestrator asked (sheets of #486, 2026-11-08) what hap
 
 A decided Proposal's push never leaves the Main Operator in a broken sheet, on the installed build or the next one.
 
-- Until the Command Center iOS Orchestrator says the build with `SB-19` is installed: keep the `/` redirect for a GET of `/popovers/<id>` whose Popover no longer exists. Form submissions from a sheet (Approve, Dismiss, …) may use `recede_or_redirect_to` / `refresh_or_redirect_to` as #491 plans: they are warm, and Turbo proposes the redirect.
+- Until the Command Center iOS Orchestrator says the build with `SB-19` is installed: keep the `/` redirect for a GET of `/popovers/<id>` whose Popover no longer exists. Form submissions from a sheet (Approve, Dismiss, …) keep #491's `refresh_historical_location`: they are warm, and Turbo proposes the redirect.
 - Better on every build: for native requests, render a small page in the sheet instead of redirecting, such as "This Proposal was already decided" with its outcome. A swipe down closes it. Then there is no cold redirect at all.
 
 ## Relation to #491
 
-This narrows item 1 of #491: only its "cold `/popovers/<id>` for a decided Proposal should recede" line changes. Do that one as described here. The rest of item 1 stands.
+This reverts one line of #491's item 1, "a cold `/popovers/<id>` for a decided Proposal recedes", for now. Do that one as described here. The rest of item 1 stands. Once the build with `SB-19` is installed, the recede works too.
 
 ## Done when
 

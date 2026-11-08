@@ -22,7 +22,7 @@ One way: `submitted()` also writes the sent keys to `localStorage` (e.g. `keep-d
 
 ## Relation to #491
 
-Item 1 of #491 (`docs/briefs/handoff-hotwire-native-alignment.md`) makes ＋ Task answer native requests with `refresh_or_redirect_to`. That doesn't fix this: the sheet still closes without rendering, and the refresh renders in the main web view, whose controller never saw the submit. Both are needed. The approach above works with either redirect, since the main web view renders the dashboard in both.
+Item 1 of #491 (`docs/briefs/handoff-hotwire-native-alignment.md`, deployed 2026-11-08) makes ＋ Task answer native requests with a redirect to `/refresh_historical_location`. That doesn't fix this. Checked on the simulator with the stub answering that way: the stub logged `POST /projects/1/tasks` 303, then `GET /refresh_historical_location`, then `GET /`. The dashboard showed "Started Worker for: draft one two", and the next ＋ Task again held "draft one two". The reason: the sheet still closes without rendering, and the refresh renders in the main web view, whose controller never saw the submit. Both are needed. The approach above works with either redirect, since the main web view renders the dashboard in both.
 
 ## Done when
 
