@@ -8,6 +8,10 @@
     {
       "patterns": ["^/$"],
       "properties": { "presentation": "clear_all" }
+    },
+    {
+      "patterns": ["^/popovers/"],
+      "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     }
   ]
 }
