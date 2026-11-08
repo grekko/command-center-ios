@@ -29,6 +29,7 @@ The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The
 - **SB-11** Given a Debug build started with `-baseURL http://localhost:4567`, then the app uses the stub server instead of cc.grekko.de; a Release build ignores the argument (no such code in the binary).
 - **SB-12** Given a form submission that takes a while (＋ Task answers only once its Worker started, seconds), then a spinner shows over the page until the answer is in. Turbo's own progress bar belongs to the browser adapter and doesn't show under Hotwire Native.
 - **SB-13** Given the dashboard, when they tap something that opens a Popover (e.g. a Proposal, the Theme or Quota switch), then it opens as a sheet over the dashboard (path `^/popovers/`, `path-configuration.md`), not a pushed page; a swipe down closes it; when they submit a form in it (Approve, Dismiss), the sheet closes and the dashboard shows the notice (a redirect to `/` closes it but loses the notice; see `path-configuration.md`).
+- **SB-14** Given a Popover's sheet, then its first line sits 16 pt below the sheet's bar, the gap its sides have, not flush against or under the bar; scrolled, the content still slides under the bar.
 
 ## Kit tests
 

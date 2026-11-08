@@ -51,6 +51,16 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     // MARK: NavigatorDelegate
 
+    /// The Command Center pads its pages by `max(1rem, env(safe-area-inset-top))`: under a sheet's bar that is
+    /// exactly the bar, so a Popover's first line touched it. 16 pt more safe area gives the sheet the 1rem gap
+    /// its sides have (spec SB-14). The dashboard's own header brings its gap, so pushed pages stay as they are.
+    func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        guard proposal.context == .modal else { return .accept }
+        let controller = Hotwire.config.defaultViewController(proposal.url)
+        controller.additionalSafeAreaInsets.top = 16
+        return .acceptCustom(controller)
+    }
+
     func requestDidFinish(at url: URL) {
         guard AppConfig.destination(of: url) == .app else { return }
         if let pending, url == pending.url(base: AppConfig.base) || pending == .dashboard { self.pending = nil }
