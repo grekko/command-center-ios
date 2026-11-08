@@ -4,7 +4,9 @@
     bin/stub-server [port]          # default 4567; then launch the app with -baseURL http://localhost:<port>
 
 - http://localhost:<port> plays the Command Center: a dashboard and a Project page with Turbo, a form that
-  redirects back, a Popover link (`/popovers/1`, a sheet under the path configuration, its Dismiss redirects to /), a slow "＋ Task" form below the fold (TASK_DELAY seconds, default 8, then a 303 to / with a
+  redirects back, Popover links (`/popovers/1`, a sheet under the path configuration, its Dismiss redirects to /;
+  `/popovers/dashboard-settings`, a half-height one), Work History (`/projects/1/history`, a sheet), a slow "＋ Task" form below the fold
+  (in the app a link to its sheet `/projects/1/tasks/new`, as the Command Center does; a notice survives a sheet's redirect to /) (TASK_DELAY seconds, default 8, then a 303 to / with a
   one-shot notice, or with TASK_DROP=1 no answer at all; the Command Center's keep-draft logic inline), a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for an Approve or
   Dismiss of a Proposal already decided, 415 without a JSON content type). Every request is logged, /native/* with its body.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie the Command Center
@@ -69,6 +71,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send(302, headers=[("Location", location), *headers])
 
     @property
+    def native(self):  # the Command Center's hotwire_native_app?
+        return "Hotwire Native" in self.headers.get("User-Agent", "")
+
+    @property
     def access_role(self):
         return self.headers.get("Host", "").startswith("127.0.0.1")
 
@@ -103,20 +109,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.to_login()
         if url.path == "/":
             notices = "".join(f'<p role="status" style="background:#dfd">{n}</p>' for n in flash)
-            flash.clear()
-            body = (notices + '<p><a href="/projects/1">Project Command Center iOS</a></p>'
-                    '<p><a href="/popovers/1">Proposal 1 (Popover)</a></p>'
+            # The Command Center keeps the flash for a redirect out of a sheet (DashboardController#show's flash.keep).
+            if not (self.native and any(p in self.headers.get("Referer", "") for p in ("/popovers/", "/tasks/new"))):
+                flash.clear()
+            task = ('<p><a href="/projects/1/tasks/new">＋ Task</a></p>' if self.native else
+                    '<details><summary>＋ Task</summary><form method="post" action="/projects/1/tasks">'
+                    '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>')
+            body = (notices + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Work History</a></p>'
+                    '<p><a href="/popovers/1">Proposal 1 (Popover)</a> · <a href="/popovers/dashboard-settings">Dashboard Settings</a></p>'
                     '<p><a href="https://claude.ai/code" target="_blank">Remote Control link</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
                     f'<p>Decided: {decided}</p>' + "<p>filler</p>" * 25 +
-                    '<details><summary>＋ Task</summary><form method="post" action="/projects/1/tasks">'
-                    '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>'
-                    + "<p>filler</p>" * 15)
+                    task + "<p>filler</p>" * 15)
             return self.send(200, page("CC", body).encode())
+        if url.path == "/popovers/dashboard-settings":
+            return self.send(200, page("Dashboard Settings", "<p>Theme: Auto · Light · Dark</p>").encode())
+        if url.path == "/projects/1/tasks/new":
+            return self.send(200, page("＋ Task", '<form method="post" action="/projects/1/tasks">'
+                                       '<textarea name="brief" required rows="4" style="width:100%"></textarea>'
+                                       '<button type="submit">Start</button></form>').encode())
+        if url.path == "/projects/1/history":
+            return self.send(200, page("Work History", '<form method="get"><input name="q"><button>Search</button></form>'
+                                       f'<p>Results for: {query.get("q", [""])[0]}</p>').encode())
         if url.path.startswith("/popovers/"):
             return self.send(200, page("Proposal 1", '<form method="post" action="/proposals/1/dismiss"><button>Dismiss</button></form>').encode())
         if url.path.startswith("/projects/"):
-            return self.send(200, page("Command Center iOS", '<p><a href="/">Dashboard</a></p>').encode())
+            notices = "".join(f'<p role="status" style="background:#dfd">{n}</p>' for n in flash)
+            flash.clear()
+            return self.send(200, page("Command Center iOS", notices + '<p><a href="/">‹ CC</a></p>'
+                                       '<form method="post" action="/projects/1/name"><input name="name"><button>Rename</button></form>').encode())
         self.send(404, page("Not found", "").encode())
 
     def do_POST(self):
@@ -146,6 +167,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.close_connection = True
                 return
             return self.send(303, headers=[("Location", f"http://localhost:{PORT}/")])  # absolute, like Rails
+        if url.path == "/projects/1/name":  # a Project Settings form: redirects back to the same page
+            flash.append(f"Renamed to {parse_qs(body.decode()).get('name', [''])[0]}")
+            return self.send(303, headers=[("Location", "/projects/1")])
         if url.path.endswith("/dismiss"):
             decided[url.path.split("/")[2]] = "dismiss"
             flash.append(f"Dismissed Proposal {url.path.split('/')[2]}")
