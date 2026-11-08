@@ -16,6 +16,7 @@ final class FormComponent: BridgeComponent {
     }
 
     override func onReceive(message: Message) {
+        log.debug("form: \(message.event, privacy: .public)")
         submission.receive(message.event)
         switch message.event {
         case "connect":
@@ -29,16 +30,29 @@ final class FormComponent: BridgeComponent {
         }
     }
 
+    /// Closed by the app after the answer, not by a swipe (a failed send also ends in `submitEnabled`, and the swipe
+    /// that follows must not sound like success). Whether the answer succeeded shows in the redirect Hotwire routes
+    /// once the sheet is gone: /refresh_historical_location, with `alert=1` when it failed (#491).
     override func onViewWillDisappear() {
         guard submission.isAnswered, let viewController,
-              viewController.isBeingDismissed || viewController.navigationController?.isBeingDismissed == true
+              viewController.isBeingDismissed || viewController.navigationController?.isBeingDismissed == true,
+              viewController.transitionCoordinator?.isInteractive != true
         else { return }
-        log.info("form: sheet closed by its answer, success haptic")
-        UINotificationFeedbackGenerator(view: viewController.view).notificationOccurred(.success)
+        let submission = submission
+        weak var window = viewController.view.window
+        AppRouter.shared.onSheetAnswer = { answer in
+            guard submission.succeeded(closedBy: answer), let window else {
+                log.info("form: sheet closed by \(answer.absoluteString, privacy: .public), no haptic")
+                return
+            }
+            log.info("form: sheet closed by \(answer.absoluteString, privacy: .public), success haptic")
+            UINotificationFeedbackGenerator(view: window).notificationOccurred(.success)
+        }
     }
 
     private func showSubmitItem(titled title: String) {
         let item = UIBarButtonItem(title: title, primaryAction: UIAction { [weak self] _ in
+            log.debug("form: submit tapped")
             self?.reply(to: "connect")
         })
         item.style = .prominent

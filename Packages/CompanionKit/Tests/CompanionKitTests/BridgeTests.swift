@@ -42,6 +42,17 @@ struct FormBridgeTests {
         #expect(!form.isSending)
     }
 
+    /// #491: a sheet form answers the app with a redirect to /refresh_historical_location, `?alert=1` when it failed.
+    @Test func onlyAnAnswerWithoutAlertIsASuccess() {
+        var form = FormSubmission()
+        form.receive("submitDisabled")
+        form.receive("submitEnabled")
+        let ok = URL(string: "https://cc.grekko.de/refresh_historical_location")!
+        #expect(form.succeeded(closedBy: ok))
+        #expect(!form.succeeded(closedBy: URL(string: "https://cc.grekko.de/refresh_historical_location?alert=1")!))
+        #expect(!FormSubmission().succeeded(closedBy: ok))
+    }
+
     @Test func unknownEventsChangeNothing() {
         var form = FormSubmission()
         form.receive("submitDisabled")

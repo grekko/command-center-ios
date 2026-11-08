@@ -14,9 +14,10 @@
   CF_Authorization as a session cookie (no Expires) holding a JWT-shaped token with an `exp`.
 - GET http://localhost:<port>/__logout invalidates every token (an expired Access session).
 
-- The ＋ Task sheet and the dashboard's Worker card carry the Command Center's `bridge--form` and `bridge--menu` markup (Handoff #491),
-  with the controllers of Hotwire Native's demo app (BRIDGE_CONTROLLERS): in the app, Start sits in the sheet's bar and the
-  card's "⋯" opens a native menu; End and Stop ask first (data-turbo-confirm), then redirect to / with a notice.
+- The ＋ Task sheet and the dashboard's Session rows carry the Command Center's `bridge--form` and `bridge--menu` markup (Handoff #491),
+  with the controllers of Hotwire Native's demo app (BRIDGE_CONTROLLERS): in the app, Start sits in the sheet's bar and a row's
+  "⋯" opens a native menu of its drawer's one action (a Worker's End, a Stray's Stop), which asks first (data-turbo-confirm).
+  ＋ Task answers the app with /refresh_historical_location (TASK_FAIL=1: `?alert=1` and an alert), as #491 does.
 
 Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides the path), Stimulus from stimulus-rails, the bridge JS
 (@hotwired/hotwire-native-bridge) from jsdelivr on first use. Standard library only.
@@ -110,20 +111,17 @@ addEventListener("turbo:render", restore); addEventListener("turbo:load", restor
 <body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px">{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
 
 
-def worker_action(action, confirm=None, destructive=False):
-    confirm = f' data-turbo-confirm="{confirm}"' if confirm else ""
-    destructive = ' data-bridge-destructive="true"' if destructive else ""
-    return (f'<form method="post" action="/workers/1/{action}" style="display:inline"{confirm}>'
-            f'<button data-bridge--menu-target="item" data-bridge-title="{action.title()}"{destructive}>{action.title()}</button></form> ')
+def session_row(title, action, confirm):  # _session.html.erb: a row whose swipe drawer holds one destructive action
+    return ('<div data-controller="bridge--menu" style="border:1px solid #ccc;border-radius:8px;padding:8px;margin:8px 0">'
+            f'<span data-bridge--menu-target="title">{title}</span> '
+            '<button class="worker-menu" data-action="click->bridge--menu#show" aria-label="Actions">⋯</button>'
+            f'<span class="worker-drawer"> <form method="post" action="/sessions/1/{action}" style="display:inline" data-turbo-confirm="{confirm}">'
+            f'<button data-bridge--menu-target="item" data-bridge-title="{action.title()}" data-bridge-destructive="true">{action.title()}</button>'
+            '</form></span></div>')
 
 
-WORKER_CARD = ('<div data-controller="bridge--menu" style="border:1px solid #ccc;border-radius:8px;padding:8px">'
-               '<span data-bridge--menu-target="title">Worker bridge-components-a4b2</span> '
-               '<button class="worker-menu" data-action="click->bridge--menu#show" aria-label="Worker actions">⋯</button>'
-               '<span class="worker-drawer"> ' + worker_action("restart")
-               + worker_action("stop", "Stop Worker bridge-components-a4b2?", True)
-               + worker_action("end", "End Worker bridge-components-a4b2? Its pane closes; the worktree stays.", True)
-               + '</span></div>')
+WORKER_CARD = (session_row("Worker bridge-components-a4b2", "end", "End Worker bridge-components-a4b2? Its pane closes; the worktree stays.")
+               + session_row("Stray Session", "stop", "Stop this Stray Session? Only works while it is idle; its pane stays at the shell."))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -184,6 +182,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/__logout":
             tokens.clear()
             return self.send(200, b"logged out\n", "text/plain")
+        if url.path.endswith("_historical_location"):  # hotwire-native-rails answers these with an empty page
+            return self.send(200, page("", "", heading=False).encode())
         if url.path == "/native/path_configuration/ios.json":
             return self.send(200, open(os.path.join(ROOT, "App/path-configuration.json"), "rb").read(), "application/json")
         if not self.signed_in():
@@ -247,13 +247,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(204)
         if url.path.endswith("/tasks"):  # "+ Task": the Command Center starts the Worker before answering (seconds)
             time.sleep(float(os.environ.get("TASK_DELAY", 8)))
-            flash.append(f"Started Worker for: {parse_qs(body.decode()).get('brief', [''])[0][:40]}")
+            failed = bool(os.environ.get("TASK_FAIL"))
+            flash.append("Couldn't start the Worker" if failed else f"Started Worker for: {parse_qs(body.decode()).get('brief', [''])[0][:40]}")
             if os.environ.get("TASK_DROP"):  # the Worker started, but the answer never reaches the app
                 self.close_connection = True
                 return
-            return self.send(303, headers=[("Location", f"http://localhost:{PORT}/")])  # absolute, like Rails
-        if url.path.startswith("/workers/1/"):  # a Worker card's drawer action
-            flash.append(f"{url.path.split('/')[3].title()}: Worker 1")
+            # #491: refresh_or_redirect_to for the app, the dashboard for a browser. Absolute, like Rails.
+            back = ("/refresh_historical_location" + ("?alert=1" if failed else "")) if self.native else "/"
+            return self.send(303, headers=[("Location", f"http://localhost:{PORT}{back}")])
+        if url.path.startswith("/sessions/1/"):  # a Session row's drawer action
+            flash.append(f"{url.path.split('/')[3].title()}: Session 1")
             return self.send(303, headers=[("Location", "/")])
         if url.path == "/projects/1/name":  # a Project Settings form: redirects back to the same page
             flash.append(f"Renamed to {parse_qs(body.decode()).get('name', [''])[0]}")

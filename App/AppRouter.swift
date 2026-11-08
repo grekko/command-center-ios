@@ -13,6 +13,9 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     private var navigator: Navigator?
     private var pending: PushTarget?
     private var submitting: Visitable?
+    /// FormComponent's success haptic, waiting for the redirect that closed its sheet: on a redirect out of a sheet,
+    /// Hotwire dismisses the sheet first and routes the redirect after (Navigator.session(_:didProposeVisit:)).
+    var onSheetAnswer: ((URL) -> Void)?
 
     func attach(_ window: UIWindow) {
         self.window = window
@@ -60,6 +63,10 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// exactly the bar, so a sheet's first line touched it. 16 pt more safe area gives the sheet the 1rem gap
     /// its sides have (spec SB-17). The dashboard's own header brings its gap, so pushed pages stay as they are.
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        if let onSheetAnswer {
+            self.onSheetAnswer = nil
+            onSheetAnswer(proposal.url)
+        }
         if [.clearAll, .refresh].contains(proposal.presentation) {
             (navigator.rootViewController.topViewController as? Visitable)?.visitableView.updateScreenshot()
         }

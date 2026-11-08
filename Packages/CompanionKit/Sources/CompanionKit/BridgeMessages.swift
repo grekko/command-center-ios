@@ -21,6 +21,14 @@ public struct FormSubmission: Equatable, Sendable {
     public var isSending: Bool { phase == .sending }
     public var isAnswered: Bool { phase == .answered }
 
+    /// Whether a sheet closed by `url`, the answer's redirect, closed after a successful submit (spec NV-3). The Command
+    /// Center answers with /refresh_historical_location, adding `alert=1` when the submit failed (#491).
+    public func succeeded(closedBy url: URL) -> Bool {
+        guard isAnswered else { return false }
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        return !query.contains { $0.name == "alert" && $0.value == "1" }
+    }
+
     public mutating func receive(_ event: String) {
         switch event {
         case "connect": phase = .idle
