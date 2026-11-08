@@ -14,14 +14,14 @@ Why: the Command Center Orchestrator asked (sheets of #486, 2026-11-08) whether 
 
 ## Goal
 
-`Native::PathConfigurationsController::IOS` serves these rules, in this order. Every `$` becomes `(\?|$)`, and nothing else changes:
+`Native::PathConfigurationsController::IOS` serves these rules, in this order. Every `$` of a sheet rule becomes `(\?|$)`, and nothing else changes. `^/$` stays: `clear_all` reloads the dashboard at its own URL and would drop a query, and nothing links to `/?…`:
 
 ```json
 {
   "settings": {},
   "rules": [
     { "patterns": [".*"], "properties": { "context": "default", "pull_to_refresh_enabled": true } },
-    { "patterns": ["^/(\\?|$)"], "properties": { "presentation": "clear_all" } },
+    { "patterns": ["^/$"], "properties": { "presentation": "clear_all" } },
     { "patterns": ["^/popovers/"], "properties": { "context": "modal", "pull_to_refresh_enabled": false } },
     { "patterns": ["^/popovers/(dashboard-settings|quota|improvement-numbers|summary-.+)(\\?|$)"], "properties": { "modal_style": "medium" } },
     { "patterns": ["^/projects/\\d+(/history)?(\\?|$)"], "properties": { "context": "modal", "pull_to_refresh_enabled": false } },
@@ -30,7 +30,7 @@ Why: the Command Center Orchestrator asked (sheets of #486, 2026-11-08) whether 
 }
 ```
 
-In the Ruby literal the JSON's `\\?` is `"^/(\\?|$)"` too: a double-quoted Ruby string needs the backslash escaped, as the existing `\\d` already is.
+In the Ruby literal the JSON's `\\?` is written `\\?` too (`"^/projects/\\d+(/history)?(\\?|$)"`): a double-quoted Ruby string needs the backslash escaped, as the existing `\\d` already is.
 
 The app's bundled copy, `App/path-configuration.json` in grekko/command-center-ios, has exactly these rules (draft PR from `worktree-sheet-edge-cases-db25`).
 

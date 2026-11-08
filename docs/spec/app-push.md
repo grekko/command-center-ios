@@ -29,7 +29,7 @@ Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre
 - **AP-6** Given pushes of two Projects, then Notification Centre groups them by Project (`thread-id`).
 - **AP-7** Given the app is open, when an App Push arrives, then it shows as a banner and in the list, with sound.
 - **AP-8** Given the app was not running, when an App Push is tapped, then the app launches, and once the first page is ready it opens the push's target (the tap is not lost behind the launch or the Access login; after a login it opens it then).
-- **AP-9** Given a Proposal's App Push (its `path` is that Proposal's Popover, `/popovers/<id>`), when tapped, then the app shows the dashboard with the Proposal's sheet over it (`SB-13`), Approve and Dismiss right there. Tapped after the Proposal was decided, the sheet is empty; a swipe down closes it.
+- **AP-9** Given a Proposal's App Push (its `path` is that Proposal's Popover, `/popovers/<id>`), when tapped, then the app shows the dashboard with the Proposal's sheet over it (`SB-13`), Approve and Dismiss right there. Tapped after the Proposal was decided, the Command Center redirects out of the Popover and the sheet closes, leaving the dashboard (`SB-19`).
 
 ## Kit tests
 

@@ -295,7 +295,7 @@ struct PathConfigurationTests {
     }
 
     @Test func queryStringsKeepEveryAnchoredRule() throws {
-        #expect(try properties("/?notice=1")["presentation"] as? String == "clear_all")
+        #expect(try properties("/")["presentation"] as? String == "clear_all")
         #expect(try properties("/projects/1")["presentation"] == nil)
         #expect(try properties("/popovers/quota?x=1")["modal_style"] as? String == "medium")
         #expect(try properties("/popovers/popover_proposal_1")["modal_style"] == nil)

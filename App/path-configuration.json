@@ -6,7 +6,7 @@
       "properties": { "context": "default", "pull_to_refresh_enabled": true }
     },
     {
-      "patterns": ["^/(\\?|$)"],
+      "patterns": ["^/$"],
       "properties": { "presentation": "clear_all" }
     },
     {
