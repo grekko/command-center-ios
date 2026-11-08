@@ -16,8 +16,8 @@ Messages:
 - **NV-4** Given a Session row with `bridge--menu`, when they tap its menu trigger, then a native menu (a popover at the trigger on iOS 26 and later, an action sheet before) lists its drawer's action, in red: End for a Worker, Stop for a Stray Session. The drawer itself is hidden.
 - **NV-5** Given they choose an item, then the page clicks that action's element; an action with `data-turbo-confirm` (End, Stop) asks first with the native alert Hotwire Native shows for it, so the app adds no confirmation of its own. Cancel in that alert does nothing.
 - **NV-6** Given the page sends a `display` without `title`, `source` or `destructive`, then the menu still shows (untitled, anchored to the page, items in the default style).
-- **NV-7** Manual check, iPhone (needs #491 deployed): with the TestFlight build installed and signed in, open a Project's ＋ Task; "Start" sits in the sheet's bar. Type a Brief and tap it: it greys out, the sheet can't be swiped away, then it closes with a short tap of the haptic and the dashboard shows the notice.
-- **NV-8** Manual check, iPhone (needs #491 deployed): on the dashboard, tap a Worker row's menu trigger: the menu shows End in red. Choose it: the "End Worker …?" alert asks; Cancel leaves the Worker running. (OK ends it; try that on a Worker that is done.)
+- **NV-7** Manual check, iPhone: with the TestFlight build installed and signed in, open a Project's ＋ Task; "Start" sits in the sheet's bar. Type a Brief and tap it: it greys out, the sheet can't be swiped away, then it closes with a short tap of the haptic and the dashboard shows the notice.
+- **NV-8** Manual check, iPhone: on the dashboard, tap a Worker row's menu trigger: the menu shows End in red. Choose it: the "End Worker …?" alert asks; Cancel leaves the Worker running. (OK ends it; try that on a Worker that is done.)
 
 ## Kit tests
 

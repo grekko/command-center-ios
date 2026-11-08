@@ -51,6 +51,7 @@ struct FormBridgeTests {
         #expect(form.succeeded(closedBy: ok))
         #expect(!form.succeeded(closedBy: URL(string: "https://cc.grekko.de/refresh_historical_location?alert=1")!))
         #expect(!FormSubmission().succeeded(closedBy: ok))
+        #expect(!form.succeeded(closedBy: URL(string: "https://cc.grekko.de/")!))  // any other navigation, e.g. after a login
     }
 
     @Test func unknownEventsChangeNothing() {
