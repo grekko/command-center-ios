@@ -30,6 +30,10 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         navigator.route(target.url(base: AppConfig.base))
     }
 
+    func route(_ url: URL) {
+        navigator?.route(url)
+    }
+
     /// The Access login took over (cold boot, or a session expired mid-use).
     func showLogin(_ url: URL) {
         guard !(window?.rootViewController is AccessLoginViewController) else { return }

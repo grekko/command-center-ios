@@ -8,6 +8,7 @@ import WebKit
 /// the web view picks up the page's own title as soon as WebKit reports it.
 final class PageViewController: HotwireWebViewController {
     private var titleObservation: NSKeyValueObservation?
+    private var urlObservation: NSKeyValueObservation?
 
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
@@ -18,11 +19,29 @@ final class PageViewController: HotwireWebViewController {
                 self.navigationItem.title = title
             }
         }
+        urlObservation = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
+            MainActor.assumeIsolated { self?.leaveSheetIfRedirected(to: webView.url) }
+        }
+    }
+
+    /// A sheet's first page is a cold boot, and Hotwire 1.3.1 follows its server redirect without proposing it
+    /// (`ColdBootVisit.swift:95`): a Proposal decided before its push was tapped redirected `/popovers/<id>` to `/`,
+    /// and the dashboard showed inside the sheet; to turbo-rails' `/recede_historical_location`, a page without
+    /// Turbo, and the sheet ended in "Can't reach". Route where the redirect points as soon as WebKit follows it, as
+    /// Hotwire does for a warm sheet, whose web view keeps the requested URL while Turbo proposes the redirect (SB-19).
+    private func leaveSheetIfRedirected(to landed: URL?) {
+        guard let landed, landed != initialVisitableURL,
+              Hotwire.config.pathConfiguration.properties(for: initialVisitableURL).context == .modal,
+              Hotwire.config.pathConfiguration.properties(for: landed).context != .modal else { return }
+        urlObservation = nil
+        log.info("sheet redirected to \(landed.absoluteString, privacy: .public), routing it")
+        AppRouter.shared.route(landed)
     }
 
     /// Pushed pages share one web view: stop before the next page's title would rename this one.
     override func visitableWillDeactivateWebView() {
         titleObservation = nil
+        urlObservation = nil
         super.visitableWillDeactivateWebView()
     }
 }

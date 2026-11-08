@@ -19,21 +19,22 @@ The Command Center serves this at `GET /native/path_configuration/ios_v1.json` (
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
     {
-      "patterns": ["^/popovers/(dashboard-settings|quota|improvement-numbers|summary-.+)$"],
+      "patterns": ["^/popovers/(dashboard-settings|quota|improvement-numbers|summary-.+)(\\?|$)"],
       "properties": { "modal_style": "medium" }
     },
     {
-      "patterns": ["^/projects/\\d+(/history)?$"],
+      "patterns": ["^/projects/\\d+(/history)?(\\?|$)"],
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
     {
-      "patterns": ["^/projects/\\d+/tasks/new$"],
+      "patterns": ["^/projects/\\d+/tasks/new(\\?|$)"],
       "properties": { "context": "modal", "modal_style": "medium", "pull_to_refresh_enabled": false }
     }
   ]
 }
 ```
 
+- Hotwire Native 1.3.1 matches each rule against the path plus `?` and the query (`matchQueryStrings`, on by default), so every sheet rule anchored at its end with `$` ends in `(\?|$)` instead (`^/$` stays: `clear_all` reloads the dashboard at its own URL, which would drop a query): `^/projects/1/history$` missed a search, `/projects/1/history?q=…`, which then left the sheet (`SB-20`).
 - Every page is pushed onto the stack with pull to refresh (`SB-3`, `SB-10`).
 - A link to the dashboard `/` clears the stack back to it rather than pushing a second dashboard. Check in Implementation that dashboard forms redirecting to `/` still morph in place with scroll kept (`SB-4`, Command Center ADR 0009); if `clear_all` breaks that, drop this rule.
 - Form redirects back to the same page are replaced in place by Hotwire Native itself (`SB-4`); no rule needed.
