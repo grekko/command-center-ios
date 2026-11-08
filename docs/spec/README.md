@@ -37,7 +37,7 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 
 1. **Ask for notifications when?** After the first page of cc.grekko.de loads signed in (not at first launch, where the Access login is still in front). Default: yes.
 2. **Approve and Dismiss need Face ID on a locked iPhone?** Yes: both actions have `.authenticationRequired`. Both change state on a system that starts Workers.
-3. **Clear delivered App Pushes once their entry is resolved?** Not in v1: it needs a server change (a background push per resolved entry). A later replacement with the same collapse id replaces it; opening the app does not clear the list. Revisit after the 7-day overlap.
+3. **Clear delivered App Pushes once their entry is resolved?** Not in v1: it needs a server change (a background push per resolved entry). A later replacement with the same collapse id replaces it; opening the app does not clear the list. Revisit after the first week of App Pushes.
 4. **App icon badge with the Needs you count?** Not in v1: the Needs-you Card shows the count. The contract sends no `badge`.
 5. **Pull to refresh** on every page: yes (Hotwire default).
 6. **App Pushes while the app is open:** shown as banners all the same (the Main Operator may be on another page).
