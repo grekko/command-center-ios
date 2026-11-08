@@ -19,11 +19,14 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Checking on the simulator
 
-1. `bin/stub-server` (plays cc.grekko.de and Cloudflare Access on localhost:4567).
-2. Point Debug builds at it: `xcrun simctl spawn <udid> defaults write de.grekko.cc-ios baseURL http://localhost:4567` (a launch argument is lost when a notification launches the app).
-3. Pushes: `xcrun simctl push <udid> de.grekko.cc-ios docs/spec/payloads/<name>.apns`. Live Activity updates can't be sent this way; they need APNs.
-4. Taps: `MCP_DEVICE=<udid> python3 bin/mcp.py <tool> '<json>'` (mobile-mcp). A local Card: launch with `-startCard YES`.
-5. Logs: `xcrun simctl spawn <udid> log show --info --predicate 'subsystem == "de.grekko.cc-ios"'`. Never `simctl launch --console`.
+1. Simulator: iOS 27.0 (or 26.5) with "iPhone 17": `xcrun simctl create "<name> iPhone 17" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-0`. Not iOS 27.1: it has only "iPhone Duo" ("iPhone 17" fails with "Incompatible device"), and its screenshots are black.
+2. `bin/stub-server` (plays cc.grekko.de and Cloudflare Access on localhost). It picks a free port and prints it in its first line, so parallel Workers don't collide; `bin/stub-server <port>` fixes one.
+3. Point Debug builds at it: `xcrun simctl spawn <udid> defaults write de.grekko.cc-ios baseURL http://localhost:<port>` (a launch argument is lost when a notification launches the app).
+4. Sign in on the stub with any PIN. The first signed-in page asks for notification permission; tap "Allow" (on an iPhone 17: `bin/mcp.py mobile_click_on_screen_at_coordinates '{"x":275,"y":518}'`). `simctl privacy … grant` can't do it: notifications is no TCC service ("Failed to create TCC authorization record").
+5. Open a page or sheet without tapping: `xcrun simctl openurl <udid> 'cc-ios://open?path=/projects/1/history'`. The first such link asks "Open in “CC”?"; tap "Open" (iPhone 17: x 275, y 475).
+6. Pushes: `xcrun simctl push <udid> de.grekko.cc-ios docs/spec/payloads/<name>.apns`. Live Activity updates can't be sent this way; they need APNs.
+7. Taps: `MCP_DEVICE=<udid> python3 bin/mcp.py <tool> '<json>'` (mobile-mcp; Bash sandbox off). A local Card: launch with `-startCard YES`.
+8. Logs: `xcrun simctl spawn <udid> log show --info --predicate 'subsystem == "de.grekko.cc-ios"'`. The simulator drops debug-level logs until `xcrun simctl spawn <udid> log config --subsystem de.grekko.cc-ios --mode "level:debug,persist:debug"`; then add `--debug`. Never `simctl launch --console`.
 
 ## Ground rules
 
