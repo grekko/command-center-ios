@@ -54,7 +54,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A form in a sheet (a Popover's, ＋ Task's) redirects to /, whose clear_all dismisses the sheet and refreshes the page behind with a
     /// `replace` visit, which Turbo morphs. Hotwire covers the web view with the page's screenshot while that visit
     /// starts, but only takes the screenshot when the page is left, and a sheet doesn't leave it: the screenshot was
-    /// empty, so the page went white until the morph. Take it now, so the cover shows the page as it is.
+    /// empty, so the page went white until the morph. Take it now, so the cover shows the page as it is (spec SB-13).
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
         if [.clearAll, .refresh].contains(proposal.presentation) {
             (navigator.rootViewController.topViewController as? Visitable)?.visitableView.updateScreenshot()
