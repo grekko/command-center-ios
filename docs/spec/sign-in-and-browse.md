@@ -34,7 +34,10 @@ The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The
 - **SB-16** Given a Project card, when they tap ＋ Task, then a half-height sheet opens with the Brief, the Worker target and Start; Start closes it and the dashboard shows the notice; a failed start closes it too, shows the alert on the card and keeps the typed Brief as a draft. In a browser ＋ Task still unfolds its form in the card.
 - **SB-17** Given any sheet (a Popover, Project Settings, Work History, ＋ Task), then its first line sits 16 pt below the sheet's bar, the gap its sides have, not flush against or under the bar.
 - **SB-18** Given any page, sheets above all, when it has loaded, then its bar shows that page's own title, never the previous page's: Work History, closed, then a Proposal shows "Proposal…", and so does a Proposal opened first from the dashboard.
+- **SB-19** Given a sheet whose first load the server redirects out of the sheet (a Proposal's App Push tapped after the Proposal was decided: `/popovers/<id>` redirects to `/` or `/recede_historical_location`), then the sheet closes and the dashboard shows, never the dashboard inside the sheet. Hotwire Native 1.3.1 follows a cold boot's redirect without proposing it; the app routes where the sheet landed.
+- **SB-20** Given Work History in its sheet, when they search (`/projects/<id>/history?q=…`), then the results show in the sheet, not as a page pushed under it: the sheet rules match a query string too (Hotwire Native matches path and query, `matchQueryStrings`).
+- **SB-21** Given a link that launched the app (the Needs-you Card) pointing at a sheet, then the sheet opens over the dashboard.
 
 ## Kit tests
 
-`SB-5`'s link decision (in app, Access login in app, external) and `SB-8`'s response classification are pure functions in CompanionKit with unit tests. A Kit test reads the bundled `App/path-configuration.json` and checks its sheet rules (`SB-13` to `SB-16`).
+`SB-5`'s link decision (in app, Access login in app, external) and `SB-8`'s response classification are pure functions in CompanionKit with unit tests. A Kit test reads the bundled `App/path-configuration.json` and checks its sheet rules (`SB-13` to `SB-16`, `SB-20`).

@@ -15,8 +15,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let link = connectionOptions.urlContexts.first?.url, let target = PushTarget(deepLink: link) {
             AppRouter.shared.open(target)
         }
-        AppRouter.shared.attach(window)
+        // Visible first: a sheet routed while the window is hidden (a Card's link that launched the app) never appears.
         window.makeKeyAndVisible()
+        AppRouter.shared.attach(window)
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
