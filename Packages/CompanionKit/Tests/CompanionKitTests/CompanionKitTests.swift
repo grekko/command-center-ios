@@ -267,3 +267,38 @@ struct BundledPathConfigurationTests {
         #expect(try properties(for: "/")["context"] == AnyHashable("default"))
     }
 }
+
+/// The bundled path configuration, matched the way Hotwire Native 1.3.1 does: path, `?` and query
+/// (`matchQueryStrings` is on by default), every rule whose regex is found anywhere, later rules winning.
+@Suite("Path configuration (SB-15, SB-16, SB-19)")
+struct PathConfigurationTests {
+    func properties(_ pathAndQuery: String) throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "App/path-configuration.json")
+        let rules = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        var merged: [String: Any] = [:]
+        for rule in rules["rules"] as! [[String: Any]] {
+            let hit = try (rule["patterns"] as! [String]).contains {
+                try NSRegularExpression(pattern: $0).numberOfMatches(in: pathAndQuery, range: NSRange(pathAndQuery.startIndex..., in: pathAndQuery)) > 0
+            }
+            if hit { merged.merge(rule["properties"] as! [String: Any]) { _, new in new } }
+        }
+        return merged
+    }
+
+    @Test func aSearchStaysInItsSheet() throws {
+        #expect(try properties("/projects/1/history?q=foo")["context"] as? String == "modal")
+        #expect(try properties("/projects/1/history")["context"] as? String == "modal")
+        #expect(try properties("/projects/1/historyx")["context"] as? String == "default")
+    }
+
+    @Test func queryStringsKeepEveryAnchoredRule() throws {
+        #expect(try properties("/")["presentation"] as? String == "clear_all")
+        #expect(try properties("/projects/1")["presentation"] == nil)
+        #expect(try properties("/popovers/quota?x=1")["modal_style"] as? String == "medium")
+        #expect(try properties("/popovers/popover_proposal_1")["modal_style"] == nil)
+        #expect(try properties("/projects/1/tasks/new?from=card")["modal_style"] as? String == "medium")
+    }
+}
