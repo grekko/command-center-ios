@@ -33,6 +33,10 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         navigator.route(target.url(base: AppConfig.base))
     }
 
+    func route(_ url: URL) {
+        navigator?.route(url)
+    }
+
     /// The Access login took over (cold boot, or a session expired mid-use).
     func showLogin(_ url: URL) {
         guard !(window?.rootViewController is AccessLoginViewController) else { return }
@@ -52,6 +56,15 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         if let target, target.path() != "/" { navigator.route(target) }
     }
 
+    /// Back after half a minute away (spec SB-22): the visible page reloads in place, which Turbo morphs, under its
+    /// own screenshot as in SB-13. Not while a sheet is open, which may hold a typed draft, nor mid-submit.
+    func refreshVisiblePage() {
+        guard let navigator, submitting == nil, navigator.rootViewController.presentedViewController == nil,
+              let page = navigator.rootViewController.topViewController as? Visitable else { return }
+        page.visitableView.updateScreenshot()
+        navigator.session.visit(page, action: .replace)
+    }
+
     // MARK: NavigatorDelegate
 
     /// A form in a sheet (a Popover's, ＋ Task's) redirects to /, whose clear_all dismisses the sheet and refreshes the page behind with a
@@ -67,6 +80,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             self.onSheetAnswer = nil
             onSheetAnswer(proposal.url)
         }
+        HomeScreenActions.noteVisit(proposal.url)
         if [.clearAll, .refresh].contains(proposal.presentation) {
             (navigator.rootViewController.topViewController as? Visitable)?.visitableView.updateScreenshot()
         }

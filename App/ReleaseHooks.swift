@@ -5,6 +5,7 @@ import Foundation
 extension AppConfig {
     static var debugBase: URL? { nil }
     static var debugAccess: URL? { nil }
+    static var debugLockAfter: TimeInterval? { nil }
 }
 
 enum DebugHooks {

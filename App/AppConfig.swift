@@ -7,6 +7,8 @@ enum AppConfig {
     static let base: URL = debugBase ?? URL(string: "https://cc.grekko.de")!
     static let access: URL = debugAccess ?? LinkPolicy.access
     static let api = NativeAPI(base: base)
+    /// Debug builds take `defaults write de.grekko.cc-ios lockAfter <seconds>` to check the App Lock quickly.
+    static let lockAfter: TimeInterval = debugLockAfter ?? AppReturn.defaultLockAfter
 
     #if DEBUG
     static let environment = NativeAPI.Environment.sandbox

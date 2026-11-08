@@ -1,6 +1,6 @@
 # Path configuration
 
-The Command Center serves this at `GET /native/path_configuration/ios.json` (#459). Its rules (`Native::PathConfigurationsController` in the Command Center) are the source: the app bundles a copy at `App/path-configuration.json` as fallback (first launch offline, server copy failing) and loads the server copy over it (`Hotwire.loadPathConfiguration(from: [.file(bundled), .server(url)])`). When the server's rules change, mirror them here and in the bundled file, same rules in the same order.
+The Command Center serves this at `GET /native/path_configuration/ios_v1.json` (Handoff #491; `ios.json` of #459 before). The `_v1` lets a later app version ask for rules the installed one doesn't understand under a new name. Hotwire caches the server copy by file name, so a cached `ios.json` from an older build is ignored; while `ios_v1.json` 404s, the bundled copy applies. Its rules (`Native::PathConfigurationsController` in the Command Center) are the source: the app bundles a copy at `App/path-configuration.json` as fallback (first launch offline, server copy failing) and loads the server copy over it (`Hotwire.loadPathConfiguration(from: [.file(bundled), .server(url)])`). When the server's rules change, mirror them here and in the bundled file, same rules in the same order.
 
 ```json
 {
@@ -19,21 +19,22 @@ The Command Center serves this at `GET /native/path_configuration/ios.json` (#45
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
     {
-      "patterns": ["^/popovers/(dashboard-settings|quota|improvement-numbers|summary-.+)$"],
+      "patterns": ["^/popovers/(dashboard-settings|quota|improvement-numbers|summary-.+)(\\?|$)"],
       "properties": { "modal_style": "medium" }
     },
     {
-      "patterns": ["^/projects/\\d+(/history)?$"],
+      "patterns": ["^/projects/\\d+(/history)?(\\?|$)"],
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
     {
-      "patterns": ["^/projects/\\d+/tasks/new$"],
+      "patterns": ["^/projects/\\d+/tasks/new(\\?|$)"],
       "properties": { "context": "modal", "modal_style": "medium", "pull_to_refresh_enabled": false }
     }
   ]
 }
 ```
 
+- Hotwire Native 1.3.1 matches each rule against the path plus `?` and the query (`matchQueryStrings`, on by default), so every sheet rule anchored at its end with `$` ends in `(\?|$)` instead (`^/$` stays: `clear_all` reloads the dashboard at its own URL, which would drop a query): `^/projects/1/history$` missed a search, `/projects/1/history?q=…`, which then left the sheet (`SB-20`).
 - Every page is pushed onto the stack with pull to refresh (`SB-3`, `SB-10`).
 - A link to the dashboard `/` clears the stack back to it rather than pushing a second dashboard. Check in Implementation that dashboard forms redirecting to `/` still morph in place with scroll kept (`SB-4`, Command Center ADR 0009); if `clear_all` breaks that, drop this rule.
 - Form redirects back to the same page are replaced in place by Hotwire Native itself (`SB-4`); no rule needed.

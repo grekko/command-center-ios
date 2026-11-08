@@ -4,13 +4,16 @@
     "error.offline.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Check your connection, then try again." } } } },
     "error.offline.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Can't reach the Command Center" } } } },
     "error.retry" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } } } },
+    "lock.reason" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock CC" } } } },
+    "lock.unlock" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock CC" } } } },
     "menu.cancel" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } } } },
     "push.action.approve" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Approve" } } } },
     "push.approve.failed.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@. Open to approve it in the app." } } } },
     "push.approve.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Approve didn't go through" } } } },
     "push.action.dismiss" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Dismiss" } } } },
     "push.dismiss.failed.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@. Open to dismiss it in the app." } } } },
-    "push.dismiss.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Dismiss didn't go through" } } } }
+    "push.dismiss.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Dismiss didn't go through" } } } },
+    "shortcut.new-task" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "＋ Task" } } } }
   },
   "version" : "1.0"
 }

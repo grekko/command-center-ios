@@ -17,3 +17,11 @@ _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)
 **Push Action**:
 A button on an App Push that acts without opening the app. A Proposal's App Push has two: Approve (first, so the Apple Watch's double-tap approves; ADR 0005) and Dismiss.
 _Avoid_: quick action
+
+**App Lock**:
+The cover the Companion App puts over itself while in the background, and keeps up after five minutes away until Face ID or the passcode unlocks it.
+_Avoid_: lock screen (the iPhone's own), passcode screen
+
+**Home Screen Action**:
+One of the two entries a long press on the Companion App's icon offers: "Needs you" (the dashboard) and "＋ Task" (the last Project's ＋ Task).
+_Avoid_: quick action (ambiguous with Push Action), shortcut
