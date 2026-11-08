@@ -12,6 +12,18 @@
     {
       "patterns": ["^/popovers/"],
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
+    },
+    {
+      "patterns": ["^/popovers/(dashboard-settings|quota|improvement-numbers|summary-.+)$"],
+      "properties": { "modal_style": "medium" }
+    },
+    {
+      "patterns": ["^/projects/\\d+(/history)?$"],
+      "properties": { "context": "modal", "pull_to_refresh_enabled": false }
+    },
+    {
+      "patterns": ["^/projects/\\d+/tasks/new$"],
+      "properties": { "context": "modal", "modal_style": "medium", "pull_to_refresh_enabled": false }
     }
   ]
 }

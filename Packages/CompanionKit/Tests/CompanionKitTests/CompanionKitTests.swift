@@ -222,17 +222,48 @@ struct NeedsYouStateTests {
     }
 }
 
-@Suite("Bundled path configuration (SB-13)")
+@Suite("Bundled path configuration (SB-13 to SB-16)")
 struct BundledPathConfigurationTests {
-    @Test func popoversOpenAsSheets() throws {
+    /// The bundled rules merged for a path, as Hotwire Native merges them: every matching rule, later ones winning.
+    func properties(for path: String) throws -> [String: AnyHashable] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "App/path-configuration.json")
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
-        let rules = json["rules"] as! [[String: Any]]
-        let popovers = try #require(rules.first { $0["patterns"] as? [String] == ["^/popovers/"] })
-        #expect(popovers["properties"] as? [String: AnyHashable]
-            == ["context": "modal", "pull_to_refresh_enabled": false])
+        var merged: [String: AnyHashable] = [:]
+        for rule in json["rules"] as! [[String: Any]] {
+            let patterns = rule["patterns"] as! [String]
+            guard patterns.contains(where: { path.range(of: $0, options: .regularExpression) != nil }) else { continue }
+            merged.merge(rule["properties"] as! [String: AnyHashable]) { _, new in new }
+        }
+        return merged
+    }
+
+    let sheet: [String: AnyHashable] = ["context": "modal", "pull_to_refresh_enabled": false]
+    let halfSheet: [String: AnyHashable] = ["context": "modal", "pull_to_refresh_enabled": false, "modal_style": "medium"]
+
+    @Test func popoversOpenAsSheets() throws {
+        #expect(try properties(for: "/popovers/popover_proposal_459") == sheet)
+        #expect(try properties(for: "/popovers/popover_lesson_12") == sheet)
+    }
+
+    @Test func shortPopoversOpenHalfHeight() throws {
+        for id in ["dashboard-settings", "quota", "improvement-numbers", "summary-0c9a7e2d-1f"] {
+            #expect(try properties(for: "/popovers/\(id)") == halfSheet)
+        }
+    }
+
+    @Test func projectSettingsWorkHistoryAndTaskOpenAsSheets() throws {
+        #expect(try properties(for: "/projects/12") == sheet)
+        #expect(try properties(for: "/projects/12/history") == sheet)
+        #expect(try properties(for: "/projects/12/tasks/new") == halfSheet)
+    }
+
+    @Test func otherPagesArePushed() throws {
+        #expect(try properties(for: "/projects/12/tasks")["context"] == AnyHashable("default"))
+        #expect(try properties(for: "/projects/12/other")["context"] == AnyHashable("default"))
+        #expect(try properties(for: "/")["presentation"] == AnyHashable("clear_all"))
+        #expect(try properties(for: "/")["context"] == AnyHashable("default"))
     }
 }
