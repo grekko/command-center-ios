@@ -32,7 +32,7 @@ The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The
 - **SB-14** Given a short Popover (Dashboard Settings, Quota, Improvement Numbers, a Worker's info "i"), when it opens, then its sheet is half height and can be pulled up to full height; a Lesson or Proposal opens full height.
 - **SB-15** Given a Project card, when they tap its gear (Project Settings) or its clock (Work History), then the page opens as a sheet over the dashboard, not a pushed page; its forms keep it open and show their notice in it; a swipe down closes it.
 - **SB-16** Given a Project card, when they tap ＋ Task, then a half-height sheet opens with the Brief, the Worker target and Start; Start closes it and the dashboard shows the notice; a failed start closes it too, shows the alert on the card and keeps the typed Brief as a draft. In a browser ＋ Task still unfolds its form in the card.
-- **SB-17** Given any sheet (a Popover, Project Settings, Work History, ＋ Task), then its first line sits 16 pt below the sheet's bar, the gap its sides have, not flush against or under the bar; scrolled, the content still slides under the bar.
+- **SB-17** Given any sheet (a Popover, Project Settings, Work History, ＋ Task), then its first line sits 16 pt below the sheet's bar, the gap its sides have, not flush against or under the bar.
 
 ## Kit tests
 
