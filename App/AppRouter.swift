@@ -49,6 +49,15 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         if let target, target.path() != "/" { navigator.route(target) }
     }
 
+    /// Back after half a minute away (spec SB-22): the visible page reloads in place, which Turbo morphs, under its
+    /// own screenshot as in SB-13. Not while a sheet is open, which may hold a typed draft, nor mid-submit.
+    func refreshVisiblePage() {
+        guard let navigator, submitting == nil, navigator.rootViewController.presentedViewController == nil,
+              let page = navigator.rootViewController.topViewController as? Visitable else { return }
+        page.visitableView.updateScreenshot()
+        navigator.session.visit(page, action: .replace)
+    }
+
     // MARK: NavigatorDelegate
 
     /// A form in a sheet (a Popover's, ＋ Task's) redirects to /, whose clear_all dismisses the sheet and refreshes the page behind with a
@@ -60,6 +69,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// exactly the bar, so a sheet's first line touched it. 16 pt more safe area gives the sheet the 1rem gap
     /// its sides have (spec SB-17). The dashboard's own header brings its gap, so pushed pages stay as they are.
     func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
+        HomeScreenActions.noteVisit(proposal.url)
         if [.clearAll, .refresh].contains(proposal.presentation) {
             (navigator.rootViewController.topViewController as? Visitable)?.visitableView.updateScreenshot()
         }

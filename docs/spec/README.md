@@ -59,6 +59,10 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 | `error.offline.title` | Can't reach the Command Center | Connection error screen |
 | `error.offline.body` | Check your connection, then try again. | Connection error screen |
 | `error.retry` | Try again | Connection error screen |
+| `lock.unlock`, `lock.reason` | Unlock CC | The App Lock's button and the Face ID prompt's reason (added 2026-11-08, awaiting approval) |
+| `NSFaceIDUsageDescription` | CC asks for Face ID after five minutes away, before it shows the Command Center again. | iOS's Face ID permission prompt (added 2026-11-08, awaiting approval) |
+| Home Screen Action "Needs you" | Needs you | Long press on the icon (added 2026-11-08, awaiting approval) |
+| `shortcut.new-task` | ＋ Task | Long press on the icon (added 2026-11-08, awaiting approval) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation
