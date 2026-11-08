@@ -11,6 +11,7 @@ Journeys, one file each, criteria ids by prefix:
 | Dismiss a Proposal from its App Push | `dismiss-proposal.md` | `DP` |
 | Approve a Proposal from its App Push | `approve-proposal.md` | `PA` |
 | Needs-you Card on the Lock Screen and the Apple Watch | `needs-you-card.md` | `NC` |
+| Native controls in the web UI (Start in ＋ Task, a Worker's actions) | `native-controls.md` | `NV` |
 
 The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459), including its "Contract additions" section from the server Worker. This spec builds against it unchanged, plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
 
