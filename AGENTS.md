@@ -19,7 +19,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Checking on the simulator
 
-1. Simulator: iOS 27.0 (or 26.5) with "iPhone 17": `xcrun simctl create "<name> iPhone 17" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-0`. Not iOS 27.1: it has only "iPhone Duo" ("iPhone 17" fails with "Incompatible device"), and its screenshots are black.
+1. Simulator: iOS 27.0 (or 26.5) with "iPhone 17": `xcrun simctl create "<name> iPhone 17" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-0`. Not iOS 27.1: it has only "iPhone Duo" ("iPhone 17" fails with "Incompatible device"), and its screenshots are black. Build and install: `xcodegen generate && xcodebuild -scheme CCiOS -destination 'id=<udid>' -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages build && xcrun simctl install <udid> build/Build/Products/Debug-iphonesimulator/CCiOS.app`.
 2. `bin/stub-server` (plays cc.grekko.de and Cloudflare Access on localhost). It picks a free port and prints it in its first line, so parallel Workers don't collide; `bin/stub-server <port>` fixes one.
 3. Point Debug builds at it: `xcrun simctl spawn <udid> defaults write de.grekko.cc-ios baseURL http://localhost:<port>` (a launch argument is lost when a notification launches the app).
 4. Sign in on the stub with any PIN. The first signed-in page asks for notification permission; tap "Allow" (on an iPhone 17: `bin/mcp.py mobile_click_on_screen_at_coordinates '{"x":275,"y":518}'`). `simctl privacy … grant` can't do it: notifications is no TCC service ("Failed to create TCC authorization record").
