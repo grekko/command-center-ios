@@ -33,6 +33,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             #endif
             return webView
         }
+        Hotwire.config.defaultViewController = { PageViewController(url: $0) }
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
         // The bundled copy first, then the Command Center's own (spec path-configuration.md).
         Hotwire.loadPathConfiguration(from: [

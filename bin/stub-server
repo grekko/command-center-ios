@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A local stand-in for cc.grekko.de and its Cloudflare Access login, for Debug builds on the simulator.
 
-    bin/stub-server [port]          # default 4567; then launch the app with -baseURL http://localhost:<port>
+    bin/stub-server [port]          # no port: a free one; its first line names it. Then point the app at http://localhost:<port>
 
 - http://localhost:<port> plays the Command Center: a dashboard and a Project page with Turbo, a form that
   redirects back, Popover links (`/popovers/1`, a sheet under the path configuration, its Dismiss redirects to /;
@@ -20,7 +20,6 @@ import base64, glob, json, os, secrets, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 4567
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The Command Center's Ruby (Homebrew) first: its turbo-rails is the version cc.grekko.de serves.
 TURBO = os.environ.get("TURBO_JS") or next(iter(
@@ -179,5 +178,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404)
 
 
+server = ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else 0), Handler)  # 0: the OS picks a free port
+PORT = server.server_address[1]
 print(f"Stub Command Center on http://localhost:{PORT}, fake Access on http://127.0.0.1:{PORT}, Turbo: {TURBO}", flush=True)
-ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+server.serve_forever()

@@ -2,7 +2,7 @@ import CompanionKit
 import Foundation
 
 /// Where the app points. Release builds always use cc.grekko.de; Debug builds can be pointed at
-/// the local stub (`bin/stub-server`) with the launch argument `-baseURL http://localhost:4567`.
+/// the local stub (`bin/stub-server`) with the launch argument `-baseURL http://localhost:<port>`.
 enum AppConfig {
     static let base: URL = debugBase ?? URL(string: "https://cc.grekko.de")!
     static let access: URL = debugAccess ?? LinkPolicy.access
