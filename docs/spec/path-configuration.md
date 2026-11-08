@@ -17,6 +17,18 @@ The Command Center serves this at `GET /native/path_configuration/ios.json` (#45
     {
       "patterns": ["^/popovers/"],
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
+    },
+    {
+      "patterns": ["^/popovers/(dashboard-settings|quota|improvement-numbers|summary-.+)$"],
+      "properties": { "modal_style": "medium" }
+    },
+    {
+      "patterns": ["^/projects/\\d+(/history)?$"],
+      "properties": { "context": "modal", "pull_to_refresh_enabled": false }
+    },
+    {
+      "patterns": ["^/projects/\\d+/tasks/new$"],
+      "properties": { "context": "modal", "modal_style": "medium", "pull_to_refresh_enabled": false }
     }
   ]
 }
@@ -26,3 +38,7 @@ The Command Center serves this at `GET /native/path_configuration/ios.json` (#45
 - A link to the dashboard `/` clears the stack back to it rather than pushing a second dashboard. Check in Implementation that dashboard forms redirecting to `/` still morph in place with scroll kept (`SB-4`, Command Center ADR 0009); if `clear_all` breaks that, drop this rule.
 - Form redirects back to the same page are replaced in place by Hotwire Native itself (`SB-4`); no rule needed.
 - A Popover of the dashboard (a link to `/popovers/<id>`, Command Center commit `3338d79`) opens as a modal sheet in Hotwire's default size (large, no `modal_style`), without pull to refresh, which would fight the sheet's swipe down (`SB-13`). A form in it that redirects to `/` closes the sheet (the `^/$` `clear_all` rule) and the dashboard reloads, but a flash notice is lost: the sheet's web view follows the redirect and uses up the flash, then Hotwire Native 1.3.1 throws that page away and reloads the dashboard. A redirect to Hotwire's `/refresh_historical_location` instead (it needs no rule) closes the sheet and reloads the dashboard with the notice kept (checked against `bin/stub-server`).
+- The short Popovers (Dashboard Settings, Quota, Improvement Numbers, a Worker's summary) open at half height (`modal_style: medium`, pull up for full height); the rule only adds the size, since Hotwire Native merges the properties of every matching rule, later ones winning, so it must stay after `^/popovers/` (`SB-14`). Lessons and Proposals stay full height.
+- Project Settings (`/projects/<id>`) and its Work History (`/projects/<id>/history`) open as a large sheet over the dashboard (`SB-15`). Their forms redirect back to the same page, so they stay in the sheet; a link to `/` closes it. An App Push or the Needs-you Card pointing at a Project opens it as a sheet too.
+- ＋ Task (`/projects/<id>/tasks/new`, the Command Center's page for the app; the browser keeps its inline form) opens as a half-height sheet (`SB-16`). Start closes it and the dashboard shows the notice, as a Popover's form does.
+
