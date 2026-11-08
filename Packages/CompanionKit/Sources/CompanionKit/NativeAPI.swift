@@ -30,8 +30,12 @@ public struct NativeAPI: Sendable {
         post("/native/proposals/\(id)/dismiss", [:])
     }
 
-    /// A Dismiss answered 409 found the Proposal already approved or dismissed: done, not a failure.
-    public func classifyDismiss(_ response: HTTPURLResponse?) -> Result {
+    public func approveProposal(id: Int) -> URLRequest {
+        post("/native/proposals/\(id)/approve", [:])
+    }
+
+    /// An Approve or Dismiss answered 409 found the Proposal no longer open: done, not a failure.
+    public func classifyDecision(_ response: HTTPURLResponse?) -> Result {
         if response?.statusCode == 409, response?.url?.host() == base.host() { return .ok }
         return classify(response)
     }

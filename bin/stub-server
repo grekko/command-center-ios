@@ -5,8 +5,8 @@
 
 - http://localhost:<port> plays the Command Center: a dashboard and a Project page with Turbo, a form that
   redirects back, a slow "＋ Task" form below the fold (TASK_DELAY seconds, default 8, then a 303 to / with a
-  one-shot notice, or with TASK_DROP=1 no answer at all; the Command Center's keep-draft logic inline), a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for a second
-  Dismiss, 415 without a JSON content type). Every request is logged, /native/* with its body.
+  one-shot notice, or with TASK_DROP=1 no answer at all; the Command Center's keep-draft logic inline), a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for an Approve or
+  Dismiss of a Proposal already decided, 415 without a JSON content type). Every request is logged, /native/* with its body.
 - http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie the Command Center
   redirects there; its login form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets
   CF_Authorization as a session cookie (no Expires) holding a JWT-shaped token with an `exp`.
@@ -26,7 +26,7 @@ TURBO = os.environ.get("TURBO_JS") or next(iter(
     + sorted(glob.glob(os.path.expanduser(
         "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
 tokens = set()
-dismissed = set()
+decided = {}  # proposal id -> "approve" or "dismiss"
 flash = []  # one-shot notices, like Rails' flash: the next dashboard render shows and drops them
 
 
@@ -107,7 +107,7 @@ class Handler(BaseHTTPRequestHandler):
             body = (notices + '<p><a href="/projects/1">Project Command Center iOS</a></p>'
                     '<p><a href="https://claude.ai/code" target="_blank">Remote Control link</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
-                    f'<p>Dismissed: {sorted(dismissed)}</p>' + "<p>filler</p>" * 25 +
+                    f'<p>Decided: {decided}</p>' + "<p>filler</p>" * 25 +
                     '<details><summary>＋ Task</summary><form method="post" action="/projects/1/tasks">'
                     '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>'
                     + "<p>filler</p>" * 15)
@@ -130,11 +130,11 @@ class Handler(BaseHTTPRequestHandler):
             print(f"  native {url.path} {self.headers.get('Content-Type')} {body.decode(errors='replace')}", flush=True)
             if self.headers.get("Content-Type") != "application/json":
                 return self.send(415, b'{"error":"json only"}', "application/json")
-            if url.path.endswith("/dismiss"):
-                proposal = url.path.split("/")[3]
-                if proposal in dismissed:
-                    return self.send(409, b'{"error":"already dismissed"}', "application/json")
-                dismissed.add(proposal)
+            if url.path.endswith(("/approve", "/dismiss")):
+                _, _, _, proposal, action = url.path.split("/")
+                if proposal in decided:
+                    return self.send(409, b'{"error":"not open"}', "application/json")
+                decided[proposal] = action
             return self.send(204)
         if url.path.endswith("/tasks"):  # "+ Task": the Command Center starts the Worker before answering (seconds)
             time.sleep(float(os.environ.get("TASK_DELAY", 8)))
@@ -144,7 +144,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             return self.send(303, headers=[("Location", f"http://localhost:{PORT}/")])  # absolute, like Rails
         if url.path.endswith("/dismiss"):
-            dismissed.add(url.path.split("/")[2])
+            decided[url.path.split("/")[2]] = "dismiss"
             return self.redirect("/")
         self.send(404)
 
