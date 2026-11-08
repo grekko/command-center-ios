@@ -29,7 +29,7 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 9. **Environment:** Debug builds register `sandbox`, Release (TestFlight) builds `production`, set per configuration (`aps-environment` entitlement and a compile flag).
 10. **Debug only:** a base-URL override (launch argument `-baseURL http://localhost:4567`) and a local stub of the `/native/*` endpoints plus a page or two, `bin/stub-server` (Ruby stdlib), which logs every request; pushes are sent with `xcrun simctl push` from payload files in `docs/spec/payloads/`. The Release binary contains neither (checked as in `testflight.md` step 2).
 11. **Build number** `git rev-list --count HEAD`, version 1.0 (gotcha G-ASC-10). `ITSAppUsesNonExemptEncryption NO`.
-12. **App icon:** the Command Center's own `public/icon.png` scaled to 1024 × 1024 (no design work; replace any time).
+12. **App icon:** the Command Center's worker robot (the one beside a Worker Session), as a layered Icon Composer document `App/AppIcon.icon` so iOS draws the Liquid Glass; renders in `design/app-icon/`.
 13. **No analytics, no crash reporting** beyond Apple's TestFlight crash reports. Privacy: data stays between the iPhone, Apple's push service and cc.grekko.de.
 14. **Language:** English, like the web UI. Every native string in a String Catalog.
 
