@@ -18,11 +18,18 @@
   CF_Authorization as a session cookie (no Expires) holding a JWT-shaped token with an `exp`.
 - GET http://localhost:<port>/__logout invalidates every token (an expired Access session).
 
-Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides the path). Standard library only.
+- The ＋ Task sheet and the dashboard's Session rows carry the Command Center's `bridge--form` and `bridge--menu` markup (Handoff #491),
+  with the controllers of Hotwire Native's demo app (BRIDGE_CONTROLLERS): in the app, Start sits in the sheet's bar and a row's
+  "⋯" opens a native menu of its drawer's one action (a Worker's End, a Stray's Stop), which asks first (data-turbo-confirm).
+  ＋ Task answers the app with /refresh_historical_location (TASK_FAIL=1: `?alert=1` and an alert), as #491 does.
+
+Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides the path), Stimulus from stimulus-rails, the bridge JS
+(@hotwired/hotwire-native-bridge) from jsdelivr on first use. Standard library only.
 """
-import base64, glob, json, os, secrets, sys, time
+import base64, functools, glob, json, os, secrets, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
+from urllib.request import urlopen
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The Command Center's Ruby (Homebrew) first: its turbo-rails is the version cc.grekko.de serves.
@@ -30,6 +37,58 @@ TURBO = os.environ.get("TURBO_JS") or next(iter(
     sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
     + sorted(glob.glob(os.path.expanduser(
         "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
+STIMULUS = next(iter(sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/stimulus-rails-*/app/assets/javascripts/stimulus.min.js"), reverse=True)
+    + sorted(glob.glob(os.path.expanduser(
+        "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/stimulus-rails-*/app/assets/javascripts/stimulus.min.js")), reverse=True)), None)
+
+
+@functools.cache
+def bridge_js():  # its bare `@hotwired/stimulus` import pointed at our copy, so both share one Stimulus
+    js = urlopen("https://cdn.jsdelivr.net/npm/@hotwired/hotwire-native-bridge@1.2.2/dist/hotwire-native-bridge.js").read()
+    return js.replace(b'from "@hotwired/stimulus"', b'from "/stimulus.js"')
+
+
+# The demo app's bridge/form_controller.js and bridge/menu_controller.js (hotwired/hotwire-native-demo), the menu's items
+# with `destructive` as the Command Center's carry it. Controllers load only in the app (`shouldLoad`: the user agent).
+BRIDGE_CONTROLLERS = b"""import { Application } from "/stimulus.js"
+import { BridgeComponent, BridgeElement } from "/bridge.js"
+
+class FormController extends BridgeComponent {
+  static component = "form"
+  static targets = ["submit"]
+  connect() {
+    super.connect()
+    const submitTitle = new BridgeElement(this.submitTarget).title
+    this.send("connect", { submitTitle }, () => { this.submitTarget.click() })
+  }
+  submitStart() { this.submitTarget.disabled = true; this.send("submitDisabled") }
+  submitEnd() { this.submitTarget.disabled = false; this.send("submitEnabled") }
+}
+
+class MenuController extends BridgeComponent {
+  static component = "menu"
+  static targets = ["title", "item"]
+  show(event) {
+    if (!this.enabled) return
+    event.stopImmediatePropagation()
+    const title = new BridgeElement(this.titleTarget).title
+    const items = this.itemTargets.map((element, index) => {
+      const item = new BridgeElement(element)
+      return item.disabled ? null : { title: item.title, index, destructive: item.bridgeAttribute("destructive") === "true" }
+    }).filter(item => item)
+    const { x, y, width, height } = event.target.getBoundingClientRect()
+    this.send("display", { title, items, source: { x, y, width, height } }, message => {
+      new BridgeElement(this.itemTargets[message.data.selectedIndex]).click()
+    })
+  }
+}
+
+const app = Application.start()
+app.register("bridge--form", FormController)
+app.register("bridge--menu", MenuController)
+"""
+BRIDGE_CSS = """<style>[data-bridge-components~=form] [data-controller~=bridge--form] [type=submit],
+[data-bridge-components~=menu] .worker-drawer, html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
 tokens = set()
 decided = {}  # proposal id -> "approve" or "dismiss"
 flash = []  # one-shot notices, like Rails' flash: the next dashboard render shows and drops them
@@ -44,6 +103,7 @@ def page(title, body, heading=True):
     return f"""<!DOCTYPE html><html><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script type="module" src="/turbo.min.js"></script>
+<script type="module" src="/bridge-controllers.js"></script>{BRIDGE_CSS}
 <meta name="turbo-refresh-method" content="morph"><meta name="turbo-refresh-scroll" content="preserve">
 <script>// CC's keep_draft_controller.js without Stimulus: drafts survive a reload, dropped after a successful submit renders
 // Its state lives on <body> (CC's controller instance), so a visit that replaces the body forgets it; only a morph keeps it.
@@ -58,6 +118,19 @@ const restore = () => {{ const sent = document.body._sent; if (sent && !document
   for (const f of document.querySelectorAll("textarea")) {{ const d = localStorage.getItem(key(f)); if (d != null && f.value == f.defaultValue) f.value = d }} }};
 addEventListener("turbo:render", restore); addEventListener("DOMContentLoaded", restore)</script></head>
 <body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px">{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
+
+
+def session_row(title, action, confirm):  # _session.html.erb: a row whose swipe drawer holds one destructive action
+    return ('<div data-controller="bridge--menu" style="border:1px solid #ccc;border-radius:8px;padding:8px;margin:8px 0">'
+            f'<span data-bridge--menu-target="title">{title}</span> '
+            '<button class="worker-menu" data-action="click->bridge--menu#show" aria-label="Actions">⋯</button>'
+            f'<span class="worker-drawer"> <form method="post" action="/sessions/1/{action}" style="display:inline" data-turbo-confirm="{confirm}">'
+            f'<button data-bridge--menu-target="item" data-bridge-title="{action.title()}" data-bridge-destructive="true">{action.title()}</button>'
+            '</form></span></div>')
+
+
+WORKER_CARD = (session_row("Worker bridge-components-a4b2", "end", "End Worker bridge-components-a4b2? Its pane closes; the worktree stays.")
+               + session_row("Stray Session", "stop", "Stop this Stray Session? Only works while it is idle; its pane stays at the shell."))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -101,9 +174,16 @@ class Handler(BaseHTTPRequestHandler):
             form = (f'<form method="post" action="/cdn-cgi/access/pin?redirect_url={quote(back)}">'
                     '<p>Fake Access login: any PIN.</p><input name="pin" autofocus>'
                     '<button>Sign in</button></form>')
-            return self.send(200, page("Access login", form).replace('<script type="module" src="/turbo.min.js"></script>', "").encode())
+            return self.send(200, page("Access login", form).replace('<script type="module" src="/turbo.min.js"></script>', "")
+                             .replace('<script type="module" src="/bridge-controllers.js"></script>', "").encode())
         if url.path == "/turbo.min.js" and TURBO:
             return self.send(200, open(TURBO, "rb").read(), "text/javascript")
+        if url.path == "/stimulus.js" and STIMULUS:
+            return self.send(200, open(STIMULUS, "rb").read(), "text/javascript")
+        if url.path == "/bridge.js":
+            return self.send(200, bridge_js(), "text/javascript")
+        if url.path == "/bridge-controllers.js":
+            return self.send(200, BRIDGE_CONTROLLERS, "text/javascript")
         if url.path == "/cdn-cgi/access/authorized":
             token = query["token"][0]
             return self.redirect(query.get("redirect_url", ["/"])[0],
@@ -127,15 +207,17 @@ class Handler(BaseHTTPRequestHandler):
                     '<p><a href="/popovers/1">Proposal 1 (Popover)</a> · <a href="/popovers/dashboard-settings">Dashboard Settings</a></p>'
                     '<p><a href="https://claude.ai/code" target="_blank">Remote Control link</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
-                    f'<p>Decided: {decided}</p>' + "<p>filler</p>" * 25 +
+                    f'<p>Decided: {decided}</p>' + WORKER_CARD + "<p>filler</p>" * 25 +
                     task + "<p>filler</p>" * 15)
             return self.send(200, page("CC", body).encode())
         if url.path == "/popovers/dashboard-settings":
             return self.send(200, page("Dashboard Settings", "<p>Theme: Auto · Light · Dark</p>").encode())
         if url.path == "/projects/1/tasks/new":
-            return self.send(200, page("＋ Task", '<form method="post" action="/projects/1/tasks">'
+            return self.send(200, page("＋ Task", '<form method="post" action="/projects/1/tasks" data-controller="bridge--form"'
+                                       ' data-action="turbo:submit-start->bridge--form#submitStart turbo:submit-end->bridge--form#submitEnd">'
                                        '<textarea name="brief" required rows="4" style="width:100%"></textarea>'
-                                       '<button type="submit">Start</button></form>').encode())
+                                       '<button type="submit" data-bridge--form-target="submit" data-bridge-title="Start"'
+                                       ' data-turbo-submits-with="Starting…">Start</button></form>').encode())
         if url.path == "/projects/1/history":
             return self.send(200, page("Work History", '<form method="get"><input name="q"><button>Search</button></form>'
                                        f'<p>Results for: {query.get("q", [""])[0]}</p>').encode())
@@ -181,12 +263,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(204)
         if url.path.endswith("/tasks"):  # "+ Task": the Command Center starts the Worker before answering (seconds)
             time.sleep(float(os.environ.get("TASK_DELAY", 8)))
-            flash.append(f"Started Worker for: {parse_qs(body.decode()).get('brief', [''])[0][:40]}")
+            failed = bool(os.environ.get("TASK_FAIL"))
+            flash.append("Couldn't start the Worker" if failed else f"Started Worker for: {parse_qs(body.decode()).get('brief', [''])[0][:40]}")
             if os.environ.get("TASK_DROP"):  # the Worker started, but the answer never reaches the app
                 self.close_connection = True
                 return
-            # absolute, like Rails; #491: native requests close the sheet and refresh the dashboard behind it
-            return self.send(303, headers=[("Location", f"http://localhost:{PORT}/{'refresh_historical_location' if self.native else ''}")])
+            # #491: refresh_or_redirect_to for the app, the dashboard for a browser. Absolute, like Rails.
+            back = ("/refresh_historical_location" + ("?alert=1" if failed else "")) if self.native else "/"
+            return self.send(303, headers=[("Location", f"http://localhost:{PORT}{back}")])
+        if url.path.startswith("/sessions/1/"):  # a Session row's drawer action
+            flash.append(f"{url.path.split('/')[3].title()}: Session 1")
+            return self.send(303, headers=[("Location", "/")])
         if url.path == "/projects/1/name":  # a Project Settings form: redirects back to the same page
             flash.append(f"Renamed to {parse_qs(body.decode()).get('name', [''])[0]}")
             return self.send(303, headers=[("Location", "/projects/1")])

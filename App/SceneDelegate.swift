@@ -62,6 +62,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         Hotwire.config.defaultViewController = { PageViewController(url: $0) }
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
+        // Before any web view exists: their user agent names the components, which the page's controllers check.
+        Hotwire.registerBridgeComponents([FormComponent.self, MenuComponent.self])
         // The bundled copy first, then the Command Center's own (spec path-configuration.md).
         Hotwire.loadPathConfiguration(from: [
             .file(Bundle.main.url(forResource: "path-configuration", withExtension: "json")!),
