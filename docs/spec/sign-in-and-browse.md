@@ -28,7 +28,8 @@ The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The
 - **SB-10** Given a page, when they pull down, then it reloads.
 - **SB-11** Given a Debug build started with `-baseURL http://localhost:4567`, then the app uses the stub server instead of cc.grekko.de; a Release build ignores the argument (no such code in the binary).
 - **SB-12** Given a form submission that takes a while (＋ Task answers only once its Worker started, seconds), then a spinner shows over the page until the answer is in. Turbo's own progress bar belongs to the browser adapter and doesn't show under Hotwire Native.
+- **SB-13** Given the dashboard, when they tap something that opens a Popover (e.g. a Proposal, the Theme or Quota switch), then it opens as a sheet over the dashboard (path `^/popovers/`, `path-configuration.md`), not a pushed page; a swipe down closes it; when they submit a form in it (Approve, Dismiss), the sheet closes and the dashboard shows the notice (a redirect to `/` closes it but loses the notice; see `path-configuration.md`).
 
 ## Kit tests
 
-`SB-5`'s link decision (in app, Access login in app, external) and `SB-8`'s response classification are pure functions in CompanionKit with unit tests.
+`SB-5`'s link decision (in app, Access login in app, external) and `SB-8`'s response classification are pure functions in CompanionKit with unit tests. A Kit test reads the bundled `App/path-configuration.json` and checks its `^/popovers/` modal rule (`SB-13`).

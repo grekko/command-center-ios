@@ -221,3 +221,18 @@ struct NeedsYouStateTests {
         #expect(state.topTitle == "" && state.topBody == "" && state.topPath == nil)
     }
 }
+
+@Suite("Bundled path configuration (SB-13)")
+struct BundledPathConfigurationTests {
+    @Test func popoversOpenAsSheets() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "App/path-configuration.json")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let rules = json["rules"] as! [[String: Any]]
+        let popovers = try #require(rules.first { $0["patterns"] as? [String] == ["^/popovers/"] })
+        #expect(popovers["properties"] as? [String: AnyHashable]
+            == ["context": "modal", "pull_to_refresh_enabled": false])
+    }
+}
