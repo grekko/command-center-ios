@@ -17,6 +17,14 @@ extension AppConfig {
     }
 }
 
+extension AppConfig {
+    /// `lockAfter <seconds>`: a shorter App Lock timeout than five minutes (SB-23).
+    static var debugLockAfter: TimeInterval? {
+        let seconds = UserDefaults.standard.double(forKey: "lockAfter")
+        return seconds > 0 ? seconds : nil
+    }
+}
+
 enum DebugHooks {
     /// `-startCard YES`: start a Needs-you Card locally, so its layout and token upload (NC-3)
     /// can be checked without the Command Center; update it with `xcrun simctl push`.

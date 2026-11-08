@@ -59,6 +59,10 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 | `error.offline.title` | Can't reach the Command Center | Connection error screen |
 | `error.offline.body` | Check your connection, then try again. | Connection error screen |
 | `error.retry` | Try again | Connection error screen |
+| `lock.unlock`, `lock.reason` | Unlock CC | The App Lock's button and the Face ID prompt's reason (approved 2026-11-08) |
+| `NSFaceIDUsageDescription` | CC asks for Face ID after five minutes away, before it shows the Command Center again. | iOS's Face ID permission prompt (approved 2026-11-08) |
+| Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
+| `shortcut.new-task` | ＋ Task | Long press on the icon (approved 2026-11-08) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation
@@ -66,3 +70,5 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 Specification approved 2026-11-07 as written, with its defaulted questions and copy ("approve spec and the two ASC writes").
 
 2026-11-07: Approve from a push (`approve-proposal.md`, ADR 0005), decided by the Main Operator ("q21 want it"), reversing "Approve never from a push". Its copy awaits approval.
+
+2026-11-08: the copy of the App Lock ("Unlock CC", the Face ID text) and the Home Screen Actions ("Needs you", "＋ Task") approved by the Main Operator, relayed by the Orchestrator.

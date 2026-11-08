@@ -1,6 +1,6 @@
 # Path configuration
 
-The Command Center serves this at `GET /native/path_configuration/ios.json` (#459). Its rules (`Native::PathConfigurationsController` in the Command Center) are the source: the app bundles a copy at `App/path-configuration.json` as fallback (first launch offline, server copy failing) and loads the server copy over it (`Hotwire.loadPathConfiguration(from: [.file(bundled), .server(url)])`). When the server's rules change, mirror them here and in the bundled file, same rules in the same order.
+The Command Center serves this at `GET /native/path_configuration/ios_v1.json` (Handoff #491; `ios.json` of #459 before). The `_v1` lets a later app version ask for rules the installed one doesn't understand under a new name. Hotwire caches the server copy by file name, so a cached `ios.json` from an older build is ignored; while `ios_v1.json` 404s, the bundled copy applies. Its rules (`Native::PathConfigurationsController` in the Command Center) are the source: the app bundles a copy at `App/path-configuration.json` as fallback (first launch offline, server copy failing) and loads the server copy over it (`Hotwire.loadPathConfiguration(from: [.file(bundled), .server(url)])`). When the server's rules change, mirror them here and in the bundled file, same rules in the same order.
 
 ```json
 {
