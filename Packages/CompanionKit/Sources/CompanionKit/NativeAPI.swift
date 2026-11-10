@@ -34,6 +34,13 @@ public struct NativeAPI: Sendable {
         post("/native/proposals/\(id)/approve", [:])
     }
 
+    /// The Needs-you Card's Approve (spec NC-12): answers the Session's Pending Request with "Yes".
+    /// Nil unless `id` is a Session id (a UUID), so a bad push can't aim it at another path.
+    public func approveSession(id: String, digest: String) -> URLRequest? {
+        guard let uuid = UUID(uuidString: id) else { return nil }
+        return post("/native/sessions/\(uuid.uuidString.lowercased())/approve", ["digest": digest])
+    }
+
     /// An Approve or Dismiss answered 409 found the Proposal no longer open: done, not a failure.
     public func classifyDecision(_ response: HTTPURLResponse?) -> Result {
         if response?.statusCode == 409, response?.url?.host() == base.host() { return .ok }

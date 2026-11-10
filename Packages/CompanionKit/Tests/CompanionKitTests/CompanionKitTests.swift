@@ -147,6 +147,20 @@ struct NativeAPITests {
         #expect(try json(request).isEmpty)
     }
 
+    @Test func approveFromTheCard() throws {
+        let id = "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f"
+        let request = try #require(api.approveSession(id: id, digest: "ab12"))
+        #expect(request.url?.absoluteString == "https://cc.grekko.de/native/sessions/\(id)/approve")
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(try json(request) as? [String: String] == ["digest": "ab12"])
+    }
+
+    @Test func approveFromTheCardOnlyForASessionID() {
+        #expect(api.approveSession(id: "../proposals/1", digest: "ab12") == nil)
+        #expect(api.approveSession(id: "", digest: "ab12") == nil)
+    }
+
     @Test func decisionOnAnAlreadyDecidedProposalIsDone() {
         for action in ["dismiss", "approve"] {
             #expect(api.classifyDecision(response(409, "https://cc.grekko.de/native/proposals/1/\(action)")) == .ok)
@@ -218,7 +232,24 @@ struct NeedsYouStateTests {
 
     @Test func toleratesMissingTopFields() throws {
         let state = try JSONDecoder().decode(NeedsYouState.self, from: Data(#"{"count": 0}"#.utf8))
-        #expect(state.topTitle == "" && state.topBody == "" && state.topPath == nil)
+        #expect(state.topTitle == "" && state.topBody == "" && state.topPath == nil && state.topApprove == nil)
+    }
+
+    @Test func decodesAnApprovableTopEntry() throws {
+        let json = #"{"count": 1, "top_title": "CC · waits for you", "top_body": "Bash: git push", "top_path": "/", "top_approve": {"session_id": "s1", "digest": "ab12"}}"#
+        let state = try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
+        #expect(state.topApprove == NeedsYouState.Approval(sessionID: "s1", digest: "ab12"))
+    }
+
+    @Test func decodesTheApprovePayloadFile() throws {
+        let aps = try payload("card-approve")["aps"] as! [String: Any]
+        let data = try JSONSerialization.data(withJSONObject: aps["content-state"]!)
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: data).topApprove != nil)
+    }
+
+    @Test func ignoresAMalformedApproval() throws {
+        let json = #"{"count": 1, "top_approve": {"session_id": "s1"}}"#
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8)).topApprove == nil)
     }
 }
 

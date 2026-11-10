@@ -18,6 +18,10 @@ _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)
 A button on an App Push that acts without opening the app. A Proposal's App Push has two: Approve (first, so the Apple Watch's double-tap approves; ADR 0005) and Dismiss.
 _Avoid_: quick action
 
+**Card Action**:
+A button on the Needs-you Card that acts without opening the app. One so far: Approve, shown only when the Command Center marks the top entry as a waiting Session's permission prompt; it answers that Pending Request with "Yes" (ADR 0006). Not on the Apple Watch.
+_Avoid_: Push Action (that is on an App Push), quick action
+
 **App Lock**:
 The cover the Companion App puts over itself while in the background, and keeps up after five minutes away until Face ID or the passcode unlocks it.
 _Avoid_: lock screen (the iPhone's own), passcode screen

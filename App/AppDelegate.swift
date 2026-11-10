@@ -53,14 +53,19 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         log.info("\(action.name, privacy: .public) proposal \(id ?? -1) → \(String(describing: result), privacy: .public)")
         guard result != .ok else { return }
 
-        // PA-4 / DP-4: never fail silently. Tapping this notice opens the Proposal's page.
+        await Self.notifyFailure(title: action.failedTitle, body: String(format: action.failedBody, content.body),
+                                 thread: content.threadIdentifier, path: content.userInfo["path"] as? String ?? "/",
+                                 id: "\(action.name.lowercased())-failed-\(id ?? 0)")
+    }
+
+    /// PA-4 / DP-4 / NC-13: a decision never fails silently. Tapping this notice opens `path`.
+    static func notifyFailure(title: String, body: String, thread: String, path: String, id: String) async {
         let notice = UNMutableNotificationContent()
-        notice.title = action.failedTitle
-        notice.body = String(format: action.failedBody, content.body)
-        notice.threadIdentifier = content.threadIdentifier
-        notice.userInfo = ["path": content.userInfo["path"] as? String ?? "/"]
-        try? await UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: "\(action.name.lowercased())-failed-\(id ?? 0)", content: notice, trigger: nil))
+        notice.title = title
+        notice.body = body
+        notice.threadIdentifier = thread
+        notice.userInfo = ["path": path]
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: notice, trigger: nil))
     }
 
     private struct Decision: Sendable {
