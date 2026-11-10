@@ -113,6 +113,13 @@ struct NativeAPITests {
         #expect(body["apns_token"] as? String == "0aff")
         #expect(body["environment"] as? String == "production")
         #expect(body.keys.contains("push_to_start_token") == false)
+        #expect(body["live_activity_ids"] as? [String] == [])
+    }
+
+    /// NC-17: the Cards running on this iPhone, so the Command Center can drop one iOS ended without telling it.
+    @Test func deviceWithRunningCards() throws {
+        let body = try json(api.registerDevice(apnsToken: Data([1]), environment: .production, liveActivityIDs: ["A-1"]))
+        #expect(body["live_activity_ids"] as? [String] == ["A-1"])
     }
 
     @Test func deviceWithPushToStart() throws {
@@ -229,6 +236,16 @@ struct NeedsYouStateTests {
         let json = #"{"count": 3, "top_title": "Command Center iOS · asks you", "top_body": "Which one?", "top_path": "/projects/12"}"#
         let state = try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
         #expect(state == NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you", topBody: "Which one?", topPath: "/projects/12"))
+    }
+
+    /// What the production Command Center sends today (`NeedsYouCard.content_state` with `card_approve` off, and its end
+    /// payload): exactly these keys, no `top_approve`.
+    @Test func decodesTheServersStartAndEndContentStates() throws {
+        let start = #"{"count":2,"top_title":"Command Center iOS · waits for you","top_body":"Bash: git push","top_path":"/"}"#
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(start.utf8))
+            == NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push", topPath: "/"))
+        let end = #"{"count":0,"top_title":"","top_body":"","top_path":"/"}"#
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(end.utf8)) == NeedsYouState(count: 0, topTitle: "", topBody: "", topPath: "/"))
     }
 
     @Test func decodesThePayloadFile() throws {

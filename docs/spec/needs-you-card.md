@@ -22,6 +22,7 @@ The Needs-you Card is a Live Activity the Command Center starts, updates and end
 - **NC-8** Given the Info.plist, then `NSSupportsLiveActivities` is `YES` and `NSSupportsLiveActivitiesFrequentUpdates` is `YES` (Needs you can change often).
 - **NC-9** Given a running Card and an Apple Watch paired with the iPhone, then the Card appears in the watch's Smart Stack (iOS does this itself, no Watch app) in its own `.small` layout: headline "3 need you" ("1 needs you", the same `card.count`) and below it `top_title` (up to 2 lines, truncated); no `top_body`. The Lock Screen is unchanged (`NC-4`).
 - **NC-10** Given the Card in the watch's Smart Stack, when the Main Operator taps it, then watchOS shows the Card with the option to open the app on the iPhone (the system's behaviour, per Apple's "Launching your app from a Live Activity"); opening it there behaves as `NC-6`.
+- **NC-17** Given the app posts `POST /native/devices` (each launch, `SB-7`), then the body carries `live_activity_ids`: the ids of the Cards in `Activity<NeedsYouAttributes>.activities` whose `activityState` is `.active` or `.stale` (`[]` when none). The Command Center then drops a Card it still holds whose `activity_id` isn't in that list (iOS ended it or the Main Operator swiped it away, and APNs went on answering 200 to its update token), so its next change starts a new one by push-to-start (2026-11-10: the Card stayed away for hours after build 85 was installed).
 
 ## Card Action: Approve (ADR 0006)
 

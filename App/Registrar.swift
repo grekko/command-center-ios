@@ -68,8 +68,10 @@ final class Registrar {
 
     private func sendDevice() async {
         guard let apnsToken else { return }
+        // `activities` can still list a Card that ended or was dismissed (NC-17).
+        let running = Activity<NeedsYouAttributes>.activities.filter { [.active, .stale].contains($0.activityState) }
         let request = AppConfig.api.registerDevice(apnsToken: apnsToken, environment: AppConfig.environment,
-                                                   pushToStartToken: pushToStartToken)
+                                                   pushToStartToken: pushToStartToken, liveActivityIDs: running.map(\.id))
         deviceSent = await NativeClient.send(request) == .ok
     }
 
