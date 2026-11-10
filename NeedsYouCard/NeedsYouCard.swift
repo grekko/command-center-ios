@@ -59,15 +59,21 @@ struct CardView: View {
 }
 
 /// The Apple Watch Smart Stack layout (NC-9): the headline and the top entry's title, no body.
+/// With Approve, `top_body` (what gets approved) replaces the title, then the button.
 struct WatchView: View {
     let state: NeedsYouState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(cardHeadline(state.count), systemImage: "person.crop.circle.badge.exclamationmark")
-                .font(.headline)
+                .font(state.topApprove == nil ? .headline : .footnote.weight(.semibold))
                 .foregroundStyle(Color("AccentColor"))
-            Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(2)
+            if state.topApprove == nil {
+                Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(2)
+            } else {
+                Text(state.topBody).font(.footnote).lineLimit(2)
+                ApproveButton(state: state).controlSize(.small)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
@@ -95,7 +101,7 @@ func cardHeadline(_ count: Int) -> String {
     String(localized: "\(count) need you", comment: "card.count: Needs-you Card headline; plural one is \"1 needs you\"")
 }
 
-/// Approve (NC-11): only when the Command Center marks the top entry approvable; never on the Apple Watch.
+/// Approve (NC-11): only when the Command Center marks the top entry approvable; also on the Apple Watch (ADR 0006).
 /// Below `Entry`, so the command or prompt it approves shows first.
 struct ApproveButton: View {
     let state: NeedsYouState
@@ -142,4 +148,10 @@ struct Entry: View {
 #Preview("Apple Watch", traits: .fixedLayout(width: 184, height: 90)) {
     WatchView(state: NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you",
                                    topBody: "", topPath: "/projects/1"))
+}
+
+#Preview("Apple Watch, Approve", traits: .fixedLayout(width: 184, height: 90)) {
+    WatchView(state: NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
+                                   topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
+                                   topPath: "/", topApprove: .init(kind: "command_request", id: "7", digest: "cd34")))
 }
