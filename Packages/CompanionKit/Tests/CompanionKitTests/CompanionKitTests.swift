@@ -147,18 +147,31 @@ struct NativeAPITests {
         #expect(try json(request).isEmpty)
     }
 
-    @Test func approveFromTheCard() throws {
+    @Test func approveAPermissionPromptFromTheCard() throws {
         let id = "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f"
-        let request = try #require(api.approveSession(id: id, digest: "ab12"))
+        let approval = try #require(NeedsYouState.Approval(kind: "permission_prompt", id: id.uppercased(), digest: "ab12"))
+        let request = api.approve(approval)
         #expect(request.url?.absoluteString == "https://cc.grekko.de/native/sessions/\(id)/approve")
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
         #expect(try json(request) as? [String: String] == ["digest": "ab12"])
     }
 
-    @Test func approveFromTheCardOnlyForASessionID() {
-        #expect(api.approveSession(id: "../proposals/1", digest: "ab12") == nil)
-        #expect(api.approveSession(id: "", digest: "ab12") == nil)
+    @Test func approveACommandRequestFromTheCard() throws {
+        let request = api.approve(try #require(NeedsYouState.Approval(kind: "command_request", id: "7", digest: "cd34")))
+        #expect(request.url?.absoluteString == "https://cc.grekko.de/native/command_requests/7/approve")
+        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(try json(request) as? [String: String] == ["digest": "cd34"])
+    }
+
+    /// The id goes into the path, so a bad push can't aim the Approve at another endpoint.
+    @Test func approveOnlyForAWellFormedID() {
+        for (kind, id) in [("permission_prompt", "../proposals/1"), ("permission_prompt", ""), ("permission_prompt", "7"),
+                           ("command_request", "../proposals/1"), ("command_request", "0"), ("command_request", "-1"),
+                           ("command_request", "1/../2"), ("command_request", "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f"),
+                           ("proposal", "1")] {
+            #expect(NeedsYouState.Approval(kind: kind, id: id, digest: "ab12") == nil, "\(kind) \(id)")
+        }
     }
 
     @Test func decisionOnAnAlreadyDecidedProposalIsDone() {
@@ -235,20 +248,51 @@ struct NeedsYouStateTests {
         #expect(state.topTitle == "" && state.topBody == "" && state.topPath == nil && state.topApprove == nil)
     }
 
-    @Test func decodesAnApprovableTopEntry() throws {
-        let json = #"{"count": 1, "top_title": "CC · waits for you", "top_body": "Bash: git push", "top_path": "/", "top_approve": {"session_id": "s1", "digest": "ab12"}}"#
-        let state = try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
-        #expect(state.topApprove == NeedsYouState.Approval(sessionID: "s1", digest: "ab12"))
+    func approval(_ json: String) throws -> NeedsYouState.Approval? {
+        let state = try JSONDecoder().decode(NeedsYouState.self, from: Data((#"{"count": 1, "top_body": "Bash: git push", "top_approve": "# + json + "}").utf8))
+        #expect(state.topBody == "Bash: git push")
+        return state.topApprove
     }
 
-    @Test func decodesTheApprovePayloadFile() throws {
-        let aps = try payload("card-approve")["aps"] as! [String: Any]
-        let data = try JSONSerialization.data(withJSONObject: aps["content-state"]!)
-        #expect(try JSONDecoder().decode(NeedsYouState.self, from: data).topApprove != nil)
+    @Test func decodesAPermissionPrompt() throws {
+        let id = "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f"
+        #expect(try approval(#"{"kind": "permission_prompt", "id": "\#(id)", "digest": "ab12"}"#)
+            == NeedsYouState.Approval(kind: "permission_prompt", id: id, digest: "ab12"))
+    }
+
+    @Test func decodesACommandRequestWithAnIntegerID() throws {
+        let decoded = try #require(try approval(#"{"kind": "command_request", "id": 7, "digest": "cd34"}"#))
+        #expect(decoded.kind == .commandRequest && decoded.id == "7" && decoded.digest == "cd34")
+    }
+
+    @Test func survivesTheCardsOwnEncoding() throws {
+        let state = NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/",
+                                  topApprove: NeedsYouState.Approval(kind: "command_request", id: "7", digest: "cd34"))
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: JSONEncoder().encode(state)) == state)
+    }
+
+    @Test func decodesTheApprovePayloadFiles() throws {
+        for (name, kind) in [("card-approve", NeedsYouState.Approval.Kind.permissionPrompt), ("card-approve-command-request", .commandRequest)] {
+            let aps = try payload(name)["aps"] as! [String: Any]
+            let data = try JSONSerialization.data(withJSONObject: aps["content-state"]!)
+            #expect(try JSONDecoder().decode(NeedsYouState.self, from: data).topApprove?.kind == kind, "\(name)")
+        }
+    }
+
+    /// An unknown or missing kind, the draft's `session_id` shape, or an id that doesn't fit its kind hides the button.
+    @Test func hidesTheButtonForAnUnknownKind() throws {
+        for json in [#"{"kind": "question", "id": "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", "digest": "ab12"}"#,
+                     #"{"id": 7, "digest": "ab12"}"#,
+                     #"{"session_id": "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", "digest": "ab12"}"#,
+                     #"{"kind": "command_request", "id": "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", "digest": "ab12"}"#,
+                     #"{"kind": "permission_prompt", "id": 7, "digest": "ab12"}"#,
+                     #"{"kind": "command_request", "id": 7}"#] {
+            #expect(try approval(json) == nil, "\(json)")
+        }
     }
 
     @Test func ignoresAMalformedApproval() throws {
-        let json = #"{"count": 1, "top_approve": {"session_id": "s1"}}"#
+        let json = #"{"count": 1, "top_approve": "yes"}"#
         #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8)).topApprove == nil)
     }
 }

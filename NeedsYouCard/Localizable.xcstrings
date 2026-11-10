@@ -25,7 +25,7 @@
       }
     },
     "card.approve" : {
-      "comment" : "card.approve: answers the waiting Session's permission prompt with Yes",
+      "comment" : "card.approve: approves the top entry, a Command Request or a waiting Session's permission prompt (Yes)",
       "localizations" : {
         "en" : {
           "stringUnit" : {
