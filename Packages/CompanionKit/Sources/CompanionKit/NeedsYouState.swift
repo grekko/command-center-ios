@@ -7,23 +7,47 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
     public var topTitle: String
     public var topBody: String
     public var topPath: String?
-    /// Set only when the top entry is a waiting Session's permission prompt the Card may answer (spec NC-11).
+    /// Set only when the Command Center marks the top entry as one the Card's Approve may answer (spec NC-11).
     public var topApprove: Approval?
 
-    /// What the Card's Approve sends: the Session, and the digest of the Pending Request it showed, so the
-    /// Command Center answers only that prompt and only while it still waits (ADR 0006).
+    /// What the Card's Approve sends (Command Center ADR 0020, amendment of 2026-11-10): which entry, and the digest of
+    /// what the Card showed, so the Command Center acts only on that and only while it still waits (ADR 0006).
+    /// The id goes into the endpoint's path, so it must fit its kind: else no Approval, and no button.
     public struct Approval: Codable, Hashable, Sendable {
-        public var sessionID: String
-        public var digest: String
+        public enum Kind: String, Codable, Sendable {
+            case commandRequest = "command_request"
+            case permissionPrompt = "permission_prompt"
+        }
 
-        public init(sessionID: String, digest: String) {
-            self.sessionID = sessionID
+        public let kind: Kind
+        /// A Command Request's id (a positive integer), or a waiting Session's id (a lowercase UUID).
+        public let id: String
+        public let digest: String
+
+        public init?(kind: String, id: String, digest: String) {
+            switch Kind(rawValue: kind) {
+            case .commandRequest:
+                guard let number = Int(id), number > 0 else { return nil }
+                self.id = String(number)
+            case .permissionPrompt:
+                guard let uuid = UUID(uuidString: id) else { return nil }
+                self.id = uuid.uuidString.lowercased()
+            case nil: return nil
+            }
+            self.kind = Kind(rawValue: kind)!
             self.digest = digest
         }
 
-        enum CodingKeys: String, CodingKey {
-            case sessionID = "session_id"
-            case digest
+        enum CodingKeys: String, CodingKey { case kind, id, digest }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            // A Command Request's id comes as a JSON integer, a Session's as a string.
+            let id = try (try? container.decode(Int.self, forKey: .id)).map(String.init) ?? container.decode(String.self, forKey: .id)
+            guard let approval = Approval(kind: try container.decode(String.self, forKey: .kind), id: id,
+                                          digest: try container.decode(String.self, forKey: .digest))
+            else { throw DecodingError.dataCorruptedError(forKey: .id, in: container, debugDescription: "kind and id don't fit") }
+            self = approval
         }
     }
 

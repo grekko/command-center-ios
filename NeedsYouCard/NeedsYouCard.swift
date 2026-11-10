@@ -96,13 +96,14 @@ func cardHeadline(_ count: Int) -> String {
 }
 
 /// Approve (NC-11): only when the Command Center marks the top entry approvable; never on the Apple Watch.
+/// Below `Entry`, so the command or prompt it approves shows first.
 struct ApproveButton: View {
     let state: NeedsYouState
 
     var body: some View {
         if let approval = state.topApprove {
             Button(intent: ApproveOnCardIntent(approval, text: state.topBody, path: state.topPath)) {
-                Label(String(localized: "card.approve", defaultValue: "Approve", comment: "card.approve: answers the waiting Session's permission prompt with Yes"),
+                Label(String(localized: "card.approve", defaultValue: "Approve", comment: "card.approve: approves the top entry, a Command Request or a waiting Session's permission prompt (Yes)"),
                       systemImage: "checkmark")
                     .frame(maxWidth: .infinity)
             }
@@ -132,7 +133,10 @@ struct Entry: View {
                   topBody: "Should the Needs-you Card show the oldest entry or the newest one on top?", topPath: "/projects/1")
     NeedsYouState(count: 1, topTitle: "Command Center · low disk", topBody: "8 GB free", topPath: "/")
     NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main",
-                  topPath: "/", topApprove: .init(sessionID: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+                  topPath: "/", topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+    NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
+                  topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
+                  topPath: "/", topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
 }
 
 #Preview("Apple Watch", traits: .fixedLayout(width: 184, height: 90)) {

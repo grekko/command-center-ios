@@ -256,10 +256,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Content-Type") != "application/json":
                 return self.send(415, b'{"error":"json only"}', "application/json")
             if url.path.endswith(("/approve", "/dismiss")):
-                _, _, _, proposal, action = url.path.split("/")
-                if proposal in decided:
+                _, _, kind, id, action = url.path.split("/")
+                key = id if kind == "proposals" else f"{kind}/{id}"  # the Card's Approve: command_requests or sessions
+                if key in decided:
                     return self.send(409, b'{"error":"not open"}', "application/json")
-                decided[proposal] = action
+                decided[key] = action
             return self.send(204)
         if url.path.endswith("/tasks"):  # "+ Task": the Command Center starts the Worker before answering (seconds)
             time.sleep(float(os.environ.get("TASK_DELAY", 8)))

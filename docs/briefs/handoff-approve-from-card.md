@@ -1,3 +1,5 @@
+> **Superseded (2026-11-10).** The Command Center built this as its ADR 0020, "Amendment of 2026-11-10", with a different contract: `top_approve: {kind, id, digest}` covering Command Requests too, 422 instead of 503, 403 while `config.x.card_approve` is off. That amendment is the contract; this Brief is kept as the record of the request.
+
 Command Center: let the Needs-you Card's Approve answer a waiting Session's permission prompt
 
 Why: the Main Operator asked (2026-11-10, Brief of Command Center iOS Worker add-live-activity-approve-5298) for Approve buttons on the Live Activity that "effectively work as a confirm whenever a Claude Session requests my confirmation (see Needs you)". The app side is built (Command Center iOS ADR 0006, spec NC-11…15) and shows the button only once this server work sends `top_approve`. This reverses the Command Center's ADR 0001 for one case: the Command Center answers a Pending Request itself. Needs the Main Operator's approval of that before you start; write the ADR.
