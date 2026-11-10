@@ -1,6 +1,6 @@
 # Approve a Command Request or a Session's permission prompt from the Needs-you Card
 
-Status: proposed, waiting for the Main Operator's approval. The server half is the Command Center's ADR 0020, "Amendment of 2026-11-10" (one contract with this app); answering a permission prompt reverses the Command Center's ADR 0001 ("routes, does not relay") for one case.
+Status: accepted. The Main Operator approved it on 2026-11-10 ("yes to all"), through the Orchestrator. The server half is the Command Center's ADR 0020, "Amendment of 2026-11-10" (one contract with this app); answering a permission prompt reverses the Command Center's ADR 0001 ("routes, does not relay") for one case.
 
 The Main Operator asked for Approve buttons on the Live Activity that work as "confirm" whenever a Claude Session asks for their confirmation (Brief of 2026-11-10), the button being "essential to me in order to stay productive". Without it the Card only links to the entry: the Main Operator opens the Session's Remote Control, or a Command Request's Popover, and answers there. On 2026-11-10 they chose both scopes ("c"): a Session's tool permission prompt and a Command Request.
 
