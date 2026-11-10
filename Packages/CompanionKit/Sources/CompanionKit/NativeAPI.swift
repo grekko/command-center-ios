@@ -16,8 +16,10 @@ public struct NativeAPI: Sendable {
 
     public init(base: URL) { self.base = base }
 
-    public func registerDevice(apnsToken: Data, environment: Environment, pushToStartToken: Data? = nil) -> URLRequest {
-        var body = ["apns_token": apnsToken.hex, "environment": environment.rawValue]
+    /// `liveActivityIDs`: the Needs-you Cards running on this iPhone, so the Command Center drops one iOS ended (NC-17).
+    public func registerDevice(apnsToken: Data, environment: Environment, pushToStartToken: Data? = nil,
+                               liveActivityIDs: [String] = []) -> URLRequest {
+        var body: [String: Any] = ["apns_token": apnsToken.hex, "environment": environment.rawValue, "live_activity_ids": liveActivityIDs]
         body["push_to_start_token"] = pushToStartToken?.hex
         return post("/native/devices", body)
     }
@@ -75,7 +77,7 @@ public struct NativeAPI: Sendable {
     }
 
     /// Every POST is JSON, even an empty `{}`: the Command Center answers anything else with 415.
-    private func post(_ path: String, _ body: [String: String]) -> URLRequest {
+    private func post(_ path: String, _ body: [String: Any]) -> URLRequest {
         var request = URLRequest(url: URL(string: path, relativeTo: base)!.absoluteURL, timeoutInterval: 20)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
