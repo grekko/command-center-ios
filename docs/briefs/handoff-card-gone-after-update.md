@@ -39,12 +39,14 @@ In `Native::DevicesController#create`, when `params[:live_activity_ids]` is an a
 - Leave the row alone when `activity_id` is nil, even with `started_at` set: a push-to-start is in flight and the app hasn't registered it yet.
 - Leave the row alone when the key is missing (older builds).
 - Optional: run a `NeedsYouCard.sync` right away, so the Card returns at launch instead of at the next Needs-you change.
+- Optional race guard: skip the reset if the row's `updated_at` is under a minute old. A devices POST built just before a fresh Card showed up in the app could otherwise land after that Card registered, and clear it.
 
 Tests:
 
 - The key is missing: the row is unchanged.
 - The id is listed: the row is unchanged.
-- The id is not listed: the row is cleared.
+- The id is not listed (`["other"]`): the row is cleared.
+- JSON `"live_activity_ids": []`: the row is cleared. This is the real case, with no Card running. Rails 8.1's deep_munge keeps an empty array, but assert it.
 - `activity_id` is nil while `started_at` is set: the row is unchanged.
 
 ## Interim (needs the Main Operator's OK, a production write)
