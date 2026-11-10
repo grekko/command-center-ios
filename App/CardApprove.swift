@@ -4,12 +4,20 @@ import UIKit
 
 /// The app's half of `ApproveOnCardIntent` (spec NC-12, NC-13): runs in the background, never brings the app forward.
 enum CardApprove {
+    /// Approvals sent and not yet answered: a second tap before the Card redraws sends nothing (NC-19), so its 409
+    /// can't turn the first tap's "Approved" into "Already decided".
+    @MainActor private static var inFlight: Set<NeedsYouState.Approval> = []
+
     /// `approval` is nil when the intent's parameters no longer fit a kind: nothing is sent, and the notice says so.
     @MainActor
     static func run(_ approval: NeedsYouState.Approval?, text: String, path: String) async {
         let background = UIApplication.shared.beginBackgroundTask(withName: "Card Approve")
         defer { UIApplication.shared.endBackgroundTask(background) }
-        if let approval { await mark(approval, .approving) }
+        if let approval {
+            guard inFlight.insert(approval).inserted else { return }
+            await mark(approval, .approving)
+        }
+        defer { approval.map { _ = inFlight.remove($0) } }
         let result: NativeAPI.Result = if let approval { await NativeClient.send(AppConfig.api.approve(approval), isDecision: true) } else { .failed(nil) }
         let name = approval.map { "\($0.kind.rawValue)-\($0.id)" } ?? "invalid"
         log.info("Card Approve \(name, privacy: .public) → \(String(describing: result), privacy: .public)")
