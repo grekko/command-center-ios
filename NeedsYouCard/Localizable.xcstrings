@@ -7,9 +7,30 @@
         "en" : {
           "variations" : {
             "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld needs you" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld need you" } }
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld needs you"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld need you"
+                }
+              }
             }
+          }
+        }
+      }
+    },
+    "card.approve" : {
+      "comment" : "card.approve: approves the top entry, a Command Request or a waiting Session's permission prompt (Yes)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve"
           }
         }
       }

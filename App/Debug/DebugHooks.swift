@@ -32,8 +32,19 @@ enum DebugHooks {
         guard UserDefaults.standard.bool(forKey: "startCard") else { return }
         log.info("startCard: \(Activity<NeedsYouAttributes>.activities.count) running, enabled \(ActivityAuthorizationInfo().areActivitiesEnabled)")
         guard Activity<NeedsYouAttributes>.activities.isEmpty else { return }
-        let state = NeedsYouState(count: 2, topTitle: "Command Center iOS · asks you",
-                                  topBody: "Which entry should the Needs-you Card show on top?", topPath: "/projects/1")
+        // `-cardApprove YES`: a waiting Session's permission prompt; `-cardApprove command`: a Command Request (NC-11).
+        let state = switch UserDefaults.standard.string(forKey: "cardApprove") {
+        case "command":
+            NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
+                          topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
+                          topPath: "/", topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
+        case "YES":
+            NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main",
+                          topPath: "/", topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+        default:
+            NeedsYouState(count: 2, topTitle: "Command Center iOS · asks you",
+                          topBody: "Which entry should the Needs-you Card show on top?", topPath: "/projects/1")
+        }
         do {
             let activity = try Activity.request(attributes: NeedsYouAttributes(), content: .init(state: state, staleDate: nil), pushType: .token)
             log.info("Card started locally: \(activity.id, privacy: .public)")

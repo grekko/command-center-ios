@@ -1,0 +1,18 @@
+{
+  "Simulator Target Bundle": "de.grekko.cc-ios",
+  "aps": {
+    "timestamp": 1794064060,
+    "event": "update",
+    "content-state": {
+      "count": 2,
+      "top_title": "Command Center iOS · wants to run a command",
+      "top_body": "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
+      "top_path": "/",
+      "top_approve": {
+        "kind": "command_request",
+        "id": 7,
+        "digest": "643c6de76390aed7d10f3a470719b667a3a1a88d555c250ab5263b1db40761f6"
+      }
+    }
+  }
+}

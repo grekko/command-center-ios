@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import CompanionKit
 import SwiftUI
 import WidgetKit
@@ -28,6 +29,7 @@ struct NeedsYouCard: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Entry(state: state)
+                    ApproveButton(state: state)
                 }
             } compactLeading: {
                 Image(systemName: "person.crop.circle.badge.exclamationmark")
@@ -81,6 +83,7 @@ struct LockScreenView: View {
                 .font(.headline)
                 .foregroundStyle(Color("AccentColor"))
             Entry(state: state)
+            ApproveButton(state: state)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
@@ -90,6 +93,25 @@ struct LockScreenView: View {
 /// card.count, shared by the Lock Screen and the Apple Watch.
 func cardHeadline(_ count: Int) -> String {
     String(localized: "\(count) need you", comment: "card.count: Needs-you Card headline; plural one is \"1 needs you\"")
+}
+
+/// Approve (NC-11): only when the Command Center marks the top entry approvable; never on the Apple Watch.
+/// Below `Entry`, so the command or prompt it approves shows first.
+struct ApproveButton: View {
+    let state: NeedsYouState
+
+    var body: some View {
+        if let approval = state.topApprove {
+            Button(intent: ApproveOnCardIntent(approval, text: state.topBody, path: state.topPath)) {
+                Label(String(localized: "card.approve", defaultValue: "Approve", comment: "card.approve: approves the top entry, a Command Request or a waiting Session's permission prompt (Yes)"),
+                      systemImage: "checkmark")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Color("AccentColor"))
+            .foregroundStyle(.black) // white on the salmon accent is ~2.6:1; black is ~8:1
+        }
+    }
 }
 
 struct Entry: View {
@@ -110,6 +132,11 @@ struct Entry: View {
     NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you",
                   topBody: "Should the Needs-you Card show the oldest entry or the newest one on top?", topPath: "/projects/1")
     NeedsYouState(count: 1, topTitle: "Command Center · low disk", topBody: "8 GB free", topPath: "/")
+    NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main",
+                  topPath: "/", topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+    NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
+                  topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
+                  topPath: "/", topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
 }
 
 #Preview("Apple Watch", traits: .fixedLayout(width: 184, height: 90)) {
