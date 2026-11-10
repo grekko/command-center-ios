@@ -108,6 +108,7 @@ struct ApproveButton: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(Color("AccentColor"))
+            .foregroundStyle(.black) // white on the salmon accent is ~2.6:1; black is ~8:1
         }
     }
 }
