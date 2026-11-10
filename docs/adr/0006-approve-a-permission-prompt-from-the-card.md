@@ -23,7 +23,7 @@ Decided:
 
 - **The Card's `.small` layout shows Approve** under the same rule as elsewhere: only while `top_approve` decodes. The same `ApproveOnCardIntent`, so the same endpoints, digest and `.requiresAuthentication`.
 - **What gets approved shows first, on the watch too.** With Approve, the watch shows `top_body` (2 lines) in place of `top_title`, then the button: the digest is of `top_body`, so the text the Main Operator sees is the text approved. Without Approve, the watch layout is unchanged (title, no body).
-- **No guard against the double-tap.** If watchOS runs the Card's button on a double-tap, so be it; `handGestureShortcut(.primaryAction, isEnabled: false)` (iOS 18+) would be the way to stop it, and is left out on purpose. NC-18 finds out what the watch does.
+- **No guard against the double-tap.** If watchOS runs the Card's button on a double-tap, so be it; `handGestureShortcut(.primaryAction, isEnabled: false)` (iOS 18+) is a candidate to stop it, untested, and left out on purpose. NC-18 finds out what the watch does.
 
 Accepted trade-offs:
 
