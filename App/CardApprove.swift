@@ -1,20 +1,41 @@
+import ActivityKit
 import CompanionKit
 import UIKit
 
 /// The app's half of `ApproveOnCardIntent` (spec NC-12, NC-13): runs in the background, never brings the app forward.
 enum CardApprove {
+    /// Approvals sent and not yet answered: a second tap before the Card redraws sends nothing (NC-19), so its 409
+    /// can't turn the first tap's "Approved" into "Already decided".
+    @MainActor private static var inFlight: Set<NeedsYouState.Approval> = []
+
     /// `approval` is nil when the intent's parameters no longer fit a kind: nothing is sent, and the notice says so.
     @MainActor
     static func run(_ approval: NeedsYouState.Approval?, text: String, path: String) async {
         let background = UIApplication.shared.beginBackgroundTask(withName: "Card Approve")
         defer { UIApplication.shared.endBackgroundTask(background) }
+        if let approval {
+            guard inFlight.insert(approval).inserted else { return }
+            await mark(approval, .approving)
+        }
+        defer { approval.map { _ = inFlight.remove($0) } }
         let result: NativeAPI.Result = if let approval { await NativeClient.send(AppConfig.api.approve(approval), isDecision: true) } else { .failed(nil) }
         let name = approval.map { "\($0.kind.rawValue)-\($0.id)" } ?? "invalid"
         log.info("Card Approve \(name, privacy: .public) → \(String(describing: result), privacy: .public)")
-        guard result != .ok else { return } // the Command Center updates the Card itself
+        if let approval { await mark(approval, .init(after: result)) }
+        guard !result.isDone else { return } // the Command Center updates the Card itself
         await AppDelegate.notifyFailure(
             title: String(localized: "push.approve.failed.title", defaultValue: "Approve didn't go through"),
             body: String(format: String(localized: "push.approve.failed.body", defaultValue: "%@. Open to approve it in the app."), text),
             thread: "", path: path, id: "card-approve-failed-\(name)")
+    }
+
+    /// NC-19: shows the tap's outcome on the Card at once. Only on a Card still showing this approval, so a newer
+    /// update from the Command Center is never overwritten; its next update replaces the status.
+    private static func mark(_ approval: NeedsYouState.Approval, _ status: NeedsYouState.ApproveStatus) async {
+        for activity in Activity<NeedsYouAttributes>.activities where activity.content.state.topApprove == approval {
+            var state = activity.content.state
+            state.approveStatus = status
+            await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate))
+        }
     }
 }

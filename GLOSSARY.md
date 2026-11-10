@@ -19,7 +19,7 @@ A button on an App Push that acts without opening the app. A Proposal's App Push
 _Avoid_: quick action
 
 **Card Action**:
-A button on the Needs-you Card that acts without opening the app. One so far: Approve, shown only when the Command Center marks the top entry approvable: a Command Request (the Command Center's term), which it approves, or a waiting Session's permission prompt, which it answers with "Yes" (ADR 0006). Not on the Apple Watch.
+A button on the Needs-you Card that acts without opening the app. One so far: Approve, shown only when the Command Center marks the top entry approvable: a Command Request (the Command Center's term), which it approves, or a waiting Session's permission prompt, which it answers with "Yes" (ADR 0006). Also on the Apple Watch's Smart Stack (since 2026-11-11).
 _Avoid_: Push Action (that is on an App Push), quick action
 
 **App Lock**:

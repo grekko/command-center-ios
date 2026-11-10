@@ -183,7 +183,7 @@ struct NativeAPITests {
 
     @Test func decisionOnAnAlreadyDecidedProposalIsDone() {
         for action in ["dismiss", "approve"] {
-            #expect(api.classifyDecision(response(409, "https://cc.grekko.de/native/proposals/1/\(action)")) == .ok)
+            #expect(api.classifyDecision(response(409, "https://cc.grekko.de/native/proposals/1/\(action)")) == .alreadyDecided)
             #expect(api.classifyDecision(response(404, "https://cc.grekko.de/native/proposals/1/\(action)")) == .failed(404))
         }
         #expect(api.classifyDecision(response(204, type: nil)) == .ok)
@@ -286,6 +286,30 @@ struct NeedsYouStateTests {
         let state = NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/",
                                   topApprove: NeedsYouState.Approval(kind: "command_request", id: "7", digest: "cd34"))
         #expect(try JSONDecoder().decode(NeedsYouState.self, from: JSONEncoder().encode(state)) == state)
+    }
+
+    /// NC-19: the Card's own feedback after an Approve tap; the Command Center never sends it.
+    @Test func approveStatusFollowsTheAnswer() {
+        #expect(NeedsYouState.ApproveStatus(after: .ok) == .approved)
+        #expect(NeedsYouState.ApproveStatus(after: .alreadyDecided) == .alreadyDecided)
+        #expect(NeedsYouState.ApproveStatus(after: .needsLogin) == .failed)
+        #expect(NeedsYouState.ApproveStatus(after: .failed(422)) == .failed)
+        #expect(NeedsYouState.ApproveStatus(after: .failed(nil)) == .failed)
+    }
+
+    @Test func approveStatusSurvivesTheCardsOwnEncoding() throws {
+        for status in [NeedsYouState.ApproveStatus.approving, .approved, .alreadyDecided, .failed] {
+            var state = NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/",
+                                      topApprove: NeedsYouState.Approval(kind: "command_request", id: "7", digest: "cd34"))
+            state.approveStatus = status
+            #expect(try JSONDecoder().decode(NeedsYouState.self, from: JSONEncoder().encode(state)) == state)
+        }
+    }
+
+    /// The server's next update has no status, so it replaces the local one; a garbled one never stops the Card.
+    @Test func serverStateHasNoApproveStatus() throws {
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(#"{"count": 1}"#.utf8)).approveStatus == nil)
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(#"{"count": 1, "approve_status": "nope"}"#.utf8)).approveStatus == nil)
     }
 
     @Test func decodesTheApprovePayloadFiles() throws {

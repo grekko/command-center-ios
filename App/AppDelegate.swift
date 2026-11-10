@@ -51,7 +51,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let id = NativeAPI.proposalID(userInfo: content.userInfo)
         let result: NativeAPI.Result = if let id { await NativeClient.send(action.request(id), isDecision: true) } else { .failed(nil) }
         log.info("\(action.name, privacy: .public) proposal \(id ?? -1) → \(String(describing: result), privacy: .public)")
-        guard result != .ok else { return }
+        guard !result.isDone else { return }
 
         await Self.notifyFailure(title: action.failedTitle, body: String(format: action.failedBody, content.body),
                                  thread: content.threadIdentifier, path: content.userInfo["path"] as? String ?? "/",

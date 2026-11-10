@@ -10,6 +10,11 @@ public struct NativeAPI: Sendable {
         /// The Access session is missing or expired: Access answered instead of the Command Center (SB-8).
         case needsLogin
         case failed(Int?)
+        /// 409 on an Approve or Dismiss: already decided, or no longer waiting on that. Done, not a failure.
+        case alreadyDecided
+
+        /// Nothing left to do or tell: `.ok` or `.alreadyDecided`.
+        public var isDone: Bool { self == .ok || self == .alreadyDecided }
     }
 
     public let base: URL
@@ -48,7 +53,7 @@ public struct NativeAPI: Sendable {
 
     /// An Approve or Dismiss answered 409 found it already decided, or no longer waiting on that: done, not a failure.
     public func classifyDecision(_ response: HTTPURLResponse?) -> Result {
-        if response?.statusCode == 409, response?.url?.host() == base.host() { return .ok }
+        if response?.statusCode == 409, response?.url?.host() == base.host() { return .alreadyDecided }
         return classify(response)
     }
 

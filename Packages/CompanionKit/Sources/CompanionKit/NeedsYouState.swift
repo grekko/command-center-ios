@@ -9,6 +9,23 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
     public var topPath: String?
     /// Set only when the Command Center marks the top entry as one the Card's Approve may answer (spec NC-11).
     public var topApprove: Approval?
+    /// The Card's own feedback after an Approve tap (spec NC-19). Set only by the app's local update, never sent by
+    /// the Command Center, so its next update clears it.
+    public var approveStatus: ApproveStatus?
+
+    public enum ApproveStatus: String, Codable, Hashable, Sendable {
+        case approving, approved
+        case alreadyDecided = "already_decided"
+        case failed
+
+        public init(after result: NativeAPI.Result) {
+            self = switch result {
+            case .ok: .approved
+            case .alreadyDecided: .alreadyDecided
+            case .needsLogin, .failed: .failed
+            }
+        }
+    }
 
     /// What the Card's Approve sends (Command Center ADR 0020, amendment of 2026-11-10): which entry, and the digest of
     /// what the Card showed, so the Command Center acts only on that and only while it still waits (ADR 0006).
@@ -65,6 +82,7 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
         case topBody = "top_body"
         case topPath = "top_path"
         case topApprove = "top_approve"
+        case approveStatus = "approve_status"
     }
 
     public init(from decoder: Decoder) throws {
@@ -75,5 +93,6 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
         topPath = try container.decodeIfPresent(String.self, forKey: .topPath)
         // A malformed approval hides the button; it never stops the Card from showing.
         topApprove = try? container.decodeIfPresent(Approval.self, forKey: .topApprove)
+        approveStatus = try? container.decodeIfPresent(ApproveStatus.self, forKey: .approveStatus)
     }
 }
