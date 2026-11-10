@@ -34,6 +34,50 @@
           }
         }
       }
+    },
+    "card.approve.already" : {
+      "comment" : "card.approve.already: the entry was decided before the tap, e.g. in the Popover (409)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already decided"
+          }
+        }
+      }
+    },
+    "card.approve.approved" : {
+      "comment" : "card.approve.approved: the Command Center took the Approve (204)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approved"
+          }
+        }
+      }
+    },
+    "card.approve.approving" : {
+      "comment" : "card.approve.approving: shown in place of Approve right after the tap, until the Command Center answers",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approving…"
+          }
+        }
+      }
+    },
+    "card.approve.failed" : {
+      "comment" : "card.approve.failed: the Approve failed; a notification offers to open it in the app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't go through"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

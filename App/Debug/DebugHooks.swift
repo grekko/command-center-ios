@@ -28,12 +28,21 @@ extension AppConfig {
 enum DebugHooks {
     /// `-startCard YES`: start a Needs-you Card locally, so its layout and token upload (NC-3)
     /// can be checked without the Command Center; update it with `xcrun simctl push`.
+    /// `-restartCard YES` with it: end the running Cards first, e.g. to tap a fresh Approve again (NC-19).
     @MainActor static func run() {
         guard UserDefaults.standard.bool(forKey: "startCard") else { return }
+        guard UserDefaults.standard.bool(forKey: "restartCard") else { return startCard() }
+        Task {
+            for activity in Activity<NeedsYouAttributes>.activities { await activity.end(nil, dismissalPolicy: .immediate) }
+            startCard()
+        }
+    }
+
+    @MainActor private static func startCard() {
         log.info("startCard: \(Activity<NeedsYouAttributes>.activities.count) running, enabled \(ActivityAuthorizationInfo().areActivitiesEnabled)")
         guard Activity<NeedsYouAttributes>.activities.isEmpty else { return }
         // `-cardApprove YES`: a waiting Session's permission prompt; `-cardApprove command`: a Command Request (NC-11).
-        let state = switch UserDefaults.standard.string(forKey: "cardApprove") {
+        var state = switch UserDefaults.standard.string(forKey: "cardApprove") {
         case "command":
             NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
                           topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
@@ -45,6 +54,8 @@ enum DebugHooks {
             NeedsYouState(count: 2, topTitle: "Command Center iOS · asks you",
                           topBody: "Which entry should the Needs-you Card show on top?", topPath: "/projects/1")
         }
+        // `-cardStatus approving|approved|already_decided|failed`: the Card as it looks after an Approve tap (NC-19).
+        state.approveStatus = UserDefaults.standard.string(forKey: "cardStatus").flatMap(NeedsYouState.ApproveStatus.init(rawValue:))
         do {
             let activity = try Activity.request(attributes: NeedsYouAttributes(), content: .init(state: state, staleDate: nil), pushType: .token)
             log.info("Card started locally: \(activity.id, privacy: .public)")

@@ -102,12 +102,14 @@ func cardHeadline(_ count: Int) -> String {
 }
 
 /// Approve (NC-11): only when the Command Center marks the top entry approvable; also on the Apple Watch (ADR 0006).
-/// Below `Entry`, so the command or prompt it approves shows first.
+/// Below `Entry`, so the command or prompt it approves shows first. After a tap, its outcome in its place (NC-19).
 struct ApproveButton: View {
     let state: NeedsYouState
 
     var body: some View {
-        if let approval = state.topApprove {
+        if let status = state.approveStatus, state.topApprove != nil {
+            ApproveStatusLabel(status: status)
+        } else if let approval = state.topApprove {
             Button(intent: ApproveOnCardIntent(approval, text: state.topBody, path: state.topPath)) {
                 Label(String(localized: "card.approve", defaultValue: "Approve", comment: "card.approve: approves the top entry, a Command Request or a waiting Session's permission prompt (Yes)"),
                       systemImage: "checkmark")
@@ -117,6 +119,26 @@ struct ApproveButton: View {
             .tint(Color("AccentColor"))
             .foregroundStyle(.black) // white on the salmon accent is ~2.6:1; black is ~8:1
         }
+    }
+}
+
+/// NC-19: what became of the tap, until the Command Center's next update replaces the Card's content.
+struct ApproveStatusLabel: View {
+    let status: NeedsYouState.ApproveStatus
+
+    var body: some View {
+        let (text, symbol, color): (String, String, Color) = switch status {
+        case .approving: (String(localized: "card.approve.approving", defaultValue: "Approving…", comment: "card.approve.approving: shown in place of Approve right after the tap, until the Command Center answers"), "hourglass", .secondary)
+        case .approved: (String(localized: "card.approve.approved", defaultValue: "Approved", comment: "card.approve.approved: the Command Center took the Approve (204)"), "checkmark.circle.fill", .green)
+        case .alreadyDecided: (String(localized: "card.approve.already", defaultValue: "Already decided", comment: "card.approve.already: the entry was decided before the tap, e.g. in the Popover (409)"), "checkmark.circle", .secondary)
+        case .failed: (String(localized: "card.approve.failed", defaultValue: "Didn't go through", comment: "card.approve.failed: the Approve failed; a notification offers to open it in the app"), "exclamationmark.triangle.fill", .orange)
+        }
+        Label(text, systemImage: symbol)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .background(.quaternary, in: Capsule())
     }
 }
 
@@ -143,6 +165,22 @@ struct Entry: View {
     NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
                   topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
                   topPath: "/", topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
+}
+
+#Preview("Approve feedback", as: .content, using: NeedsYouAttributes()) {
+    NeedsYouCard()
+} contentStates: {
+    previewState(.approving)
+    previewState(.approved)
+    previewState(.alreadyDecided)
+    previewState(.failed)
+}
+
+private func previewState(_ status: NeedsYouState.ApproveStatus) -> NeedsYouState {
+    var state = NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main",
+                              topPath: "/", topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+    state.approveStatus = status
+    return state
 }
 
 #Preview("Apple Watch", traits: .fixedLayout(width: 184, height: 90)) {

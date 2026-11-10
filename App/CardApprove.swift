@@ -1,3 +1,4 @@
+import ActivityKit
 import CompanionKit
 import UIKit
 
@@ -8,13 +9,25 @@ enum CardApprove {
     static func run(_ approval: NeedsYouState.Approval?, text: String, path: String) async {
         let background = UIApplication.shared.beginBackgroundTask(withName: "Card Approve")
         defer { UIApplication.shared.endBackgroundTask(background) }
+        if let approval { await mark(approval, .approving) }
         let result: NativeAPI.Result = if let approval { await NativeClient.send(AppConfig.api.approve(approval), isDecision: true) } else { .failed(nil) }
         let name = approval.map { "\($0.kind.rawValue)-\($0.id)" } ?? "invalid"
         log.info("Card Approve \(name, privacy: .public) → \(String(describing: result), privacy: .public)")
-        guard result != .ok else { return } // the Command Center updates the Card itself
+        if let approval { await mark(approval, .init(after: result)) }
+        guard !result.isDone else { return } // the Command Center updates the Card itself
         await AppDelegate.notifyFailure(
             title: String(localized: "push.approve.failed.title", defaultValue: "Approve didn't go through"),
             body: String(format: String(localized: "push.approve.failed.body", defaultValue: "%@. Open to approve it in the app."), text),
             thread: "", path: path, id: "card-approve-failed-\(name)")
+    }
+
+    /// NC-19: shows the tap's outcome on the Card at once. Only on a Card still showing this approval, so a newer
+    /// update from the Command Center is never overwritten; its next update replaces the status.
+    private static func mark(_ approval: NeedsYouState.Approval, _ status: NeedsYouState.ApproveStatus) async {
+        for activity in Activity<NeedsYouAttributes>.activities where activity.content.state.topApprove == approval {
+            var state = activity.content.state
+            state.approveStatus = status
+            await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate))
+        }
     }
 }
