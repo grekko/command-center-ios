@@ -26,4 +26,21 @@ public enum Theme: String, CaseIterable, Sendable {
         case .default, .glass: .system
         }
     }
+
+    public struct Steps: Equatable, Sendable {
+        public let restyle: Bool
+        public let setIcon: Bool
+
+        public init(restyle: Bool, setIcon: Bool) {
+            self.restyle = restyle
+            self.setIcon = setIcon
+        }
+    }
+
+    /// What reading this Theme from the cookie asks of the app: restyle when it differs from `current` (nil before
+    /// the first read), set the icon whenever `actualIcon` isn't this Theme's, also when an earlier change is still
+    /// owed because the app wasn't in front for it.
+    public func follow(current: Theme?, actualIcon: String?) -> Steps {
+        Steps(restyle: self != current, setIcon: actualIcon != iconName)
+    }
 }

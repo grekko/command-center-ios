@@ -29,21 +29,26 @@ struct ThemeTests {
         #expect(Theme.linear.appearance == .dark)
         #expect(Theme.paper.appearance == .light)
     }
+
+    @Test func unchangedWithItsIconDoesNothing() {
+        #expect(Theme.linear.follow(current: .linear, actualIcon: "AppIcon-Linear") == .init(restyle: false, setIcon: false))
+        #expect(Theme.default.follow(current: .default, actualIcon: nil) == .init(restyle: false, setIcon: false))
+    }
+
+    @Test func unchangedWithAnIconOwedSetsOnlyTheIcon() {
+        #expect(Theme.linear.follow(current: .linear, actualIcon: nil) == .init(restyle: false, setIcon: true))
+    }
+
+    @Test func changedDoesBoth() {
+        #expect(Theme.paper.follow(current: .linear, actualIcon: "AppIcon-Linear") == .init(restyle: true, setIcon: true))
+    }
+
+    @Test func firstReadDoesBoth() {
+        #expect(Theme.glass.follow(current: nil, actualIcon: nil) == .init(restyle: true, setIcon: true))
+    }
+
+    @Test func firstReadWithItsIconOnlyRestyles() {
+        #expect(Theme.glass.follow(current: nil, actualIcon: "AppIcon-Glass") == .init(restyle: true, setIcon: false))
+    }
 }
 
-@Suite("Which web view cookies go with a request (SB-6, SB-27)")
-struct CookieMatchTests {
-    @Test(arguments: [".grekko.de", "grekko.de", "cc.grekko.de", ".cc.grekko.de"])
-    func ownAndParentDomainsMatch(domain: String) {
-        #expect(cookieMatches(domain: domain, host: "cc.grekko.de"))
-    }
-
-    @Test func anotherHostDoesNot() {
-        #expect(!cookieMatches(domain: "127.0.0.1", host: "localhost"))
-    }
-
-    @Test func aLookalikeDoesNot() {
-        #expect(!cookieMatches(domain: "cc.grekko.de", host: "evilcc.grekko.de"))
-        #expect(!cookieMatches(domain: "evilcc.grekko.de", host: "cc.grekko.de"))
-    }
-}

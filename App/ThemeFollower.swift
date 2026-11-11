@@ -30,14 +30,13 @@ final class ThemeFollower: NSObject, WKHTTPCookieStoreObserver {
         Task {
             let cookie = await NativeClient.cookies(for: AppConfig.base).first { $0.name == Theme.cookieName }
             let theme = Theme(cookie: cookie?.value)
-            // Unchanged: nothing to do, unless an icon change is still owed (the app wasn't in front for it).
-            guard theme != current || UIApplication.shared.alternateIconName != theme.iconName else { return }
-            if theme != current {
+            let steps = theme.follow(current: current, actualIcon: UIApplication.shared.alternateIconName)
+            if steps.restyle {
                 current = theme
                 UserDefaults.standard.set(theme.rawValue, forKey: Self.lastKey)
                 style(theme)
             }
-            await setIcon(theme.iconName)
+            if steps.setIcon { await setIcon(theme.iconName) }
         }
     }
 
@@ -55,14 +54,15 @@ final class ThemeFollower: NSObject, WKHTTPCookieStoreObserver {
         guard !settingIcon, app.supportsAlternateIcons, app.applicationState == .active, app.alternateIconName != name else { return }
         settingIcon = true
         defer { settingIcon = false }
+        let label = name ?? "primary"
         do {
             try await app.setAlternateIconName(name)
-            log.info("icon: \(name ?? "primary", privacy: .public)")
         } catch where app.alternateIconName != name {
-            log.error("icon \(name ?? "primary", privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+            log.error("icon \(label, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+            return
         } catch {
             // iOS reports "missing error for invalidation" for some switches that do apply.
-            log.info("icon: \(name ?? "primary", privacy: .public) (\(error.localizedDescription, privacy: .public))")
         }
+        log.info("icon: \(label, privacy: .public)")
     }
 }
