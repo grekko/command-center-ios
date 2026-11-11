@@ -2,7 +2,7 @@
 
 Internal TestFlight only, for the Main Operator (standing permission for internal uploads; never external testing, never App Store review).
 
-## Readiness (checked 2026-11-07)
+## Readiness
 
 - Version 1.0, build number `git rev-list --count HEAD` (set by `bin/testflight`).
 - `ITSAppUsesNonExemptEncryption` NO (Info.plist via `project.yml`).

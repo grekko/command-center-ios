@@ -11,13 +11,18 @@
 # - the defaults keys read in App/Debug/ that Swift stores as text (see the ponytail comments).
 # A self-test runs the same scan on the Debug build and requires hits, so a scan that sees nothing can't pass.
 set -euo pipefail
-cd "$(dirname "$0")/.."
-
 fail() { echo "FAIL: $*" >&2; exit 1; }
+# The --scan path is relative to the caller's directory, so resolve it before the cd.
+if [ "${1:-}" = "--scan" ]; then
+  scan_app=$(cd "${2:?usage: bin/check --scan <CCiOS.app>}" && pwd) || fail "no app at $2"
+fi
+cd "$(dirname "$0")/.."
 
 # The Debug defaults keys, taken from the source so a new hook is covered without editing this script.
 keys=$(grep -ohE 'forKey: *"[A-Za-z0-9_.-]+"' App/Debug/*.swift | sed -E 's/forKey: *"(.*)"/\1/' | sort -u || true)
 [ -n "$keys" ] || fail "no forKey: \"…\" keys found in App/Debug: the scan is broken"
+
+count() { LC_ALL=C grep -acF "$1" "$2" || true; }  # lines of the file holding the text
 
 # Prints one line per Debug needle found in the app's Mach-Os.
 needles() {
@@ -31,15 +36,15 @@ needles() {
         # binary holds it anyway; the source check covers it.
         lockAfter) continue ;;
         # ponytail: baseURL is also part of WebKit's selector loadHTMLString:baseURL:; only those hits are allowed.
-        baseURL) hits=$(( $(LC_ALL=C grep -acF baseURL "$bin" || true) - $(LC_ALL=C grep -acF 'loadHTMLString:baseURL:' "$bin" || true) )) ;;
+        baseURL) hits=$(( $(count baseURL "$bin") - $(count 'loadHTMLString:baseURL:' "$bin") )) ;;
         # ponytail: Swift keeps string literals of up to 15 bytes inside the code, not as text, so short keys
         # (cardStatus) only show if they also name a symbol; the sentinel log line catches a leak anyway.
-        *) hits=$(LC_ALL=C grep -acF "$key" "$bin" || true) ;;
+        *) hits=$(count "$key" "$bin") ;;
       esac
       [ "$hits" -eq 0 ] || echo "Debug key \"$key\" found ${hits}× in $rel"
     done
     for line in "cc-debug-hooks-compiled" "Card started locally"; do
-      hits=$(LC_ALL=C grep -acF "$line" "$bin" || true)
+      hits=$(count "$line" "$bin")
       [ "$hits" -eq 0 ] || echo "Debug log line \"$line\" found ${hits}× in $rel"
     done
     hits=$(nm "$bin" 2>/dev/null | grep -c debugAccess || true)
@@ -58,7 +63,7 @@ scan() {
 }
 
 if [ "${1:-}" = "--scan" ]; then
-  scan "${2:?usage: bin/check --scan <CCiOS.app>}"
+  scan "$scan_app"
   exit
 fi
 
@@ -70,12 +75,16 @@ build() {  # configuration, destination
 }
 
 # Source check: catches what the binary can't (lockAfter), and a Debug key read outside App/Debug.
+# ponytail: only literal keys are seen; a key read through a variable or constant outside App/Debug isn't caught.
 for key in $keys; do
   hits=$(grep -rlE --include='*.swift' "forKey: *\"$key\"" App Shared NeedsYouCard Packages/CompanionKit/Sources | grep -v '^App/Debug/' || true)
   [ -z "$hits" ] || fail "Debug key \"$key\" read outside App/Debug: $hits"
 done
+# Release drops App/Debug files by name only, so any other file there would ship.
+stray=$(find App/Debug -type f ! -name 'Debug*.swift')
+[ -z "$stray" ] || fail "App/Debug files not named Debug*.swift ship in Release: $stray"
 grep -qF 'EXCLUDED_SOURCE_FILE_NAMES: "Debug*.swift"' project.yml || fail "project.yml no longer excludes Debug*.swift from Release"
-echo "ok  source: Debug keys only in App/Debug, Debug*.swift excluded from Release"
+echo "ok  source: Debug keys only in App/Debug, all its files named Debug*.swift and excluded from Release"
 
 (cd Packages/CompanionKit && swift test --quiet --scratch-path ../../build/kit) || fail "CompanionKit tests"
 echo "ok  CompanionKit tests"
