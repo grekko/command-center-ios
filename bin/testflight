@@ -69,6 +69,8 @@ xcodebuild -quiet -project 'CCiOS.xcodeproj' -scheme 'CCiOS' -configuration Rele
   -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
   -destination 'generic/platform=iOS' -archivePath "$ordner/CCiOS.xcarchive" \
   -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} CURRENT_PROJECT_VERSION="$build" archive
+# The build that gets exported and uploaded must hold none of the Debug test hooks.
+bin/check --scan "$ordner/CCiOS.xcarchive/Products/Applications/CCiOS.app"
 xcodebuild -quiet -exportArchive -archivePath "$ordner/CCiOS.xcarchive" \
   -exportOptionsPlist "$ordner/ExportOptions.plist" -exportPath "$ordner" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
 

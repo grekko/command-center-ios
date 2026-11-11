@@ -9,7 +9,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Layout
 
-`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `docs/briefs/`, `bin/` (helpers: `asc`, `testflight`, `stub-server`, `mcp.py`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
+`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `docs/briefs/`, `bin/` (helpers: `check`, `asc`, `testflight`, `stub-server`, `mcp.py`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
 
 ## Where code goes
 
@@ -46,5 +46,6 @@ Coding agents write all code here. The glossary and the ADRs are how a human ste
 
 ### Git
 
+- Run `bin/check` (tests, Debug and Release builds, no Debug code in Release) before `cc push-branch` or opening a pull request; it must pass.
 - Until the first TestFlight build, Workers commit on their worktree branch and push it with `cc push-branch`; the Orchestrator merges it into `main`.
 - From then on, every change goes through a pull request.

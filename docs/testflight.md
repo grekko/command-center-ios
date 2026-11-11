@@ -2,18 +2,14 @@
 
 Internal TestFlight only, for the Main Operator (standing permission for internal uploads; never external testing, never App Store review).
 
-## Readiness (checked 2026-11-07)
+## Readiness
 
 - Version 1.0, build number `git rev-list --count HEAD` (set by `bin/testflight`).
 - `ITSAppUsesNonExemptEncryption` NO (Info.plist via `project.yml`).
 - `App/PrivacyInfo.xcprivacy`: no tracking, no collected data, no required-reason APIs.
 - Usage strings: none needed (notifications and Live Activities ask through system prompts without one).
 - Icon: the Command Center's red dot on white, 1024 × 1024, no alpha.
-- Release binary without Debug code (unsigned `-configuration Release` build for `generic/platform=iOS`):
-  - `LC_ALL=C grep -acF` for "Card started locally" and "activityUpdates yields only": 0; "startCard": 0.
-  - `nm | grep -c debugAccess`: 0; `nm -u | grep -c UserDefaults`: 0.
-  - Positive control: "Can't reach the Command Center" found (1).
-  - `baseURL` appears only as WebKit's selector `loadHTMLString:baseURL:`.
+- Release binary without Debug code: `bin/check` scans the Release build, `bin/testflight` the archive before export or upload; what it checks is in `bin/check`'s header.
 
 ## Signing
 

@@ -78,7 +78,7 @@ targets:
           CODE_SIGN_STYLE: Automatic
         Release:
           APS_ENVIRONMENT: production
-          # The Debug test hooks never reach a TestFlight build (testflight.md step 2).
+          # The Debug test hooks never reach a TestFlight build (bin/check scans for them).
           EXCLUDED_SOURCE_FILE_NAMES: "Debug*.swift"
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: Apple Distribution
