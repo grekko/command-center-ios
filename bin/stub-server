@@ -3,28 +3,16 @@
 
     bin/stub-server [port]          # no port: a free one; its first line names it. Then point the app at http://localhost:<port>
 
-- http://localhost:<port> plays the Command Center: a dashboard and a Project page with Turbo, a form that
-  redirects back, Popover links (`/popovers/1`, a sheet under the path configuration, its Dismiss redirects to /;
-  once a Proposal is decided, `/popovers/<id>` and `/popovers/popover_proposal_<id>` answer the app with an "already decided"
-  page (#492; DECIDED_REDIRECT=/ or /recede_historical_location replays the earlier redirects) and a browser with a
-  303 to /, and sheet forms answer the app with
-  /refresh_historical_location; the historical locations answer bare text as turbo-rails does;
-  `/popovers/dashboard-settings`, a half-height one), Work History (`/projects/1/history`, a sheet), a slow "＋ Task" form below the fold
-  (in the app a link to its sheet `/projects/1/tasks/new`, as the Command Center does; a notice survives a sheet's redirect to /) (TASK_DELAY seconds, default 8, then a 303 to / with a
-  one-shot notice, or with TASK_DROP=1 no answer at all; the Command Center's keep-draft logic inline), a claude.ai link, and the /native/* endpoints of the #459 contract (204, 409 for an Approve or
-  Dismiss of a Proposal already decided, 415 without a JSON content type). Every request is logged, /native/* with its body.
-- http://127.0.0.1:<port> plays Cloudflare Access: without a valid CF_Authorization cookie the Command Center
-  redirects there; its login form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets
-  CF_Authorization as a session cookie (no Expires) holding a JWT-shaped token with an `exp`.
-- GET http://localhost:<port>/__logout invalidates every token (an expired Access session).
+- http://localhost:<port> plays the Command Center: the dashboard, a Project page, Work History, Popovers, the ＋ Task
+  sheet, Session rows with bridge components, the historical locations and the /native/* endpoints. Every request is
+  logged, /native/* with its body.
+- http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
+  localhost invalidates every token.
+- Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Task; DECIDED_REDIRECT for a decided
+  Proposal's Popover; TURBO_JS overrides the Turbo path.
 
-- The ＋ Task sheet and the dashboard's Session rows carry the Command Center's `bridge--form` and `bridge--menu` markup (Handoff #491),
-  with the controllers of Hotwire Native's demo app (BRIDGE_CONTROLLERS): in the app, Start sits in the sheet's bar and a row's
-  "⋯" opens a native menu of its drawer's one action (a Worker's End, a Stray's Stop), which asks first (data-turbo-confirm).
-  ＋ Task answers the app with /refresh_historical_location (TASK_FAIL=1: `?alert=1` and an alert), as #491 does.
-
-Turbo comes from the turbo-rails gem on this Mac (TURBO_JS overrides the path), Stimulus from stimulus-rails, the bridge JS
-(@hotwired/hotwire-native-bridge) from jsdelivr on first use. Standard library only.
+Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
+use. Standard library only.
 """
 import base64, functools, glob, json, os, secrets, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -33,13 +21,14 @@ from urllib.request import urlopen
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The Command Center's Ruby (Homebrew) first: its turbo-rails is the version cc.grekko.de serves.
-TURBO = os.environ.get("TURBO_JS") or next(iter(
-    sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js"), reverse=True)
-    + sorted(glob.glob(os.path.expanduser(
-        "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/turbo-rails-*/app/assets/javascripts/turbo.min.js")), reverse=True)), None)
-STIMULUS = next(iter(sorted(glob.glob("/opt/homebrew/lib/ruby/gems/*/gems/stimulus-rails-*/app/assets/javascripts/stimulus.min.js"), reverse=True)
-    + sorted(glob.glob(os.path.expanduser(
-        "~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/stimulus-rails-*/app/assets/javascripts/stimulus.min.js")), reverse=True)), None)
+def gem_js(gem, file):
+    return next(iter(sorted(glob.glob(f"/opt/homebrew/lib/ruby/gems/*/gems/{gem}-*/app/assets/javascripts/{file}"), reverse=True)
+                     + sorted(glob.glob(os.path.expanduser(
+                         f"~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/{gem}-*/app/assets/javascripts/{file}")), reverse=True)), None)
+
+
+TURBO = os.environ.get("TURBO_JS") or gem_js("turbo-rails", "turbo.min.js")
+STIMULUS = gem_js("stimulus-rails", "stimulus.min.js")
 
 
 @functools.cache
@@ -99,11 +88,12 @@ def jwt():
     return f"{part({'alg': 'none'})}.{part({'exp': int(time.time()) + 730 * 3600, 'n': secrets.token_hex(4)})}.sig"
 
 
-def page(title, body, heading=True):
+def page(title, body, heading=True, scripts=True):
+    module = lambda src: f'<script type="module" src="{src}"></script>' if scripts else ""
     return f"""<!DOCTYPE html><html><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script type="module" src="/turbo.min.js"></script>
-<script type="module" src="/bridge-controllers.js"></script>{BRIDGE_CSS}
+{module("/turbo.min.js")}
+{module("/bridge-controllers.js")}{BRIDGE_CSS}
 <meta name="turbo-refresh-method" content="morph"><meta name="turbo-refresh-scroll" content="preserve">
 <script>// CC's keep_draft_controller.js without Stimulus: drafts survive a reload, dropped after a successful submit renders
 // Its state lives on <body> (CC's controller instance), so a visit that replaces the body forgets it; only a morph keeps it.
@@ -118,6 +108,10 @@ const restore = () => {{ const sent = document.body._sent; if (sent && !document
   for (const f of document.querySelectorAll("textarea")) {{ const d = localStorage.getItem(key(f)); if (d != null && f.value == f.defaultValue) f.value = d }} }};
 addEventListener("turbo:render", restore); addEventListener("DOMContentLoaded", restore)</script></head>
 <body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px">{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
+
+
+def notices():
+    return "".join(f'<p role="status" style="background:#dfd">{n}</p>' for n in flash)
 
 
 def session_row(title, action, confirm):  # _session.html.erb: a row whose swipe drawer holds one destructive action
@@ -174,8 +168,7 @@ class Handler(BaseHTTPRequestHandler):
             form = (f'<form method="post" action="/cdn-cgi/access/pin?redirect_url={quote(back)}">'
                     '<p>Fake Access login: any PIN.</p><input name="pin" autofocus>'
                     '<button>Sign in</button></form>')
-            return self.send(200, page("Access login", form).replace('<script type="module" src="/turbo.min.js"></script>', "")
-                             .replace('<script type="module" src="/bridge-controllers.js"></script>', "").encode())
+            return self.send(200, page("Access login", form, scripts=False).encode())
         if url.path == "/turbo.min.js" and TURBO:
             return self.send(200, open(TURBO, "rb").read(), "text/javascript")
         if url.path == "/stimulus.js" and STIMULUS:
@@ -196,14 +189,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self.signed_in():
             return self.to_login()
         if url.path == "/":
-            notices = "".join(f'<p role="status" style="background:#dfd">{n}</p>' for n in flash)
+            shown = notices()
             # The Command Center keeps the flash for a redirect out of a sheet (DashboardController#show's flash.keep).
             if not (self.native and any(p in self.headers.get("Referer", "") for p in ("/popovers/", "/tasks/new"))):
                 flash.clear()
             task = ('<p><a href="/projects/1/tasks/new">＋ Task</a></p>' if self.native else
                     '<details><summary>＋ Task</summary><form method="post" action="/projects/1/tasks">'
                     '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>')
-            body = (notices + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Work History</a></p>'
+            body = (shown + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Work History</a></p>'
                     '<p><a href="/popovers/1">Proposal 1 (Popover)</a> · <a href="/popovers/dashboard-settings">Dashboard Settings</a></p>'
                     '<p><a href="https://claude.ai/code" target="_blank">Remote Control link</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
@@ -221,8 +214,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/projects/1/history":
             return self.send(200, page("Work History", '<form method="get"><input name="q"><button>Search</button></form>'
                                        f'<p>Results for: {query.get("q", [""])[0]}</p>').encode())
-        if url.path.startswith("/popovers/") and url.path.split("/")[2].removeprefix("popover_proposal_") in decided:  # CC's PopoversController for a decided Proposal
-            pid = url.path.split("/")[2].removeprefix("popover_proposal_")
+        pid = url.path.split("/")[2].removeprefix("popover_proposal_") if url.path.startswith("/popovers/") else None
+        if pid in decided:  # CC's PopoversController for a decided Proposal
             if self.native and not os.environ.get("DECIDED_REDIRECT"):  # #492: the app gets a page, no redirect
                 return self.send(200, page(f"Proposal · {pid}", f"<p>This Proposal was already {dict(approve="approved", dismiss="dismissed")[decided[pid]]}.</p>").encode())
             # Browsers: 303 to /. DECIDED_REDIRECT replays the app's earlier answers: / (before #491), /recede_historical_location (#491)
@@ -235,9 +228,9 @@ class Handler(BaseHTTPRequestHandler):
                                   '<p style="margin:0;font-size:12px">Proposal 1</p><p>Its text.</p>'
                                   '<form method="post" action="/proposals/1/dismiss"><button>Dismiss</button></form>', heading=False).encode())
         if url.path.startswith("/projects/"):
-            notices = "".join(f'<p role="status" style="background:#dfd">{n}</p>' for n in flash)
+            shown = notices()
             flash.clear()
-            return self.send(200, page("Command Center iOS", notices + '<p><a href="/">‹ CC</a></p>'
+            return self.send(200, page("Command Center iOS", shown + '<p><a href="/">‹ CC</a></p>'
                                        '<form method="post" action="/projects/1/name"><input name="name"><button>Rename</button></form>').encode())
         self.send(404, page("Not found", "").encode())
 
