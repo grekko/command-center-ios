@@ -30,6 +30,8 @@ enum DebugHooks {
     /// can be checked without the Command Center; update it with `xcrun simctl push`.
     /// `-restartCard YES` with it: end the running Cards first, e.g. to tap a fresh Approve again (NC-19).
     @MainActor static func run() {
+        // bin/check scans for this line: it marks a binary that holds the Debug hooks, also once stripped.
+        log.debug("cc-debug-hooks-compiled")
         guard UserDefaults.standard.bool(forKey: "startCard") else { return }
         guard UserDefaults.standard.bool(forKey: "restartCard") else { return startCard() }
         Task {

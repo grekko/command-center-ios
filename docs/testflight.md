@@ -9,7 +9,7 @@ Internal TestFlight only, for the Main Operator (standing permission for interna
 - `App/PrivacyInfo.xcprivacy`: no tracking, no collected data, no required-reason APIs.
 - Usage strings: none needed (notifications and Live Activities ask through system prompts without one).
 - Icon: the Command Center's red dot on white, 1024 × 1024, no alpha.
-- Release binary without Debug code: `bin/check` scans the Release build, and `bin/testflight` scans the archive before it exports or uploads (`bin/check --scan`). In the binaries (app and Card extension): neither Debug log line, no `debugAccess` symbol, none of the defaults keys read in `App/Debug/` that Swift stores as text (over 15 bytes, or also a symbol name; `baseURL` only as WebKit's `loadHTMLString:baseURL:`), and the positive control "Can't reach the Command Center" present. In the source: no Debug key read outside `App/Debug/`, and `project.yml` excludes `Debug*.swift` from Release. A new hook is caught in the binary only through a long key, a log line or a symbol, so the exclusion and the source check carry the rest.
+- Release binary without Debug code: `bin/check` scans the Release build, `bin/testflight` the archive before export or upload; what it checks is in `bin/check`'s header.
 
 ## Signing
 
