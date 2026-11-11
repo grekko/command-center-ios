@@ -26,7 +26,7 @@ Read `~/scm/command-center-ios/GLOSSARY.md` and `docs/adr/` there (Companion App
 - `POST /native/command_requests/:id/approve` and `POST /native/sessions/:session_id/approve` with JSON `{digest}`: the Needs-you Card's Approve (Command Center ADR 0020, "Amendment of 2026-11-10"; this app's ADR 0006).
 - `GET /native/path_configuration/ios.json`: Hotwire Native path configuration (the iOS Worker supplies the rules).
 - Alert payload: `aps.alert.title` "<Project> · <kind>", `aps.alert.body` ≤ ~200 chars, `aps.thread-id` Project slug, `aps.category` `PROPOSAL` for Proposals (else none), header `apns-collapse-id` from the entry key (≤ 64 bytes; hash if longer), custom `path` (relative Command Center path to open) or `url` (absolute link, e.g. the Session's claude.ai Remote Control link for "waits for you"), `proposal_id` for Proposals.
-- Live Activity: `apns-push-type: liveactivity`, topic `de.grekko.cc-ios.push-type.liveactivity`, attributes type `NeedsYouAttributes` (no static fields), content state `{count, top_title, top_body, top_path}`.
+- Live Activity: `apns-push-type: liveactivity`, topic `de.grekko.cc-ios.push-type.liveactivity`, attributes type `NeedsYouAttributes` (no static fields), content state `{count, top_title, top_body, top_path}`, later optional `top_approve` (ADR 0006) and `top_why` (spec NC-20).
 - APNs topic `de.grekko.cc-ios`, team `G42DG8HWAK`. TestFlight builds register `production`, Xcode builds `sandbox`.
 
 ## Context

@@ -265,6 +265,20 @@ struct NeedsYouStateTests {
         #expect(state.topTitle == "" && state.topBody == "" && state.topPath == nil && state.topApprove == nil)
     }
 
+    /// NC-20: `top_why` is optional context; absent, empty or malformed, the rest of the Card still decodes.
+    @Test func decodesTopWhy() throws {
+        let json = #"{"count": 1, "top_title": "t", "top_body": "b", "top_path": "/", "top_why": "needed to add a permission rule"}"#
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
+            == NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/", topWhy: "needed to add a permission rule"))
+    }
+
+    @Test(arguments: ["", #", "top_why": """#, #", "top_why": 5"#, #", "top_why": null"#])
+    func topWhyIsNilWhenMissingEmptyOrMalformed(why: String) throws {
+        let json = #"{"count": 1, "top_title": "t", "top_body": "b", "top_path": "/""# + why + "}"
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
+            == NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/"))
+    }
+
     func approval(_ json: String) throws -> NeedsYouState.Approval? {
         let state = try JSONDecoder().decode(NeedsYouState.self, from: Data((#"{"count": 1, "top_body": "Bash: git push", "top_approve": "# + json + "}").utf8))
         #expect(state.topBody == "Bash: git push")
@@ -283,7 +297,7 @@ struct NeedsYouStateTests {
     }
 
     @Test func survivesTheCardsOwnEncoding() throws {
-        let state = NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/",
+        let state = NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/", topWhy: "w",
                                   topApprove: NeedsYouState.Approval(kind: "command_request", id: "7", digest: "cd34"))
         #expect(try JSONDecoder().decode(NeedsYouState.self, from: JSONEncoder().encode(state)) == state)
     }

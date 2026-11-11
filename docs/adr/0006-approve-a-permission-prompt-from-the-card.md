@@ -32,3 +32,15 @@ Accepted trade-offs:
 - Whether `.requiresAuthentication` asks for anything on the watch is not documented by Apple (its docs say only that on a locked device buttons are inactive "unless a person authenticates and unlocks their device"); NC-18 checks it.
 
 The Command Center's ADR 0020 says the Card's button is "not the Apple Watch's double-tap, which stays without it". That text needs the same amendment there (Handoff); its endpoints can't tell where a tap came from, so nothing changes on the server. Its watch bullet and trade-offs ("A watch double-tap may trigger it: accepted, not guarded") need the double-tap decision above too: `docs/briefs/handoff-card-no-double-tap.md`.
+
+## Amendment of 2026-11-11: the why, with the entry
+
+The Main Operator (Brief of 2026-11-11): the Card "doesn't display enough context", so they open the app to decide. The Command Center now sends `top_why` in the content state (its ADR 0020, "Why, with the entry"): a Command Request's why, or a waiting Session's title.
+
+Decided:
+
+- **Context only.** `top_why` shows between `top_title` and `top_body`; it is never part of `top_body`, so not of the digest: what gets approved is still `top_body` alone.
+- **`top_body` and Approve win the space.** The Lock Screen gives up the headline first, then the why, and only then a line of `top_body`; the expanded Dynamic Island likewise (spec NC-20).
+- **On the watch,** with Approve, the layout stays `top_body` (2 lines) then the button, with at most 1 line of `top_why` above `top_body`, left out where it doesn't fit.
+
+Accepted trade-off: with a long permission prompt, the why may not show in the expanded Dynamic Island or on the watch at all.
