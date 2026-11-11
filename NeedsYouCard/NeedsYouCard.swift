@@ -118,6 +118,7 @@ struct ApproveButton: View {
             .buttonStyle(.borderedProminent)
             .tint(Color("AccentColor"))
             .foregroundStyle(.black) // white on the salmon accent is ~2.6:1; black is ~8:1
+            .handGestureShortcut(.primaryAction, isEnabled: false) // never the watch's double tap (ADR 0006, NC-18 b)
         }
     }
 }

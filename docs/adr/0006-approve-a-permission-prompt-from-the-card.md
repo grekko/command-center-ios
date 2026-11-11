@@ -23,12 +23,12 @@ Decided:
 
 - **The Card's `.small` layout shows Approve** under the same rule as elsewhere: only while `top_approve` decodes. The same `ApproveOnCardIntent`, so the same endpoints, digest and `.requiresAuthentication`.
 - **What gets approved shows first, on the watch too.** With Approve, the watch shows `top_body` (2 lines) in place of `top_title`, then the button: the digest is of `top_body`, so the text the Main Operator sees is the text approved. Without Approve, the watch layout is unchanged (title, no body).
-- **No guard against the double-tap.** If watchOS runs the Card's button on a double-tap, so be it; `handGestureShortcut(.primaryAction, isEnabled: false)` (iOS 18+) is a candidate to stop it, untested, and left out on purpose. NC-18 finds out what the watch does.
+- **The double tap never approves.** The Main Operator on 2026-11-11: "turn it off". Why: a Card Approve can run any shell command, and a double tap (Series 9 / Ultra 2 or newer) could approve the top request unseen. That day they approved a Sysadmin Command Request (#28) from the watch two seconds before the intended test request, so the wrong request on top is a real risk even with a deliberate tap. The Approve button carries `handGestureShortcut(.primaryAction, isEnabled: false)` (iOS 18+; the app targets iOS 26) in every layout that shows it; the Card has no other primary action, so a double tap may only scroll the Smart Stack or open the Card. Apple doesn't document how a Live Activity's Smart Stack view treats the modifier; NC-18 (b) checks it on the watch.
 
 Accepted trade-offs:
 
-- An Approve on the wrist is quicker than one on the iPhone and so easier to give without thinking; a double-tap (if it reaches the button) is easier still, and can approve any shell command almost unseen.
+- An Approve on the wrist is quicker than one on the iPhone and so easier to give without thinking.
 - The watch shows at most 2 short lines of `top_body`: a long permission prompt or command is approved after reading even less of it than on the Lock Screen (3 lines).
 - Whether `.requiresAuthentication` asks for anything on the watch is not documented by Apple (its docs say only that on a locked device buttons are inactive "unless a person authenticates and unlocks their device"); NC-18 checks it.
 
-The Command Center's ADR 0020 says the Card's button is "not the Apple Watch's double-tap, which stays without it". That text needs the same amendment there (Handoff); its endpoints can't tell where a tap came from, so nothing changes on the server.
+The Command Center's ADR 0020 says the Card's button is "not the Apple Watch's double-tap, which stays without it". That text needs the same amendment there (Handoff); its endpoints can't tell where a tap came from, so nothing changes on the server. Its watch bullet and trade-offs ("A watch double-tap may trigger it: accepted, not guarded") need the double-tap decision above too: `docs/briefs/handoff-card-no-double-tap.md`.
