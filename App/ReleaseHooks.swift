@@ -1,4 +1,5 @@
 #if !DEBUG
+import CompanionKit
 import Foundation
 
 // The Release counterparts of App/Debug: no overrides, no hooks.
@@ -10,5 +11,6 @@ extension AppConfig {
 
 enum DebugHooks {
     @MainActor static func run() {}
+    static func serverUpdate(after approval: NeedsYouState.Approval, stamp: Date) async {}
 }
 #endif

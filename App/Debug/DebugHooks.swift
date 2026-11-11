@@ -38,6 +38,33 @@ enum DebugHooks {
         }
     }
 
+    /// `-cardServerUpdate stamped|unstamped`: plays the Command Center's update (the next entry, stamped now) landing
+    /// before the app's "Approved" mark, then writes that mark as a stale read would (the old entry, past the
+    /// guard), with the tap's stamp or with none. Stamped, the Card must show the next entry; unstamped, it sticks.
+    /// `-cardServerUpdate after`: the update lands 2 s after the mark, as from the Command Center today.
+    static func serverUpdate(after approval: NeedsYouState.Approval, stamp: Date) async {
+        guard let mode = UserDefaults.standard.string(forKey: "cardServerUpdate"),
+              let activity = Activity<NeedsYouAttributes>.activities.first else { return }
+        let old = activity.content.state
+        let next = ActivityContent(state: NeedsYouState(count: max(old.count - 1, 1), topTitle: "Command Center iOS · next entry",
+                                                        topBody: "echo next", topPath: "/",
+                                                        topApprove: .init(kind: "command_request", id: "8", digest: "ef56")),
+                                   staleDate: nil)
+        if mode == "after" {
+            Task { try? await Task.sleep(for: .seconds(2)); await activity.update(next, timestamp: .now) }
+            return
+        }
+        await activity.update(next, timestamp: .now)
+        var stale = old
+        stale.approveStatus = .approved
+        if mode == "stamped" {
+            await activity.update(ActivityContent(state: stale, staleDate: nil), timestamp: stamp)
+        } else {
+            await activity.update(ActivityContent(state: stale, staleDate: nil))
+        }
+        log.info("cardServerUpdate \(mode, privacy: .public): Card now shows \(activity.content.state.topTitle, privacy: .public)")
+    }
+
     @MainActor private static func startCard() {
         log.info("startCard: \(Activity<NeedsYouAttributes>.activities.count) running, enabled \(ActivityAuthorizationInfo().areActivitiesEnabled)")
         guard Activity<NeedsYouAttributes>.activities.isEmpty else { return }

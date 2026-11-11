@@ -306,6 +306,16 @@ struct NeedsYouStateTests {
         }
     }
 
+    /// The Command Center stamps `aps.timestamp` in whole seconds when it pushes, after it took the Approve. The app's
+    /// marks must be older than any such push, even one in the tap's own second, or iOS drops the push for the stale mark.
+    @Test func approveStatusIsStampedBeforeTheTapsSecond() {
+        let tap = Date(timeIntervalSince1970: 1_762_822_941.9) // 02:02:21.9 local
+        let stamp = NeedsYouState.ApproveStatus.timestamp(tappedAt: tap)
+        #expect(stamp == Date(timeIntervalSince1970: 1_762_822_940))
+        #expect(stamp < Date(timeIntervalSince1970: (tap.timeIntervalSince1970).rounded(.down))) // a push sent the same second
+        #expect(NeedsYouState.ApproveStatus.timestamp(tappedAt: Date(timeIntervalSince1970: 1_762_822_941)) == Date(timeIntervalSince1970: 1_762_822_940))
+    }
+
     /// The server's next update has no status, so it replaces the local one; a garbled one never stops the Card.
     @Test func serverStateHasNoApproveStatus() throws {
         #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(#"{"count": 1}"#.utf8)).approveStatus == nil)
