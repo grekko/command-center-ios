@@ -40,7 +40,7 @@ The Main Operator (Brief of 2026-11-11): the Card "doesn't display enough contex
 Decided:
 
 - **Context only.** `top_why` shows between `top_title` and `top_body`; it is never part of `top_body`, so not of the digest: what gets approved is still `top_body` alone.
-- **`top_body` and Approve win the space.** The Lock Screen gives up the headline first, then the why, and only then a line of `top_body`; the expanded Dynamic Island likewise (spec NC-20).
+- **`top_body` and Approve win the space.** The Lock Screen shrinks, then drops the headline (the count) before it shortens the why or `top_body`; the order of the rest is in spec NC-20.
 - **On the watch,** with Approve, the layout stays `top_body` (2 lines) then the button, with at most 1 line of `top_why` above `top_body`, left out where it doesn't fit.
 
-Accepted trade-off: with a long permission prompt, the why may not show in the expanded Dynamic Island or on the watch at all.
+Accepted trade-off: on the watch, the why may not show at all.

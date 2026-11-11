@@ -80,7 +80,7 @@ enum DebugHooks {
                           topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
         case "YES":
             NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you",
-                          topBody: "Bash: git -C /Users/gregoryigelmund/scm/command-center-ios push origin worktree-add-live-activity-approve-5298 --force-with-lease",
+                          topBody: "Bash: git -C /Users/gregoryigelmund/scm/command-center-ios push origin worktree-add-live-activity-approve-5298",
                           topPath: "/",
                           topWhy: "Show top_why on the Needs-you Card: the why of a Command Request, or the Session's title for a prompt",
                           topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
@@ -90,6 +90,8 @@ enum DebugHooks {
         }
         // `-cardStatus approving|approved|already_decided|failed`: the Card as it looks after an Approve tap (NC-19).
         state.approveStatus = UserDefaults.standard.string(forKey: "cardStatus").flatMap(NeedsYouState.ApproveStatus.init(rawValue:))
+        // `-cardWhy NO`: without `top_why`, as from a Command Center that doesn't send it (NC-20).
+        if UserDefaults.standard.string(forKey: "cardWhy") == "NO" { state.topWhy = nil }
         do {
             let activity = try Activity.request(attributes: NeedsYouAttributes(), content: .init(state: state, staleDate: nil), pushType: .token)
             log.info("Card started locally: \(activity.id, privacy: .public)")

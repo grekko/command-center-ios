@@ -82,15 +82,27 @@ struct WatchView: View {
                 .foregroundStyle(Color("AccentColor"))
             if state.topApprove == nil {
                 Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(2)
-                if why, let topWhy = state.topWhy { Text(topWhy).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                WhyText(state: state, lines: why ? 1 : 0)
             } else {
-                if why, let topWhy = state.topWhy { Text(topWhy).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                WhyText(state: state, lines: why ? 1 : 0)
                 Text(state.topBody).font(.footnote).lineLimit(2)
                 ApproveButton(state: state).controlSize(.small)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
+    }
+}
+
+/// `top_why` (NC-20): context only, never part of what Approve approves. Nothing when absent or given 0 lines.
+struct WhyText: View {
+    let state: NeedsYouState
+    let lines: Int
+
+    var body: some View {
+        if lines > 0, let topWhy = state.topWhy {
+            Text(topWhy).font(.footnote).foregroundStyle(.secondary).lineLimit(lines)
+        }
     }
 }
 
@@ -150,8 +162,9 @@ struct ApproveStatusLabel: View {
 }
 
 /// The top entry and Approve, on the Lock Screen (with the headline) and in the expanded Dynamic Island (NC-4, NC-5,
-/// NC-20). A Live Activity is at most ~160 pt high, so when it all doesn't fit, it gives up the headline first, then
-/// `top_why` line by line, and only then a line of `top_body`; Approve always stays below `top_body`.
+/// NC-20). A Live Activity is at most ~160 pt high, so when it all doesn't fit, it shrinks and then drops the headline,
+/// then gives up `top_why` line by line and a third line of `top_body` (spec NC-20 has the order); Approve always stays
+/// below `top_body`.
 struct Entry: View {
     let state: NeedsYouState
     var headline = false
@@ -160,28 +173,30 @@ struct Entry: View {
 
     var body: some View {
         ViewThatFits(in: .vertical) {
-            if headline { content(headline: true, whyLines: 2, bodyLines: 3) }
-            if state.topWhy != nil {
-                content(headline: false, whyLines: 2, bodyLines: 3)
-                content(headline: false, whyLines: 1, bodyLines: 3)
+            if headline {
+                content(headline: .headline, whyLines: 2, bodyLines: 3)
+                content(headline: .footnote.weight(.semibold), whyLines: 2, bodyLines: 3)
             }
-            content(headline: false, whyLines: 0, bodyLines: 3)
-            content(headline: false, whyLines: 0, bodyLines: 2)
+            if state.topWhy != nil {
+                content(headline: nil, whyLines: 2, bodyLines: 3)
+                content(headline: nil, whyLines: 1, bodyLines: 3)
+            }
+            content(headline: nil, whyLines: 0, bodyLines: 3)
+            if state.topWhy != nil { content(headline: nil, whyLines: 1, bodyLines: 2) }
+            content(headline: nil, whyLines: 0, bodyLines: 2)
         }
     }
 
-    private func content(headline: Bool, whyLines: Int, bodyLines: Int) -> some View {
+    private func content(headline: Font?, whyLines: Int, bodyLines: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if headline {
+            if let headline {
                 Label(cardHeadline(state.count), systemImage: "person.crop.circle.badge.exclamationmark")
-                    .font(.headline)
+                    .font(headline)
                     .foregroundStyle(Color("AccentColor"))
             }
             VStack(alignment: .leading, spacing: 2) {
                 if title { Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1) }
-                if whyLines > 0, let topWhy = state.topWhy {
-                    Text(topWhy).font(.footnote).foregroundStyle(.secondary).lineLimit(whyLines)
-                }
+                WhyText(state: state, lines: whyLines)
                 Text(state.topBody).font(.subheadline).foregroundStyle(.secondary).lineLimit(bodyLines)
             }
             ApproveButton(state: state)

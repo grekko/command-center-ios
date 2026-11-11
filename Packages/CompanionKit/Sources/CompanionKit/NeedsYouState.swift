@@ -104,7 +104,7 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
         topBody = try container.decodeIfPresent(String.self, forKey: .topBody) ?? ""
         topPath = try container.decodeIfPresent(String.self, forKey: .topPath)
         // A missing, empty or malformed why is left out; it never stops the Card from showing.
-        topWhy = ((try? container.decodeIfPresent(String.self, forKey: .topWhy)) ?? nil).flatMap { $0.isEmpty ? nil : $0 }
+        topWhy = (try? container.decode(String.self, forKey: .topWhy)).flatMap { $0.isEmpty ? nil : $0 }
         // A malformed approval hides the button; it never stops the Card from showing.
         topApprove = try? container.decodeIfPresent(Approval.self, forKey: .topApprove)
         approveStatus = try? container.decodeIfPresent(ApproveStatus.self, forKey: .approveStatus)

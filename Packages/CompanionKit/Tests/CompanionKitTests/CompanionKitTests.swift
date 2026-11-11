@@ -258,6 +258,8 @@ struct NeedsYouStateTests {
         let data = try JSONEncoder().encode(NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/"))
         let keys = Set((try JSONSerialization.jsonObject(with: data) as! [String: Any]).keys)
         #expect(keys == ["count", "top_title", "top_body", "top_path"])
+        let withWhy = try JSONEncoder().encode(NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/", topWhy: "w"))
+        #expect((try JSONSerialization.jsonObject(with: withWhy) as! [String: Any])["top_why"] as? String == "w")
     }
 
     @Test func toleratesMissingTopFields() throws {
@@ -340,7 +342,9 @@ struct NeedsYouStateTests {
         for (name, kind) in [("card-approve", NeedsYouState.Approval.Kind.permissionPrompt), ("card-approve-command-request", .commandRequest)] {
             let aps = try payload(name)["aps"] as! [String: Any]
             let data = try JSONSerialization.data(withJSONObject: aps["content-state"]!)
-            #expect(try JSONDecoder().decode(NeedsYouState.self, from: data).topApprove?.kind == kind, "\(name)")
+            let state = try JSONDecoder().decode(NeedsYouState.self, from: data)
+            #expect(state.topApprove?.kind == kind, "\(name)")
+            #expect(state.topWhy != nil, "\(name)")
         }
     }
 
