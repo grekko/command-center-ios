@@ -23,6 +23,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Visible first: a sheet routed while the window is hidden (a Card's link that launched the app) never appears.
         window.makeKeyAndVisible()
         AppRouter.shared.attach(window)
+        ThemeFollower.shared.attach(window)
     }
 
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
@@ -44,6 +45,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         launched = true
         AppLock.shared.didBecomeActive()
+        ThemeFollower.shared.apply()
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {

@@ -17,6 +17,8 @@
   redirects there; its login form (any PIN) sends you back through /cdn-cgi/access/authorized, which sets
   CF_Authorization as a session cookie (no Expires) holding a JWT-shaped token with an `exp`.
 - GET http://localhost:<port>/__logout invalidates every token (an expired Access session).
+- Dashboard Settings' Theme buttons POST /theme like the Command Center's ThemesController: a permanent `theme` cookie,
+  then /refresh_historical_location from the sheet. Linear's pages are dark, Paper's warm white (spec SB-27).
 
 - The ＋ Task sheet and the dashboard's Session rows carry the Command Center's `bridge--form` and `bridge--menu` markup (Handoff #491),
   with the controllers of Hotwire Native's demo app (BRIDGE_CONTROLLERS): in the app, Start sits in the sheet's bar and a row's
@@ -116,7 +118,9 @@ addEventListener("turbo:submit-end", e => {{ if (!e.detail.success) return; cons
   document.body._sent = sent }});
 const restore = () => {{ const sent = document.body._sent; if (sent && !document.querySelector("[role=alert]")) sent.forEach(k => localStorage.removeItem(k)); document.body._sent = null;
   for (const f of document.querySelectorAll("textarea")) {{ const d = localStorage.getItem(key(f)); if (d != null && f.value == f.defaultValue) f.value = d }} }};
-addEventListener("turbo:render", restore); addEventListener("DOMContentLoaded", restore)</script></head>
+addEventListener("turbo:render", restore); addEventListener("DOMContentLoaded", restore)</script>
+<style>[data-theme=linear] {{ color-scheme: dark; background: #08090a; color: #f7f8f8 }} :root:has([data-theme=linear]) {{ color-scheme: dark }}
+[data-theme=paper] {{ color-scheme: light; background: #f7f5f0; color: #1c1917 }}</style></head>
 <body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px">{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
 
 
@@ -142,6 +146,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         for k, v in headers:
             self.send_header(k, v)
+        if body and type.startswith("text/html"):  # the Theme, as CC's layout renders it from the cookie
+            body = body.replace(b"<body ", f'<body data-theme="{self.cookies.get("theme", "default")}" '.encode(), 1)
         if body:
             self.send_header("Content-Type", type)
         self.send_header("Content-Length", str(len(body)))
@@ -159,9 +165,12 @@ class Handler(BaseHTTPRequestHandler):
     def access_role(self):
         return self.headers.get("Host", "").startswith("127.0.0.1")
 
+    @property
+    def cookies(self):
+        return dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
+
     def signed_in(self):
-        cookies = dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
-        return cookies.get("CF_Authorization") in tokens
+        return self.cookies.get("CF_Authorization") in tokens
 
     def to_login(self):
         self.redirect(f"http://127.0.0.1:{PORT}/cdn-cgi/access/login/localhost?redirect_url={quote(self.path)}")
@@ -211,7 +220,9 @@ class Handler(BaseHTTPRequestHandler):
                     task + "<p>filler</p>" * 15)
             return self.send(200, page("CC", body).encode())
         if url.path == "/popovers/dashboard-settings":
-            return self.send(200, page("Dashboard Settings", "<p>Theme: Auto · Light · Dark</p>").encode())
+            return self.send(200, page("Dashboard Settings", "<p>Theme</p>" + "".join(
+                f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}"><button>{t.title()}</button></form> '
+                for t in ("default", "glass", "linear", "paper"))).encode())
         if url.path == "/projects/1/tasks/new":
             return self.send(200, page("＋ Task", '<form method="post" action="/projects/1/tasks" data-controller="bridge--form"'
                                        ' data-action="turbo:submit-start->bridge--form#submitStart turbo:submit-end->bridge--form#submitEnd">'
@@ -278,6 +289,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/projects/1/name":  # a Project Settings form: redirects back to the same page
             flash.append(f"Renamed to {parse_qs(body.decode()).get('name', [''])[0]}")
             return self.send(303, headers=[("Location", "/projects/1")])
+        if url.path == "/theme":  # CC's ThemesController#update: any value here; the app treats unknown ones as Default
+            theme = parse_qs(body.decode()).get("theme", ["default"])[0]
+            back = "/refresh_historical_location" if self.native and "/popovers/" in self.headers.get("Referer", "") else "/"
+            return self.redirect(back, [("Set-Cookie", f"theme={theme}; Path=/; Max-Age=630720000")])
         if url.path.endswith("/dismiss"):
             decided[url.path.split("/")[2]] = "dismiss"
             flash.append(f"Dismissed Proposal {url.path.split('/')[2]}")

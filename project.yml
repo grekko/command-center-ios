@@ -71,6 +71,9 @@ targets:
         PRODUCT_NAME: CCiOS
         TARGETED_DEVICE_FAMILY: "1"  # iPhone only; XcodeGen's target preset would set 1,2
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # One Theme Icon per Command Center Theme but Default (spec SB-27, ADR 0007).
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-Glass AppIcon-Linear AppIcon-Paper
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:
         Debug:
