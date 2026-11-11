@@ -1,6 +1,6 @@
 # The app's icon and light or dark follow the Command Center's Theme cookie
 
-Status: proposed, awaiting the Main Operator's approval (Brief of 2026-11-11: "I want the currently selected theme to also set or change the app icon", and the black title on Linear's dark sheet).
+Status: accepted 2026-11-11 by the Main Operator (Brief of 2026-11-11: "I want the currently selected theme to also set or change the app icon", and the black title on Linear's dark sheet).
 
 The Theme is picked in the Command Center's Dashboard Settings and kept in a permanent `theme` cookie (its ThemesController, its ADR 0009): `default`, `glass`, `linear`, and with the Command Center's change of 2026-11-11 `paper`. The pages render it; the native parts of the app (navigation bar titles, sheets, status bar) followed the iPhone's light or dark setting instead, so Linear, dark whatever the setting, showed black titles on its dark sheets.
 
