@@ -122,6 +122,7 @@ struct Headline: View {
     var body: some View {
         Label(String(localized: "\(count) need you", comment: "card.count: Needs-you Card headline; plural one is \"1 needs you\""),
               systemImage: NeedsYouCard.symbol)
+            .accessibilityElement(children: .combine) // VoiceOver reads only the count, not the symbol's name
             .font(font)
             .foregroundStyle(Color("AccentColor"))
     }
@@ -200,7 +201,7 @@ struct Entry: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
                         Spacer(minLength: 0)
-                        // The symbol small, so the row is no taller than the title alone; at full size it was, and a why line went.
+                        // Small symbol: a full-size one made the row taller and cost a why line (ADR 0006).
                         Headline(count: state.count, font: .subheadline.weight(.semibold)).imageScale(.small).fixedSize()
                     }
                 }
