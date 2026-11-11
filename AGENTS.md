@@ -46,6 +46,5 @@ Coding agents write all code here. The glossary and the ADRs are how a human ste
 
 ### Git
 
-- Run `bin/check` (tests, Debug and Release builds, no Debug code in Release) before `cc push-branch` or opening a pull request; it must pass.
-- Until the first TestFlight build, Workers commit on their worktree branch and push it with `cc push-branch`; the Orchestrator merges it into `main`.
-- From then on, every change goes through a pull request.
+- Run `bin/check` (tests, Debug and Release builds, no Debug code in Release) before handing back; it must pass.
+- Workers commit on their worktree branch, no pull request; the Orchestrator reviews and merges it into `main`.
