@@ -29,7 +29,7 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
 - [x] **Approve the Specification** (Stage of the iOS Blueprint). Why: Implementation starts only after your OK. Approved 2026-11-07 as written.
 - [ ] **Install TestFlight on your iPhone and accept the invite** once the first build is up.
 - [ ] **Log in once** in the app through Cloudflare Access and **allow notifications** when asked.
-- [ ] **Merge approval** for any pull request, by name, once the app is past its first TestFlight build.
+- [x] ~~**Merge approval** for any pull request, by name, once the app is past its first TestFlight build.~~ Dropped 2026-11-11: no pull requests (Stable off); the Orchestrator merges.
 
 ## Decided (2026-11-07)
 
