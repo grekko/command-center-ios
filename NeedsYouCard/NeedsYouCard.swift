@@ -114,7 +114,7 @@ struct LockScreenView: View {
     }
 }
 
-/// card.count with the Card's symbol: the Apple Watch's headline; on the Lock Screen, without the symbol, at the end of the title row.
+/// card.count with the Card's symbol: the Apple Watch's headline. `Entry` shows it at the end of the Lock Screen's title row.
 struct Headline: View {
     let count: Int
     let font: Font
@@ -122,6 +122,7 @@ struct Headline: View {
     var body: some View {
         Label(String(localized: "\(count) need you", comment: "card.count: Needs-you Card headline; plural one is \"1 needs you\""),
               systemImage: NeedsYouCard.symbol)
+            .accessibilityElement(children: .combine) // VoiceOver reads only the count, not the symbol's name
             .font(font)
             .foregroundStyle(Color("AccentColor"))
     }
@@ -180,8 +181,8 @@ struct Entry: View {
 
     var body: some View {
         ViewThatFits(in: .vertical) {
-            // The Lock Screen sizes the Card to the first candidate; one that only just fits then didn't (a Card without
-            // `top_why` showed `top_body` in 2 lines), so the first one asks for a few points more.
+            // The Lock Screen sizes the Card to the first candidate; one that only just fits then didn't (on an iPhone 17,
+            // iOS 26.5, a Card without `top_why` showed `top_body` in 2 lines), so the first one asks for a few points more.
             if title { content(whyLines: 2, bodyLines: 3).padding(.bottom, 4) }
             if state.topWhy != nil {
                 content(whyLines: 2, bodyLines: 3)
@@ -200,7 +201,8 @@ struct Entry: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
                         Spacer(minLength: 0)
-                        Headline(count: state.count, font: .subheadline.weight(.semibold)).labelStyle(.titleOnly).fixedSize()
+                        // Small symbol: a full-size one made the row taller and cost a why line (ADR 0006).
+                        Headline(count: state.count, font: .subheadline.weight(.semibold)).imageScale(.small).fixedSize()
                     }
                 }
                 WhyText(state: state, lines: whyLines)

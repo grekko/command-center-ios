@@ -41,7 +41,7 @@ Decided:
 
 - **Context only.** `top_why` shows between `top_title` and `top_body`; it is never part of `top_body`, so not of the digest: what gets approved is still `top_body` alone.
 - **`top_body` and Approve win the space.** The Lock Screen gives up the why line by line before `top_body`'s third line; the order is in spec NC-20.
-- **The count sits in the title row.** First the Lock Screen dropped its headline (the count) before anything else, so with a `top_why` the count almost never showed on a locked iPhone. The Main Operator chose on 2026-11-11 ("Yes, I go with your recommendation", option b) to put it at the trailing end of the `top_title` row, where it costs no height, as the expanded Dynamic Island already does: it always shows, and the title truncates first.
+- **The count sits in the title row.** First the Lock Screen dropped its headline (the count) before anything else, so with a `top_why` the count almost never showed on a locked iPhone. The Main Operator chose on 2026-11-11 ("Yes, I go with your recommendation", option b) to put it at the trailing end of the `top_title` row, where it costs no height, as the expanded Dynamic Island already does: it always shows, and the title truncates first. The Card's symbol went with it at first, at full size; that made the row taller and the permission prompt lost its why line, so it was dropped, then brought back small (`.imageScale(.small)`, no taller than the title; the Main Operator on 2026-11-11: "Bring icon back at a smaller size").
 - **On the watch,** with Approve, the layout stays `top_body` (2 lines) then the button, with at most 1 line of `top_why` above `top_body`, left out where it doesn't fit.
 
 Accepted trade-off: on the watch, the why may not show at all.
