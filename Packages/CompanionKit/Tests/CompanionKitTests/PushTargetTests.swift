@@ -1,0 +1,57 @@
+import CompanionKit
+import Foundation
+import Testing
+
+@Suite("App Push target (AP-1…4, NC-6)")
+struct PushTargetTests {
+    @Test func pathOpensThePage() throws {
+        #expect(PushTarget(userInfo: try payload("page")) == .page("/projects/1"))
+    }
+
+    @Test func urlOpensOutside() throws {
+        #expect(PushTarget(userInfo: try payload("waiting-session"))
+            == .external(URL(string: "https://claude.ai/code/session_01AGebGUNykG9xU2q4xJJM5n")!))
+    }
+
+    @Test func foreignPathOpensTheDashboard() throws {
+        #expect(PushTarget(userInfo: try payload("foreign-path")) == .dashboard)
+    }
+
+    @Test func pathWinsOverURL() {
+        #expect(PushTarget(userInfo: ["path": "/projects/2", "url": "https://claude.ai/x"]) == .page("/projects/2"))
+    }
+
+    @Test(arguments: ["//example.com", "https://example.com/", "projects/1", "", "/\\example.com", "javascript:alert(1)", " /x"])
+    func invalidPathsAreRefused(path: String) {
+        #expect(PushTarget.validPath(path) == nil)
+        #expect(PushTarget(userInfo: ["path": path]) == .dashboard)
+    }
+
+    @Test(arguments: ["http://claude.ai/x", "javascript:alert(1)", "file:///etc/passwd", "claude.ai/x"])
+    func nonHTTPSURLsAreRefused(url: String) {
+        #expect(PushTarget(userInfo: ["url": url]) == .dashboard)
+    }
+
+    @Test func nothingOpensTheDashboard() {
+        #expect(PushTarget(userInfo: [:]) == .dashboard)
+    }
+
+    @Test func pageURLKeepsTheQuery() {
+        #expect(PushTarget.page("/projects/1?tab=history").url(base: base).absoluteString
+            == "https://cc.grekko.de/projects/1?tab=history")
+        #expect(PushTarget.dashboard.url(base: base).absoluteString == "https://cc.grekko.de/")
+    }
+
+    @Test func cardPath() {
+        #expect(PushTarget(path: "/projects/3") == .page("/projects/3"))
+        #expect(PushTarget(path: nil) == .dashboard)
+        #expect(PushTarget(path: "//x") == .dashboard)
+    }
+
+    @Test func cardDeepLinkRoundTrips() {
+        let link = PushTarget.page("/projects/3?a=b").deepLink
+        #expect(PushTarget(deepLink: link) == .page("/projects/3?a=b"))
+        #expect(PushTarget(deepLink: URL(string: "cc-ios://open?path=//evil")!) == .dashboard)
+        #expect(PushTarget(deepLink: URL(string: "https://cc.grekko.de/x")!) == nil)
+    }
+}

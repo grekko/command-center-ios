@@ -13,6 +13,8 @@ struct NeedsYouCardBundle: WidgetBundle {
 /// Tapping it opens the top entry's page through the app's `cc-ios://` link.
 /// The `.small` family is the paired Apple Watch's Smart Stack.
 struct NeedsYouCard: Widget {
+    static let symbol = "person.crop.circle.badge.exclamationmark"
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NeedsYouAttributes.self) { context in
             CardView(state: context.state)
@@ -22,7 +24,7 @@ struct NeedsYouCard: Widget {
             let state = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "person.crop.circle.badge.exclamationmark").font(.title2)
+                    Image(systemName: NeedsYouCard.symbol).font(.title2)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(state.count, format: .number).font(.title2.bold()).monospacedDigit()
@@ -35,7 +37,7 @@ struct NeedsYouCard: Widget {
                     Entry(state: state, title: false).controlSize(.small)
                 }
             } compactLeading: {
-                Image(systemName: "person.crop.circle.badge.exclamationmark")
+                Image(systemName: NeedsYouCard.symbol)
             } compactTrailing: {
                 Text(state.count, format: .number).monospacedDigit()
             } minimal: {
@@ -77,9 +79,7 @@ struct WatchView: View {
 
     private func content(why: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(cardHeadline(state.count), systemImage: "person.crop.circle.badge.exclamationmark")
-                .font(state.topApprove == nil ? .headline : .footnote.weight(.semibold))
-                .foregroundStyle(Color("AccentColor"))
+            Headline(count: state.count, font: state.topApprove == nil ? .headline : .footnote.weight(.semibold))
             if state.topApprove == nil {
                 Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(2)
                 WhyText(state: state, lines: why ? 1 : 0)
@@ -114,9 +114,17 @@ struct LockScreenView: View {
     }
 }
 
-/// card.count, shared by the Lock Screen and the Apple Watch.
-func cardHeadline(_ count: Int) -> String {
-    String(localized: "\(count) need you", comment: "card.count: Needs-you Card headline; plural one is \"1 needs you\"")
+/// card.count with the Card's symbol, shared by the Lock Screen and the Apple Watch.
+struct Headline: View {
+    let count: Int
+    let font: Font
+
+    var body: some View {
+        Label(String(localized: "\(count) need you", comment: "card.count: Needs-you Card headline; plural one is \"1 needs you\""),
+              systemImage: NeedsYouCard.symbol)
+            .font(font)
+            .foregroundStyle(Color("AccentColor"))
+    }
 }
 
 /// Approve (NC-11): only when the Command Center marks the top entry approvable; also on the Apple Watch (ADR 0006).
@@ -189,11 +197,7 @@ struct Entry: View {
 
     private func content(headline: Font?, whyLines: Int, bodyLines: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let headline {
-                Label(cardHeadline(state.count), systemImage: "person.crop.circle.badge.exclamationmark")
-                    .font(headline)
-                    .foregroundStyle(Color("AccentColor"))
-            }
+            if let headline { Headline(count: state.count, font: headline) }
             VStack(alignment: .leading, spacing: 2) {
                 if title { Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1) }
                 WhyText(state: state, lines: whyLines)
@@ -211,15 +215,8 @@ struct Entry: View {
     NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you",
                   topBody: "Should the Needs-you Card show the oldest entry or the newest one on top?", topPath: "/projects/1")
     NeedsYouState(count: 1, topTitle: "Command Center · low disk", topBody: "8 GB free", topPath: "/")
-    NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main",
-                  topPath: "/",
-                  topWhy: "Show top_why on the Needs-you Card: the why of a Command Request, or the Session's title for a prompt",
-                  topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
-    NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
-                  topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
-                  topPath: "/",
-                  topWhy: "the sandbox refused writing .claude/settings.json; needed to add a permission rule so xcodegen can run in this worktree",
-                  topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
+    NeedsYouState.previewPermissionPrompt
+    NeedsYouState.previewCommandRequest
 }
 
 #Preview("Approve feedback", as: .content, using: NeedsYouAttributes()) {
@@ -232,8 +229,7 @@ struct Entry: View {
 }
 
 private func previewState(_ status: NeedsYouState.ApproveStatus) -> NeedsYouState {
-    var state = NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main",
-                              topPath: "/", topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+    var state = NeedsYouState.previewPermissionPrompt
     state.approveStatus = status
     return state
 }
@@ -244,15 +240,23 @@ private func previewState(_ status: NeedsYouState.ApproveStatus) -> NeedsYouStat
 }
 
 #Preview("Apple Watch, Approve", traits: .fixedLayout(width: 184, height: 90)) {
-    WatchView(state: NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
-                                   topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
-                                   topPath: "/",
-                                   topWhy: "the sandbox refused writing .claude/settings.json; needed to add a permission rule so xcodegen can run in this worktree",
-                                   topApprove: .init(kind: "command_request", id: "7", digest: "cd34")))
+    WatchView(state: .previewCommandRequest)
 }
 
 #Preview("Apple Watch, Approve, short", traits: .fixedLayout(width: 184, height: 90)) {
     WatchView(state: NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push",
                                    topPath: "/", topWhy: "Show top_why on the Needs-you Card",
                                    topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12")))
+}
+
+private extension NeedsYouState {
+    static let previewPermissionPrompt = NeedsYouState(
+        count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main", topPath: "/",
+        topWhy: "Show top_why on the Needs-you Card: the why of a Command Request, or the Session's title for a prompt",
+        topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+    static let previewCommandRequest = NeedsYouState(
+        count: 2, topTitle: "Command Center iOS · wants to run a command",
+        topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all", topPath: "/",
+        topWhy: "the sandbox refused writing .claude/settings.json; needed to add a permission rule so xcodegen can run in this worktree",
+        topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
 }
