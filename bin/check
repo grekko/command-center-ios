@@ -19,7 +19,7 @@ fi
 cd "$(dirname "$0")/.."
 
 # The Debug defaults keys, taken from the source so a new hook is covered without editing this script.
-keys=$(grep -ohE 'forKey: *"[A-Za-z0-9_.-]+"' App/Debug/*.swift | sed -E 's/forKey: *"(.*)"/\1/' | sort -u || true)
+keys=$(grep -rohE --include='*.swift' 'forKey: *"[A-Za-z0-9_.-]+"' App/Debug | sed -E 's/forKey: *"(.*)"/\1/' | sort -u || true)
 [ -n "$keys" ] || fail "no forKey: \"…\" keys found in App/Debug: the scan is broken"
 
 count() { LC_ALL=C grep -acF "$1" "$2" || true; }  # lines of the file holding the text
@@ -81,9 +81,9 @@ for key in $keys; do
   [ -z "$hits" ] || fail "Debug key \"$key\" read outside App/Debug: $hits"
 done
 # Release drops App/Debug files by name only, so any other file there would ship.
-stray=$(find App/Debug -type f ! -name 'Debug*.swift')
+stray=$(find App/Debug -type f ! -name 'Debug*.swift' ! -name '.*')
 [ -z "$stray" ] || fail "App/Debug files not named Debug*.swift ship in Release: $stray"
-grep -qF 'EXCLUDED_SOURCE_FILE_NAMES: "Debug*.swift"' project.yml || fail "project.yml no longer excludes Debug*.swift from Release"
+grep -qE '^ +EXCLUDED_SOURCE_FILE_NAMES: "Debug\*\.swift"' project.yml || fail "project.yml no longer excludes Debug*.swift from Release"
 echo "ok  source: Debug keys only in App/Debug, all its files named Debug*.swift and excluded from Release"
 
 (cd Packages/CompanionKit && swift test --quiet --scratch-path ../../build/kit) || fail "CompanionKit tests"
@@ -94,6 +94,8 @@ build Debug 'generic/platform=iOS Simulator'
 # Self-test: the Debug build holds the hooks, so the scan must see them there.
 self=$(needles build/Build/Products/Debug-iphonesimulator/CCiOS.app)
 [ -n "$self" ] || fail "scan finds no Debug hooks in the Debug build: the scan is broken"
+# Only the sentinel and "Card started locally" survive an archive's stripping, so the sentinel must be seen.
+grep -q 'cc-debug-hooks-compiled' <<<"$self" || fail "self-test: sentinel cc-debug-hooks-compiled not in the Debug build"
 echo "ok  self-test: scan sees the Debug hooks ($(echo "$self" | wc -l | tr -d ' ') hits in the Debug build)"
 build Release 'generic/platform=iOS'
 scan build/Build/Products/Release-iphoneos/CCiOS.app
