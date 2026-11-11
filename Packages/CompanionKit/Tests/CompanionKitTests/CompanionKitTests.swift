@@ -258,11 +258,27 @@ struct NeedsYouStateTests {
         let data = try JSONEncoder().encode(NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/"))
         let keys = Set((try JSONSerialization.jsonObject(with: data) as! [String: Any]).keys)
         #expect(keys == ["count", "top_title", "top_body", "top_path"])
+        let withWhy = try JSONEncoder().encode(NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/", topWhy: "w"))
+        #expect((try JSONSerialization.jsonObject(with: withWhy) as! [String: Any])["top_why"] as? String == "w")
     }
 
     @Test func toleratesMissingTopFields() throws {
         let state = try JSONDecoder().decode(NeedsYouState.self, from: Data(#"{"count": 0}"#.utf8))
         #expect(state.topTitle == "" && state.topBody == "" && state.topPath == nil && state.topApprove == nil)
+    }
+
+    /// NC-20: `top_why` is optional context; absent, empty or malformed, the rest of the Card still decodes.
+    @Test func decodesTopWhy() throws {
+        let json = #"{"count": 1, "top_title": "t", "top_body": "b", "top_path": "/", "top_why": "needed to add a permission rule"}"#
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
+            == NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/", topWhy: "needed to add a permission rule"))
+    }
+
+    @Test(arguments: ["", #", "top_why": """#, #", "top_why": 5"#, #", "top_why": null"#])
+    func topWhyIsNilWhenMissingEmptyOrMalformed(why: String) throws {
+        let json = #"{"count": 1, "top_title": "t", "top_body": "b", "top_path": "/""# + why + "}"
+        #expect(try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
+            == NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/"))
     }
 
     func approval(_ json: String) throws -> NeedsYouState.Approval? {
@@ -283,7 +299,7 @@ struct NeedsYouStateTests {
     }
 
     @Test func survivesTheCardsOwnEncoding() throws {
-        let state = NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/",
+        let state = NeedsYouState(count: 1, topTitle: "t", topBody: "b", topPath: "/", topWhy: "w",
                                   topApprove: NeedsYouState.Approval(kind: "command_request", id: "7", digest: "cd34"))
         #expect(try JSONDecoder().decode(NeedsYouState.self, from: JSONEncoder().encode(state)) == state)
     }
@@ -326,7 +342,9 @@ struct NeedsYouStateTests {
         for (name, kind) in [("card-approve", NeedsYouState.Approval.Kind.permissionPrompt), ("card-approve-command-request", .commandRequest)] {
             let aps = try payload(name)["aps"] as! [String: Any]
             let data = try JSONSerialization.data(withJSONObject: aps["content-state"]!)
-            #expect(try JSONDecoder().decode(NeedsYouState.self, from: data).topApprove?.kind == kind, "\(name)")
+            let state = try JSONDecoder().decode(NeedsYouState.self, from: data)
+            #expect(state.topApprove?.kind == kind, "\(name)")
+            #expect(state.topWhy != nil, "\(name)")
         }
     }
 

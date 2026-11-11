@@ -7,6 +7,9 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
     public var topTitle: String
     public var topBody: String
     public var topPath: String?
+    /// Why the top entry waits (spec NC-20): a Command Request's why, or the waiting Session's title. Context only,
+    /// never part of what Approve approves; nil when the Command Center sends none.
+    public var topWhy: String?
     /// Set only when the Command Center marks the top entry as one the Card's Approve may answer (spec NC-11).
     public var topApprove: Approval?
     /// The Card's own feedback after an Approve tap (spec NC-19). Set only by the app's local update, never sent by
@@ -75,8 +78,9 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
         }
     }
 
-    public init(count: Int, topTitle: String, topBody: String, topPath: String?, topApprove: Approval? = nil) {
+    public init(count: Int, topTitle: String, topBody: String, topPath: String?, topWhy: String? = nil, topApprove: Approval? = nil) {
         self.count = count
+        self.topWhy = topWhy
         self.topTitle = topTitle
         self.topBody = topBody
         self.topPath = topPath
@@ -88,6 +92,7 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
         case topTitle = "top_title"
         case topBody = "top_body"
         case topPath = "top_path"
+        case topWhy = "top_why"
         case topApprove = "top_approve"
         case approveStatus = "approve_status"
     }
@@ -98,6 +103,8 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
         topTitle = try container.decodeIfPresent(String.self, forKey: .topTitle) ?? ""
         topBody = try container.decodeIfPresent(String.self, forKey: .topBody) ?? ""
         topPath = try container.decodeIfPresent(String.self, forKey: .topPath)
+        // A missing, empty or malformed why is left out; it never stops the Card from showing.
+        topWhy = (try? container.decode(String.self, forKey: .topWhy)).flatMap { $0.isEmpty ? nil : $0 }
         // A malformed approval hides the button; it never stops the Card from showing.
         topApprove = try? container.decodeIfPresent(Approval.self, forKey: .topApprove)
         approveStatus = try? container.decodeIfPresent(ApproveStatus.self, forKey: .approveStatus)
