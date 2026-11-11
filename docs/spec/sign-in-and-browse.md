@@ -47,7 +47,11 @@ The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The
   3. Lock the iPhone for six minutes, unlock it and open CC: the cover asks for Face ID; after it, the dashboard shows. With CC in front, swipe up and hold into the app switcher: CC's card shows the cover, no page; force-quit it there, wait six minutes and open CC: Face ID asks again.
   4. Cancel Face ID on the cover: the cover stays; tap "Unlock CC": Face ID asks again.
   5. Force-quit CC, long-press its icon, tap "＋ Task": the app opens with the ＋ Task sheet of the Project from step 2. Force-quit again and tap "Needs you": the dashboard opens.
+  6. In Dashboard Settings pick Linear: iOS says "You have changed the icon for “CC”" once, the Home Screen shows the dark Linear icon, and a sheet's title (Work History) reads white on dark even with the iPhone in light mode. Pick Paper with the iPhone in dark mode: the Paper icon, and sheets stay light with dark titles. Pick Default: the blue icon again. Relaunching CC shows no icon alert.
+- **SB-27** Given a Theme picked in Dashboard Settings (the Command Center's `theme` cookie in the web view), then CC shows that Theme's Theme Icon: Default the blue primary icon, Glass a pastel one, Linear a near-black indigo one, Paper an off-white one; and its native bars (titles, sheets, status bar) are dark under Linear and light under Paper whatever the iPhone's setting, and follow the iPhone under Default and Glass. A missing or unknown value counts as Default. The switch applies as soon as the cookie changes, and again whenever CC comes to the front (iOS changes an icon only then); iOS confirms each icon change with an alert, so CC changes it only when it differs (ADR 0007).
 
 ## Kit tests
 
 `SB-5`'s link decision (in app, Access login in app, external) and `SB-8`'s response classification are pure functions in CompanionKit with unit tests. A Kit test reads the bundled `App/path-configuration.json` and checks its sheet rules (`SB-13` to `SB-16`, `SB-20`). `AppReturn` (the refresh threshold and the App Lock's state, `SB-22`, `SB-23`) and `HomeScreenAction` (the last Project's choice, `SB-24`) are Kit tests too.
+
+`SB-27`'s mapping (cookie value to Theme, icon name and light or dark) is `Theme` in CompanionKit, tested in `ThemeTests`.

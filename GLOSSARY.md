@@ -26,6 +26,10 @@ _Avoid_: Push Action (that is on an App Push), quick action
 The cover the Companion App puts over itself while in the background, and keeps up after five minutes away until Face ID or the passcode unlocks it.
 _Avoid_: lock screen (the iPhone's own), passcode screen
 
+**Theme Icon**:
+The Companion App's Home Screen icon in the colours of the Theme (the Command Center's term) picked in Dashboard Settings: one per Theme, the blue one for Default.
+_Avoid_: alternate icon (the iOS mechanism, not the concept), app theme
+
 **Home Screen Action**:
 One of the two entries a long press on the Companion App's icon offers: "Needs you" (the dashboard) and "＋ Task" (the last Project's ＋ Task).
 _Avoid_: quick action (ambiguous with Push Action), shortcut
