@@ -29,9 +29,12 @@ struct NeedsYouCard: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(state.count, format: .number).font(.title2.bold()).monospacedDigit()
                 }
+                // The title in the top row, so the bottom keeps its height for `top_why`, `top_body` and Approve.
+                DynamicIslandExpandedRegion(.center) {
+                    Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
+                }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Entry(state: state)
-                    ApproveButton(state: state)
+                    Entry(state: state, title: false).controlSize(.small)
                 }
             } compactLeading: {
                 Image(systemName: NeedsYouCard.symbol)
@@ -42,6 +45,7 @@ struct NeedsYouCard: Widget {
             }
             .widgetURL(PushTarget(path: state.topPath).deepLink)
             .keylineTint(Color("AccentColor"))
+            .contentMargins(.bottom, 12, for: .expanded)
         }
         .supplementalActivityFamilies([.small])
     }
@@ -62,15 +66,25 @@ struct CardView: View {
 
 /// The Apple Watch Smart Stack layout (NC-9): the headline and the top entry's title, no body.
 /// With Approve, `top_body` (what gets approved) replaces the title, then the button.
+/// `top_why` (NC-20) gets 1 line where it fits, else it is left out: never at the cost of `top_body`'s 2 lines.
 struct WatchView: View {
     let state: NeedsYouState
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            if state.topWhy != nil { content(why: true) }
+            content(why: false)
+        }
+    }
+
+    private func content(why: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Headline(count: state.count, font: state.topApprove == nil ? .headline : .footnote.weight(.semibold))
             if state.topApprove == nil {
                 Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(2)
+                WhyText(state: state, lines: why ? 1 : 0)
             } else {
+                WhyText(state: state, lines: why ? 1 : 0)
                 Text(state.topBody).font(.footnote).lineLimit(2)
                 ApproveButton(state: state).controlSize(.small)
             }
@@ -80,17 +94,23 @@ struct WatchView: View {
     }
 }
 
+/// `top_why` (NC-20): context only, never part of what Approve approves. Nothing when absent or given 0 lines.
+struct WhyText: View {
+    let state: NeedsYouState
+    let lines: Int
+
+    var body: some View {
+        if lines > 0, let topWhy = state.topWhy {
+            Text(topWhy).font(.footnote).foregroundStyle(.secondary).lineLimit(lines)
+        }
+    }
+}
+
 struct LockScreenView: View {
     let state: NeedsYouState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Headline(count: state.count, font: .headline)
-            Entry(state: state)
-            ApproveButton(state: state)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
+        Entry(state: state, headline: true).padding(.horizontal).padding(.vertical, 12)
     }
 }
 
@@ -149,13 +169,41 @@ struct ApproveStatusLabel: View {
     }
 }
 
+/// The top entry and Approve, on the Lock Screen (with the headline) and in the expanded Dynamic Island (NC-4, NC-5,
+/// NC-20). A Live Activity is at most ~160 pt high, so when it all doesn't fit, it shrinks and then drops the headline,
+/// then gives up `top_why` line by line and a third line of `top_body` (spec NC-20 has the order); Approve always stays
+/// below `top_body`.
 struct Entry: View {
     let state: NeedsYouState
+    var headline = false
+    /// The expanded Dynamic Island shows the title in its own top row.
+    var title = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text(state.topBody).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+        ViewThatFits(in: .vertical) {
+            if headline {
+                content(headline: .headline, whyLines: 2, bodyLines: 3)
+                content(headline: .footnote.weight(.semibold), whyLines: 2, bodyLines: 3)
+            }
+            if state.topWhy != nil {
+                content(headline: nil, whyLines: 2, bodyLines: 3)
+                content(headline: nil, whyLines: 1, bodyLines: 3)
+            }
+            content(headline: nil, whyLines: 0, bodyLines: 3)
+            if state.topWhy != nil { content(headline: nil, whyLines: 1, bodyLines: 2) }
+            content(headline: nil, whyLines: 0, bodyLines: 2)
+        }
+    }
+
+    private func content(headline: Font?, whyLines: Int, bodyLines: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let headline { Headline(count: state.count, font: headline) }
+            VStack(alignment: .leading, spacing: 2) {
+                if title { Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1) }
+                WhyText(state: state, lines: whyLines)
+                Text(state.topBody).font(.subheadline).foregroundStyle(.secondary).lineLimit(bodyLines)
+            }
+            ApproveButton(state: state)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -195,12 +243,20 @@ private func previewState(_ status: NeedsYouState.ApproveStatus) -> NeedsYouStat
     WatchView(state: .previewCommandRequest)
 }
 
+#Preview("Apple Watch, Approve, short", traits: .fixedLayout(width: 184, height: 90)) {
+    WatchView(state: NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push",
+                                   topPath: "/", topWhy: "Show top_why on the Needs-you Card",
+                                   topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12")))
+}
+
 private extension NeedsYouState {
     static let previewPermissionPrompt = NeedsYouState(
-        count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main",
-        topPath: "/", topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+        count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main", topPath: "/",
+        topWhy: "Show top_why on the Needs-you Card: the why of a Command Request, or the Session's title for a prompt",
+        topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
     static let previewCommandRequest = NeedsYouState(
         count: 2, topTitle: "Command Center iOS · wants to run a command",
-        topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all",
-        topPath: "/", topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
+        topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all", topPath: "/",
+        topWhy: "the sandbox refused writing .claude/settings.json; needed to add a permission rule so xcodegen can run in this worktree",
+        topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
 }
