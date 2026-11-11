@@ -55,7 +55,7 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 | `push.action.dismiss` | Dismiss | Second button on a Proposal's App Push |
 | `push.dismiss.failed.title` | Dismiss didn't go through | Local notification |
 | `push.dismiss.failed.body` | %@. Open to dismiss it in the app. | %@ = the Proposal's push body (the title) |
-| `card.count` | %d need you / 1 needs you | Needs-you Card headline (Lock Screen and Apple Watch) |
+| `card.count` | %d need you / 1 needs you | Needs-you Card count: end of the title row on the Lock Screen, headline on the Apple Watch |
 | `card.compact` | %d | Dynamic Island, compact trailing and minimal |
 | `error.offline.title` | Can't reach the Command Center | Connection error screen |
 | `error.offline.body` | Check your connection, then try again. | Connection error screen |

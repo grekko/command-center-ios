@@ -110,11 +110,11 @@ struct LockScreenView: View {
     let state: NeedsYouState
 
     var body: some View {
-        Entry(state: state, headline: true).padding(.horizontal).padding(.vertical, 12)
+        Entry(state: state).padding(.horizontal).padding(.vertical, 12)
     }
 }
 
-/// card.count with the Card's symbol, shared by the Lock Screen and the Apple Watch.
+/// card.count with the Card's symbol: the Apple Watch's headline; on the Lock Screen, without the symbol, at the end of the title row.
 struct Headline: View {
     let count: Int
     let font: Font
@@ -169,37 +169,40 @@ struct ApproveStatusLabel: View {
     }
 }
 
-/// The top entry and Approve, on the Lock Screen (with the headline) and in the expanded Dynamic Island (NC-4, NC-5,
-/// NC-20). A Live Activity is at most ~160 pt high, so when it all doesn't fit, it shrinks and then drops the headline,
-/// then gives up `top_why` line by line and a third line of `top_body` (spec NC-20 has the order); Approve always stays
-/// below `top_body`.
+/// The top entry and Approve, on the Lock Screen and in the expanded Dynamic Island (NC-4, NC-5, NC-20).
+/// On the Lock Screen the count sits at the trailing end of the title row, so it costs no height and always shows;
+/// the title truncates first. A Live Activity is at most ~160 pt high, so when it all doesn't fit, it gives up `top_why`
+/// line by line and a third line of `top_body` (spec NC-20 has the order); Approve always stays below `top_body`.
 struct Entry: View {
     let state: NeedsYouState
-    var headline = false
-    /// The expanded Dynamic Island shows the title in its own top row.
+    /// The expanded Dynamic Island shows the title and the count in its own top row.
     var title = true
 
     var body: some View {
         ViewThatFits(in: .vertical) {
-            if headline {
-                content(headline: .headline, whyLines: 2, bodyLines: 3)
-                content(headline: .footnote.weight(.semibold), whyLines: 2, bodyLines: 3)
-            }
+            // The Lock Screen sizes the Card to the first candidate; one that only just fits then didn't (a Card without
+            // `top_why` showed `top_body` in 2 lines), so the first one asks for a few points more.
+            if title { content(whyLines: 2, bodyLines: 3).padding(.bottom, 4) }
             if state.topWhy != nil {
-                content(headline: nil, whyLines: 2, bodyLines: 3)
-                content(headline: nil, whyLines: 1, bodyLines: 3)
+                content(whyLines: 2, bodyLines: 3)
+                content(whyLines: 1, bodyLines: 3)
             }
-            content(headline: nil, whyLines: 0, bodyLines: 3)
-            if state.topWhy != nil { content(headline: nil, whyLines: 1, bodyLines: 2) }
-            content(headline: nil, whyLines: 0, bodyLines: 2)
+            content(whyLines: 0, bodyLines: 3)
+            if state.topWhy != nil { content(whyLines: 1, bodyLines: 2) }
+            content(whyLines: 0, bodyLines: 2)
         }
     }
 
-    private func content(headline: Font?, whyLines: Int, bodyLines: Int) -> some View {
+    private func content(whyLines: Int, bodyLines: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let headline { Headline(count: state.count, font: headline) }
             VStack(alignment: .leading, spacing: 2) {
-                if title { Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1) }
+                if title {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Spacer(minLength: 0)
+                        Headline(count: state.count, font: .subheadline.weight(.semibold)).labelStyle(.titleOnly).fixedSize()
+                    }
+                }
                 WhyText(state: state, lines: whyLines)
                 Text(state.topBody).font(.subheadline).foregroundStyle(.secondary).lineLimit(bodyLines)
             }
