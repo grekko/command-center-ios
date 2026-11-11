@@ -11,17 +11,21 @@ enum CardApprove {
     /// `approval` is nil when the intent's parameters no longer fit a kind: nothing is sent, and the notice says so.
     @MainActor
     static func run(_ approval: NeedsYouState.Approval?, text: String, path: String) async {
+        let stamp = NeedsYouState.ApproveStatus.timestamp(tappedAt: .now)
         let background = UIApplication.shared.beginBackgroundTask(withName: "Card Approve")
         defer { UIApplication.shared.endBackgroundTask(background) }
         if let approval {
             guard inFlight.insert(approval).inserted else { return }
-            await mark(approval, .approving)
+            await mark(approval, .approving, stamp: stamp)
         }
         defer { approval.map { _ = inFlight.remove($0) } }
         let result: NativeAPI.Result = if let approval { await NativeClient.send(AppConfig.api.approve(approval), isDecision: true) } else { .failed(nil) }
         let name = approval.map { "\($0.kind.rawValue)-\($0.id)" } ?? "invalid"
         log.info("Card Approve \(name, privacy: .public) → \(String(describing: result), privacy: .public)")
-        if let approval { await mark(approval, .init(after: result)) }
+        if let approval {
+            await DebugHooks.serverUpdate(after: approval, stamp: stamp)
+            await mark(approval, .init(after: result), stamp: stamp)
+        }
         guard !result.isDone else { return } // the Command Center updates the Card itself
         await AppDelegate.notifyFailure(
             title: String(localized: "push.approve.failed.title", defaultValue: "Approve didn't go through"),
@@ -30,12 +34,13 @@ enum CardApprove {
     }
 
     /// NC-19: shows the tap's outcome on the Card at once. Only on a Card still showing this approval, so a newer
-    /// update from the Command Center is never overwritten; its next update replaces the status.
-    private static func mark(_ approval: NeedsYouState.Approval, _ status: NeedsYouState.ApproveStatus) async {
+    /// update from the Command Center is never overwritten; its next update replaces the status. Stamped before the tap,
+    /// so iOS also drops it when a push landed that this process doesn't see yet.
+    private static func mark(_ approval: NeedsYouState.Approval, _ status: NeedsYouState.ApproveStatus, stamp: Date) async {
         for activity in Activity<NeedsYouAttributes>.activities where activity.content.state.topApprove == approval {
             var state = activity.content.state
             state.approveStatus = status
-            await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate))
+            await activity.update(ActivityContent(state: state, staleDate: activity.content.staleDate), timestamp: stamp)
         }
     }
 }

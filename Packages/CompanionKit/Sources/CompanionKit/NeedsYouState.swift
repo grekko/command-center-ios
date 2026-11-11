@@ -25,6 +25,13 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
             case .needsLogin, .failed: .failed
             }
         }
+
+        /// The timestamp of the app's local updates for a tap: before the tap's whole second. The Command Center stamps
+        /// `aps.timestamp` in whole seconds when it pushes, after it took the Approve, so its update always outranks
+        /// these: a mark that lands after it (a push the app's process hasn't seen yet) is dropped, never shown over it.
+        public static func timestamp(tappedAt: Date) -> Date {
+            Date(timeIntervalSince1970: tappedAt.timeIntervalSince1970.rounded(.down) - 1)
+        }
     }
 
     /// What the Card's Approve sends (Command Center ADR 0020, amendment of 2026-11-10): which entry, and the digest of
