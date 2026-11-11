@@ -10,14 +10,8 @@ enum NativeClient {
     @MainActor
     static func send(_ request: URLRequest, isDecision: Bool = false) async -> NativeAPI.Result {
         var request = request
-        let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
         if let url = request.url {
-            let host = url.host() ?? ""
-            let matching = cookies.filter {
-                let domain = $0.domain.hasPrefix(".") ? String($0.domain.dropFirst()) : $0.domain
-                return host == domain || host.hasSuffix("." + domain)
-            }
-            HTTPCookie.requestHeaderFields(with: matching).forEach { request.setValue($1, forHTTPHeaderField: $0) }
+            HTTPCookie.requestHeaderFields(with: await cookies(for: url)).forEach { request.setValue($1, forHTTPHeaderField: $0) }
         }
         request.httpShouldHandleCookies = false
         do {
@@ -30,6 +24,13 @@ enum NativeClient {
             log.error("\(request.url?.path() ?? "", privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
             return .failed(nil)
         }
+    }
+
+    /// The web views' cookies for the host of `url` (its domain or a parent domain).
+    @MainActor
+    static func cookies(for url: URL) async -> [HTTPCookie] {
+        let host = url.host() ?? ""
+        return await WKWebsiteDataStore.default().httpCookieStore.allCookies().filter { cookieMatches(domain: $0.domain, host: host) }
     }
 
     /// Cloudflare's docs don't say whether `CF_Authorization` is a persistent cookie. If it arrives

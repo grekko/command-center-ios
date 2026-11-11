@@ -12,29 +12,31 @@ final class ThemeFollower: NSObject, WKHTTPCookieStoreObserver {
 
     private weak var window: UIWindow?
     private var settingIcon = false
+    /// The Theme applied this launch; nil until the cookie store first answers.
+    private var current: Theme?
 
     func attach(_ window: UIWindow) {
         self.window = window
         style(Theme(cookie: UserDefaults.standard.string(forKey: Self.lastKey)))
         WKWebsiteDataStore.default().httpCookieStore.add(self)
-        apply()
     }
 
     nonisolated func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
         Task { @MainActor in self.apply() }
     }
 
-    /// Also on each return to the app: iOS changes the icon only while the app is in front.
+    /// On each activation (the launch's too) and cookie change: iOS changes the icon only while the app is in front.
     func apply() {
         Task {
-            let host = AppConfig.base.host() ?? ""
-            let cookie = await WKWebsiteDataStore.default().httpCookieStore.allCookies().first {
-                let domain = $0.domain.hasPrefix(".") ? String($0.domain.dropFirst()) : $0.domain
-                return $0.name == Theme.cookieName && (host == domain || host.hasSuffix("." + domain))
-            }
+            let cookie = await NativeClient.cookies(for: AppConfig.base).first { $0.name == Theme.cookieName }
             let theme = Theme(cookie: cookie?.value)
-            UserDefaults.standard.set(theme.rawValue, forKey: Self.lastKey)
-            style(theme)
+            // Unchanged: nothing to do, unless an icon change is still owed (the app wasn't in front for it).
+            guard theme != current || UIApplication.shared.alternateIconName != theme.iconName else { return }
+            if theme != current {
+                current = theme
+                UserDefaults.standard.set(theme.rawValue, forKey: Self.lastKey)
+                style(theme)
+            }
             await setIcon(theme.iconName)
         }
     }
@@ -56,8 +58,11 @@ final class ThemeFollower: NSObject, WKHTTPCookieStoreObserver {
         do {
             try await app.setAlternateIconName(name)
             log.info("icon: \(name ?? "primary", privacy: .public)")
-        } catch {
+        } catch where app.alternateIconName != name {
             log.error("icon \(name ?? "primary", privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+        } catch {
+            // iOS reports "missing error for invalidation" for some switches that do apply.
+            log.info("icon: \(name ?? "primary", privacy: .public) (\(error.localizedDescription, privacy: .public))")
         }
     }
 }

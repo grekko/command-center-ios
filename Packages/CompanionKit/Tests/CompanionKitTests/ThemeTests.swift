@@ -30,3 +30,20 @@ struct ThemeTests {
         #expect(Theme.paper.appearance == .light)
     }
 }
+
+@Suite("Which web view cookies go with a request (SB-6, SB-27)")
+struct CookieMatchTests {
+    @Test(arguments: [".grekko.de", "grekko.de", "cc.grekko.de", ".cc.grekko.de"])
+    func ownAndParentDomainsMatch(domain: String) {
+        #expect(cookieMatches(domain: domain, host: "cc.grekko.de"))
+    }
+
+    @Test func anotherHostDoesNot() {
+        #expect(!cookieMatches(domain: "127.0.0.1", host: "localhost"))
+    }
+
+    @Test func aLookalikeDoesNot() {
+        #expect(!cookieMatches(domain: "cc.grekko.de", host: "evilcc.grekko.de"))
+        #expect(!cookieMatches(domain: "evilcc.grekko.de", host: "cc.grekko.de"))
+    }
+}
