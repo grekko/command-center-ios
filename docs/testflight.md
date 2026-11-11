@@ -9,11 +9,7 @@ Internal TestFlight only, for the Main Operator (standing permission for interna
 - `App/PrivacyInfo.xcprivacy`: no tracking, no collected data, no required-reason APIs.
 - Usage strings: none needed (notifications and Live Activities ask through system prompts without one).
 - Icon: the Command Center's red dot on white, 1024 × 1024, no alpha.
-- Release binary without Debug code (unsigned `-configuration Release` build for `generic/platform=iOS`):
-  - `LC_ALL=C grep -acF` for "Card started locally" and "activityUpdates yields only": 0; "startCard": 0.
-  - `nm | grep -c debugAccess`: 0; `nm -u | grep -c UserDefaults`: 0.
-  - Positive control: "Can't reach the Command Center" found (1).
-  - `baseURL` appears only as WebKit's selector `loadHTMLString:baseURL:`.
+- Release binary without Debug code: `bin/check` scans the Release build, and `bin/testflight` scans the archive before it exports or uploads (`bin/check --scan`). Every Mach-O in the app holds none of the defaults keys read in `App/Debug/` (`baseURL` only as WebKit's `loadHTMLString:baseURL:`), neither Debug log line, no `debugAccess` symbol, and the app holds the positive control "Can't reach the Command Center"; in the source, no Debug key is read outside `App/Debug/` and `project.yml` excludes `Debug*.swift` from Release.
 
 ## Signing
 

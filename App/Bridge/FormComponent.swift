@@ -39,7 +39,7 @@ final class FormComponent: BridgeComponent {
               viewController.transitionCoordinator?.isInteractive != true
         else { return }
         let submission = submission
-        weak var window = viewController.view.window
+        weak let window = viewController.view.window
         AppRouter.shared.onSheetAnswer = { answer in
             guard submission.succeeded(closedBy: answer), let window else {
                 log.info("form: sheet closed by \(answer.absoluteString, privacy: .public), no haptic")

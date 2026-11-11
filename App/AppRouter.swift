@@ -129,7 +129,7 @@ struct LinkPolicyRouteHandler: RouteDecisionHandler {
             MainActor.assumeIsolated { AppRouter.shared.showLogin(url) }
         case .external:
             if ["https", "http", "mailto", "tel"].contains(url.scheme ?? "") {
-                MainActor.assumeIsolated { _ = UIApplication.shared.open(url) }
+                MainActor.assumeIsolated { UIApplication.shared.open(url) }
             }
         }
         return .cancel

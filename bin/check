@@ -1,0 +1,77 @@
+#!/bin/bash
+# Proves a change is safe to merge and to ship: CompanionKit's tests, a Debug and a Release build, and that the
+# Release build holds none of the Debug test hooks (App/Debug/). Run it before `cc push-branch` or a pull request.
+#   bin/check                       everything, building into build/
+#   bin/check --scan <CCiOS.app>    only the Debug-hook scan of a built app (bin/testflight runs it on the archive)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# The Debug defaults keys, taken from the source so a new hook is covered without editing this script.
+debug_keys() { grep -ohE 'forKey: "[A-Za-z]+"' App/Debug/*.swift | sed -E 's/forKey: "(.*)"/\1/' | sort -u; }
+
+# Every Mach-O in the app (the app and its extensions) must hold no Debug key, log line or symbol.
+# ponytail: Swift keeps string literals of up to 15 bytes inside the code, not as text, so short keys (cardStatus) only
+# show if they also name a symbol; the debugAccess symbol and the log lines catch a leaked DebugHooks.swift anyway.
+scan() {
+  local app=$1 bin hits failed=0
+  bad() { echo "FAIL: $*" >&2; failed=1; }
+  [ -d "$app" ] || fail "no app at $app"
+  [ -n "$(debug_keys)" ] || fail "no forKey: \"…\" keys found in App/Debug: the scan is broken"
+  local binaries=() names=()
+  for bin in "$app/CCiOS" "$app"/PlugIns/*.appex/*; do
+    if file -b "$bin" | grep -q Mach-O; then binaries+=("$bin"); names+=("${bin#"$app"/}"); fi
+  done
+  for bin in "${binaries[@]}"; do
+    for key in $(debug_keys); do
+      case $key in
+        # ponytail: lockAfter is also a Swift property name (AppConfig.lockAfter, CompanionKit's AppReturn), so the
+        # binary holds it anyway; the source check below covers it.
+        lockAfter) continue ;;
+        # ponytail: baseURL is also part of WebKit's selector loadHTMLString:baseURL:; only those hits are allowed.
+        baseURL) hits=$(( $(LC_ALL=C grep -acF baseURL "$bin" || true) - $(LC_ALL=C grep -acF 'loadHTMLString:baseURL:' "$bin" || true) )) ;;
+        *) hits=$(LC_ALL=C grep -acF "$key" "$bin" || true) ;;
+      esac
+      [ "$hits" -eq 0 ] || bad "Debug key \"$key\" found ${hits}× in ${bin#"$app"/}"
+    done
+    for line in "Card started locally" "activityUpdates yields only"; do
+      hits=$(LC_ALL=C grep -acF "$line" "$bin" || true)
+      [ "$hits" -eq 0 ] || bad "Debug log line \"$line\" found ${hits}× in ${bin#"$app"/}"
+    done
+    hits=$(nm "$bin" 2>/dev/null | grep -c debugAccess || true)
+    [ "$hits" -eq 0 ] || bad "symbol debugAccess found ${hits}× in ${bin#"$app"/}"
+  done
+  [ "$failed" -eq 0 ] || exit 1
+  # Positive control, so a broken scan can't pass silently.
+  LC_ALL=C grep -aqF "Can't reach the Command Center" "$app/CCiOS" || fail "positive control \"Can't reach the Command Center\" not in CCiOS: the scan is broken"
+  echo "ok  scan: no Debug hooks in ${names[*]}"
+}
+
+if [ "${1:-}" = "--scan" ]; then
+  scan "${2:?usage: bin/check --scan <CCiOS.app>}"
+  exit
+fi
+
+build() {  # configuration, destination
+  xcodebuild -quiet -project CCiOS.xcodeproj -scheme CCiOS -configuration "$1" -destination "$2" \
+    -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages CODE_SIGNING_ALLOWED=NO build \
+    || fail "$1 build"
+  echo "ok  $1 build"
+}
+
+# Source check: catches what the binary can't (lockAfter), and a Debug key read outside App/Debug.
+for key in $(debug_keys); do
+  hits=$(grep -rlF --include='*.swift' "forKey: \"$key\"" App Shared NeedsYouCard Packages/CompanionKit/Sources | grep -v '^App/Debug/' || true)
+  [ -z "$hits" ] || fail "Debug key \"$key\" read outside App/Debug: $hits"
+done
+grep -qF 'EXCLUDED_SOURCE_FILE_NAMES: "Debug*.swift"' project.yml || fail "project.yml no longer excludes Debug*.swift from Release"
+echo "ok  source: Debug keys only in App/Debug, Debug*.swift excluded from Release"
+
+(cd Packages/CompanionKit && swift test --quiet --scratch-path ../../build/kit) || fail "CompanionKit tests"
+echo "ok  CompanionKit tests"
+
+xcodegen generate --quiet
+build Debug 'generic/platform=iOS Simulator'
+build Release 'generic/platform=iOS'
+scan build/Build/Products/Release-iphoneos/CCiOS.app
