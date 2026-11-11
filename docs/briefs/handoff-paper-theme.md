@@ -37,7 +37,16 @@ Clean and calm, the one light-only Theme: warm off-white paper, ink-black text, 
    .theme-swatch-paper > span { background: linear-gradient(135deg, #f7f5f0 50%, #1c1b19 50%); }
    ```
 
-   The `dark:` variant must not apply under Paper even when the system is dark (it is `@media (prefers-color-scheme: dark)` plus Linear today). Either scope the media-query arm with `:not([data-theme=paper] *)` / an equivalent `@custom-variant` change, or check every `dark:` class renders acceptably. Check the result with `page-check` at phone width, light and dark system setting: no dark panels on the paper page.
+   The `dark:` variant must not apply under Paper even when the system is dark. `data-theme` sits on `<body>`, which itself carries `dark:bg-zinc-950`, so exclude body and its descendants (a descendant-only `:not([data-theme=paper] *)` leaves the page dark):
+
+   ```css
+   @custom-variant dark {
+     @media (prefers-color-scheme: dark) { &:not(:where([data-theme=paper], [data-theme=paper] *)) { @slot; } }
+     &:where([data-theme=linear], [data-theme=linear] *) { @slot; }
+   }
+   ```
+
+   Check the result with `page-check` at phone width, light and dark system setting: no dark panels on the paper page.
 3. GLOSSARY "Theme": "Default, Glass, Linear or Paper".
 4. Tests: `themes_controller_test.rb` accepts `paper`; the dashboard test lists four swatches.
 

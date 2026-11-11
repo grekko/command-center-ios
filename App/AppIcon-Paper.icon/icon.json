@@ -1,7 +1,4 @@
 {
-  "fill": {
-    "automatic-gradient": "srgb:0.95294,0.93725,0.90980,1.00000"
-  },
   "groups": [
     {
       "layers": [
@@ -74,5 +71,18 @@
   ],
   "supported-platforms": {
     "squares": "shared"
-  }
+  },
+  "fill-specializations": [
+    {
+      "value": {
+        "automatic-gradient": "srgb:0.95294,0.93725,0.90980,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "automatic-gradient": "srgb:0.95294,0.93725,0.90980,1.00000"
+      }
+    }
+  ]
 }

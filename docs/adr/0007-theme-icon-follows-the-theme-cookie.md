@@ -8,7 +8,7 @@ Decided:
 
 - **The app reads the cookie, nothing new on the server.** `ThemeFollower` reads `theme` from the web views' cookie store at launch, on every cookie change (`WKHTTPCookieStoreObserver`) and whenever the app comes to the front. A missing or unknown value is Default, as on the server. The cookie name and its values are therefore part of the contract with the Command Center: a Theme renamed there falls back to Default here until the app knows it.
 - **Light or dark per Theme.** The window's `overrideUserInterfaceStyle`: Linear `.dark`, Paper `.light`, Default and Glass follow the iPhone. The last Theme seen is kept in `UserDefaults`, so a launch starts in it before the cookie store answers.
-- **One Theme Icon per Theme**, as Icon Composer `.icon` files (`App/AppIcon-<Theme>.icon`, alternate icons through `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`); Default keeps the primary `AppIcon`. Same robot, the background in the Theme's colours.
+- **One Theme Icon per Theme**, as Icon Composer `.icon` files (`App/AppIcon-<Theme>.icon`, alternate icons through `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`); Default keeps the primary `AppIcon`. Same robot, the background in the Theme's colours, also in the Home Screen's Dark look (`fill-specializations`): Glass and Linear take their dark backdrops, Paper stays paper (it is always light), Default keeps the system's dark rendition.
 
 Accepted trade-offs:
 
