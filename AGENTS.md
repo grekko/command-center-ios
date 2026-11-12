@@ -26,7 +26,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 5. Open a page or sheet without tapping: `xcrun simctl openurl <udid> 'cc-ios://open?path=/projects/1/history'`. The first such link asks "Open in “CC”?"; tap "Open" (iPhone 17: x 275, y 475).
 6. Pushes: `xcrun simctl push <udid> de.grekko.cc-ios docs/spec/payloads/<name>.apns`. Live Activity updates can't be sent this way; they need APNs.
 7. Taps: `MCP_DEVICE=<udid> python3 bin/mcp.py <tool> '<json>'` (mobile-mcp; Bash sandbox off; `mkdir -p tmp` before saving screenshots there). A local Card: launch with `-startCard YES`. The first Card asks "Allow Live Activities from CC?" on the Lock Screen (lock and wake: `mobile_press_button '{"button":"LOCK"}'` twice); tap "Allow" (iPhone 17: x 290, y 623).
-8. Logs: `xcrun simctl spawn <udid> log show --info --predicate 'subsystem == "de.grekko.cc-ios"'`. The simulator drops debug-level logs until `xcrun simctl spawn <udid> log config --subsystem de.grekko.cc-ios --mode "level:debug,persist:debug"`; then add `--debug`. Never `simctl launch --console`.
+8. Logs: `xcrun simctl spawn <udid> log show --info --predicate 'subsystem == "de.grekko.cc-ios"'`. The simulator drops debug-level logs until `xcrun simctl spawn <udid> log config --subsystem de.grekko.cc-ios --mode "level:debug,persist:debug"`; then add `--debug`. Never `simctl launch --console` or `--console-pty`, even under `timeout`: killing it panicked this Mac's kernel three times, cutting off every Session.
 9. Watch: mobile-mcp can't drive watchOS simulators ("Device … not found"); check a watch view with an `ImageRenderer` render of the `.small` view, or by hand on the device.
 
 ## Ground rules
