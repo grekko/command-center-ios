@@ -15,7 +15,7 @@ The Needs-you Card (the app's Live Activity) gets a layout made for the Apple Wa
 
 - Repo `~/scm/command-center-ios`, read `AGENTS.md`, `GLOSSARY.md`, `docs/adr/`, `docs/spec/`. The Card's code is in the `NeedsYouCard` target (`project.yml`); its state type `NeedsYouAttributes` is in `Packages/CompanionKit`.
 - Build 1.0 (19) is in TestFlight (Stage: TestFlight, `README.md`). After the first TestFlight build this repo works with draft pull requests, not commits to `main`.
-- Check the watch layout in the simulator: an iPhone simulator paired with a watch simulator, with a Card started locally (Debug `-startCard YES`; `simctl push` can't update a Live Activity, see `AGENTS.md`). Attach a screenshot of the watch's Smart Stack to the pull request if you can get one; if pairing in the simulator can't show it, say so and check the SwiftUI preview of the `.small` family instead.
+- Check the watch layout in the simulator: an iPhone simulator paired with a watch simulator, with a Card started locally (Debug `-startCard YES`; `simctl push` can't update a Live Activity, skill gotcha G-PUSH-1). Attach a screenshot of the watch's Smart Stack to the pull request if you can get one; if pairing in the simulator can't show it, say so and check the SwiftUI preview of the `.small` family instead.
 
 ## Gate: TestFlight upload
 
