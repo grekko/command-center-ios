@@ -68,7 +68,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: notice, trigger: nil))
     }
 
-    private struct Decision: Sendable {
+    struct Decision: Sendable {
         let name: String
         let request: @Sendable (Int) -> URLRequest
         let failedTitle: String

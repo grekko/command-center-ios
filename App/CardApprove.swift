@@ -28,8 +28,7 @@ enum CardApprove {
         }
         guard !result.isDone else { return } // the Command Center updates the Card itself
         await AppDelegate.notifyFailure(
-            title: String(localized: "push.approve.failed.title", defaultValue: "Approve didn't go through"),
-            body: String(format: String(localized: "push.approve.failed.body", defaultValue: "%@. Open to approve it in the app."), text),
+            title: AppDelegate.Decision.approve.failedTitle, body: String(format: AppDelegate.Decision.approve.failedBody, text),
             thread: "", path: path, id: "card-approve-failed-\(name)")
     }
 

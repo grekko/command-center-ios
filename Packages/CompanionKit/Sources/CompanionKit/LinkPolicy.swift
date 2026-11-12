@@ -19,6 +19,11 @@ public enum LinkPolicy {
         return .external
     }
 
+    /// The schemes an `.external` link may open in another app; anything else (`javascript:`, `file:`, an app's own scheme) stays put.
+    public static func opensOutside(_ url: URL) -> Bool {
+        ["https", "http", "mailto", "tel"].contains(url.scheme?.lowercased() ?? "")
+    }
+
     static func sameOrigin(_ a: URL, _ b: URL) -> Bool {
         a.scheme == b.scheme && a.host() == b.host() && a.port == b.port
     }

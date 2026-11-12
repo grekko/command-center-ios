@@ -29,3 +29,16 @@ struct LinkPolicyTests {
         #expect(LinkPolicy.destination(of: URL(string: "http://127.0.0.1:4567/login")!, base: stub, access: fakeAccess) == .accessLogin)
     }
 }
+
+@Suite("Which external links the app hands on (SB-5)")
+struct OpensOutsideTests {
+    @Test(arguments: ["https://claude.ai/x", "http://example.com/", "mailto:a@b.de", "tel:+49301234", "HTTPS://claude.ai/x"])
+    func handedOn(link: String) {
+        #expect(LinkPolicy.opensOutside(URL(string: link)!))
+    }
+
+    @Test(arguments: ["javascript:alert(1)", "file:///etc/passwd", "data:text/html,x", "cc-ios://open?path=/", "shortcuts://run", "/projects/1"])
+    func kept(link: String) {
+        #expect(!LinkPolicy.opensOutside(URL(string: link)!))
+    }
+}

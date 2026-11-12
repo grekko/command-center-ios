@@ -52,8 +52,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         window?.rootViewController = navigator.rootViewController
         navigator.start()
         // `pending` stays until a page has loaded signed in: if Access takes over first, the next Navigator opens it.
-        let target = pending.map { $0.url(base: AppConfig.base) } ?? landed
-        if let target, target.path() != "/" { navigator.route(target) }
+        if let target = PushTarget.routeAfterStart(pending: pending, landed: landed, base: AppConfig.base) { navigator.route(target) }
     }
 
     /// Back after half a minute away (spec SB-22): the visible page reloads in place, which Turbo morphs, under its
@@ -92,7 +91,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     func requestDidFinish(at url: URL) {
         guard AppConfig.destination(of: url) == .app else { return }
-        if let pending, url == pending.url(base: AppConfig.base) || pending == .dashboard { self.pending = nil }
+        if pending?.isOpened(byLoadOf: url, base: AppConfig.base) == true { pending = nil }
         Registrar.shared.signedInPageLoaded()
     }
 
@@ -128,7 +127,7 @@ struct LinkPolicyRouteHandler: RouteDecisionHandler {
         case .accessLogin:
             MainActor.assumeIsolated { AppRouter.shared.showLogin(url) }
         case .external:
-            if ["https", "http", "mailto", "tel"].contains(url.scheme ?? "") {
+            if LinkPolicy.opensOutside(url) {
                 MainActor.assumeIsolated { UIApplication.shared.open(url) }
             }
         }
