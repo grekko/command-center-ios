@@ -8,7 +8,7 @@ Internal TestFlight only, for the Main Operator (standing permission for interna
 - `ITSAppUsesNonExemptEncryption` NO (Info.plist via `project.yml`).
 - `App/PrivacyInfo.xcprivacy`: no tracking, no collected data, no required-reason APIs.
 - Usage strings: none needed (notifications and Live Activities ask through system prompts without one).
-- Icon: the Command Center's red dot on white, 1024 × 1024, no alpha.
+- Icon: the Command Center's worker robot (spec decision 12), an Icon Composer document `App/AppIcon.icon`, plus one Theme Icon per Theme (ADR 0007).
 - Release binary without Debug code: `bin/check` scans the Release build, `bin/testflight` the archive before export or upload; what it checks is in `bin/check`'s header.
 
 ## Signing

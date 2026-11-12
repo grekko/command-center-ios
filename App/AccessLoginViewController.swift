@@ -1,3 +1,4 @@
+import CompanionKit
 import UIKit
 import WebKit
 
@@ -33,7 +34,7 @@ final class AccessLoginViewController: UIViewController, WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let target = action.request.url, action.targetFrame?.isMainFrame ?? false else { return .allow }
         if AppConfig.destination(of: target) == .external {
-            await UIApplication.shared.open(target)
+            if LinkPolicy.opensOutside(target) { await UIApplication.shared.open(target) }
             return .cancel
         }
         return .allow

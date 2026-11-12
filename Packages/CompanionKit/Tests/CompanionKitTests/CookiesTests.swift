@@ -1,0 +1,67 @@
+import CompanionKit
+import Foundation
+import Testing
+
+@Suite("Which web view cookies go with a request (SB-6, SB-27)")
+struct CookieMatchTests {
+    @Test(arguments: [
+        (".grekko.de", "cc.grekko.de", true),
+        ("grekko.de", "cc.grekko.de", true),
+        ("cc.grekko.de", "cc.grekko.de", true),
+        (".cc.grekko.de", "cc.grekko.de", true),
+        ("127.0.0.1", "localhost", false),
+        ("cc.grekko.de", "evilcc.grekko.de", false),
+        ("evilcc.grekko.de", "cc.grekko.de", false),
+    ])
+    func matches(domain: String, host: String, expected: Bool) {
+        #expect(cookieMatches(domain: domain, host: host) == expected)
+    }
+}
+
+@Suite("The Access session's end, read from its JWT (SB-6)")
+struct JWTExpiryTests {
+    /// Like `bin/stub-server`'s `jwt()`: base64url without `=` padding.
+    func part(_ json: String) -> String {
+        Data(json.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
+    func token(_ payload: String) -> String { "\(part(#"{"alg":"none"}"#)).\(part(payload)).sig" }
+
+    static let paddings = [#"{"exp":1}"#, #"{"exp":12}"#, #"{"exp":123}"#]
+
+    @Test(arguments: paddings)
+    func everyPadding(payload: String) throws {
+        let exp = try #require(Double(payload.filter(\.isNumber)))
+        #expect(jwtExpiry(token(payload)) == Date(timeIntervalSince1970: exp))
+    }
+
+    @Test func paddingsCovered() {
+        #expect(Set(Self.paddings.map { Data($0.utf8).base64EncodedString().count { $0 == "=" } }) == [0, 1, 2])
+    }
+
+    @Test func urlSafeAlphabet() {
+        // "??" and "~~" put "/" and "+" into base64, "_" and "-" into base64url.
+        let payload = #"{"n":"??~~??~~","exp":1700000000}"#
+        #expect(part(payload).contains("_") && part(payload).contains("-"))
+        #expect(jwtExpiry(token(payload)) == Date(timeIntervalSince1970: 1_700_000_000))
+    }
+
+    @Test func fractionalExp() {
+        #expect(jwtExpiry(token(#"{"exp":1700000000.5}"#)) == Date(timeIntervalSince1970: 1_700_000_000.5))
+    }
+
+    @Test(arguments: [
+        "\(String(repeating: "a", count: 4)).\(Data(#"{"iat":1}"#.utf8).base64EncodedString()).sig",
+        "a.not json.sig",
+        "a.\(Data("not json".utf8).base64EncodedString()).sig",
+        "a.\(Data(#"{"exp":1}"#.utf8).base64EncodedString())",
+        "a.\(Data(#"{"exp":1}"#.utf8).base64EncodedString()).sig.extra",
+        "",
+        "a.\(Data(#"{"exp":"soon"}"#.utf8).base64EncodedString()).sig",
+    ])
+    func noExpiry(token: String) {
+        #expect(jwtExpiry(token) == nil)
+    }
+}
