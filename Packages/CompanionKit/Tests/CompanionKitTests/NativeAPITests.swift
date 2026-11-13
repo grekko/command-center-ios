@@ -2,7 +2,7 @@ import CompanionKit
 import Foundation
 import Testing
 
-@Suite("Native API (SB-7, SB-8, NC-2, NC-3, DP-3)")
+@Suite("Native API (SB-7, SB-8, NC-2, NC-3)")
 struct NativeAPITests {
     let api = NativeAPI(base: base)
 
@@ -43,24 +43,6 @@ struct NativeAPITests {
         #expect(body["push_token"] as? String == "dead")
     }
 
-    @Test func dismiss() throws {
-        let request = api.dismissProposal(id: 459)
-        #expect(request.url?.absoluteString == "https://cc.grekko.de/native/proposals/459/dismiss")
-        #expect(request.httpMethod == "POST")
-        #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
-        // The server answers 415 without a JSON content type, even for an empty body.
-        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
-        #expect(try json(request).isEmpty)
-    }
-
-    @Test func approve() throws {
-        let request = api.approveProposal(id: 459)
-        #expect(request.url?.absoluteString == "https://cc.grekko.de/native/proposals/459/approve")
-        #expect(request.httpMethod == "POST")
-        #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
-        #expect(try json(request).isEmpty)
-    }
-
     @Test func approveAPermissionPromptFromTheCard() throws {
         let id = "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f"
         let approval = try #require(NeedsYouState.Approval(kind: "permission_prompt", id: id.uppercased(), digest: "ab12"))
@@ -88,20 +70,14 @@ struct NativeAPITests {
         }
     }
 
-    @Test func decisionOnAnAlreadyDecidedProposalIsDone() {
-        for action in ["dismiss", "approve"] {
-            #expect(api.classifyDecision(response(409, "https://cc.grekko.de/native/proposals/1/\(action)")) == .alreadyDecided)
-            #expect(api.classifyDecision(response(404, "https://cc.grekko.de/native/proposals/1/\(action)")) == .failed(404))
+    /// NC-13: a 409 means the entry was already decided or no longer waits on that: done, no failure notice.
+    @Test func cardApproveOnAnAlreadyDecidedEntryIsDone() {
+        for path in ["command_requests/1", "sessions/0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f"] {
+            #expect(api.classifyDecision(response(409, "https://cc.grekko.de/native/\(path)/approve")) == .alreadyDecided)
+            #expect(api.classifyDecision(response(404, "https://cc.grekko.de/native/\(path)/approve")) == .failed(404))
         }
         #expect(api.classifyDecision(response(204, type: nil)) == .ok)
         #expect(api.classify(response(409)) == .failed(409))
-    }
-
-    @Test func proposalIDFromPayload() throws {
-        #expect(NativeAPI.proposalID(userInfo: try payload("proposal")) == 459)
-        #expect(NativeAPI.proposalID(userInfo: ["proposal_id": "12"]) == 12)
-        #expect(NativeAPI.proposalID(userInfo: ["proposal_id": "x"]) == nil)
-        #expect(NativeAPI.proposalID(userInfo: [:]) == nil)
     }
 
     func response(_ status: Int, _ url: String = "https://cc.grekko.de/native/devices", type: String? = "application/json") -> HTTPURLResponse {
