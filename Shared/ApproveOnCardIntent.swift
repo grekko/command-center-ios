@@ -6,7 +6,7 @@ import CompanionKit
 struct ApproveOnCardIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Approve"
     static let isDiscoverable = false
-    /// A locked iPhone asks for Face ID or the passcode first, as the Push Action's Approve does (PA-2).
+    /// A locked iPhone asks for Face ID or the passcode first (NC-14, ADR 0006).
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Kind") var kind: String

@@ -10,7 +10,7 @@ public struct NativeAPI: Sendable {
         /// The Access session is missing or expired: Access answered instead of the Command Center (SB-8).
         case needsLogin
         case failed(Int?)
-        /// 409 on an Approve or Dismiss: already decided, or no longer waiting on that. Done, not a failure.
+        /// 409 on the Card's Approve: already decided, or no longer waiting on that. Done, not a failure.
         case alreadyDecided
 
         /// Nothing left to do or tell: `.ok` or `.alreadyDecided`.
@@ -33,14 +33,6 @@ public struct NativeAPI: Sendable {
         post("/native/live_activities", ["activity_id": activityID, "push_token": pushToken.hex])
     }
 
-    public func dismissProposal(id: Int) -> URLRequest {
-        post("/native/proposals/\(id)/dismiss", [:])
-    }
-
-    public func approveProposal(id: Int) -> URLRequest {
-        post("/native/proposals/\(id)/approve", [:])
-    }
-
     /// The Needs-you Card's Approve (spec NC-12): a Command Request, or "Yes" to a Session's permission prompt.
     /// `Approval` already checked that its id fits its kind, so it can't aim at another path.
     public func approve(_ approval: NeedsYouState.Approval) -> URLRequest {
@@ -51,18 +43,10 @@ public struct NativeAPI: Sendable {
         return post("/native/\(collection)/\(approval.id)/approve", ["digest": approval.digest])
     }
 
-    /// An Approve or Dismiss answered 409 found it already decided, or no longer waiting on that: done, not a failure.
+    /// The Card's Approve answered 409 found it already decided, or no longer waiting on that: done, not a failure.
     public func classifyDecision(_ response: HTTPURLResponse?) -> Result {
         if response?.statusCode == 409, response?.url?.host() == base.host() { return .alreadyDecided }
         return classify(response)
-    }
-
-    public static func proposalID(userInfo: [AnyHashable: Any]) -> Int? {
-        switch userInfo["proposal_id"] {
-        case let id as Int: id
-        case let id as String: Int(id)
-        default: nil
-        }
     }
 
     /// Success only when the Command Center itself answered 2xx with JSON or no content.

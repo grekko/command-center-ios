@@ -5,7 +5,7 @@ import WebKit
 /// Sends `/native/*` requests with the Access cookie of the web views (spec SB-6, SB-8).
 enum NativeClient {
     /// Copies the web view's cookies for the Command Center into the request first: in a background
-    /// launch (a Push Action from the Lock Screen) no page has loaded, so `HTTPCookieStorage` may be empty.
+    /// launch (the Card's Approve from the Lock Screen) no page has loaded, so `HTTPCookieStorage` may be empty.
     /// Redirects are not followed, so an expired Access session shows as a redirect, not as Access's login page.
     @MainActor
     static func send(_ request: URLRequest, isDecision: Bool = false) async -> NativeAPI.Result {

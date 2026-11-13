@@ -1,3 +1,5 @@
 # Approve a Proposal from its App Push
 
+Status: Superseded 2026-11-11: the Command Center sends no Proposal push (its ADR 0019). The app's `PROPOSAL` category, its Approve and Dismiss buttons and their requests were removed; Approve from the Lock Screen and the Apple Watch is the Needs-you Card's (ADR 0006).
+
 The Specification offered only Dismiss on a Proposal's App Push and never Approve, because an approval starts Workers. The Main Operator reversed that on 2026-11-07: they want to approve from the Apple Watch without taking out the iPhone. A Proposal's App Push now offers Approve as its first button, Dismiss second, because the watch's double-tap (Series 9 / Ultra 2 or newer) runs a notification's primary action. Accepted trade-off: a double-tap is easy to trigger by accident, and an accidental one starts Workers. Approve keeps `.authenticationRequired`, so a locked iPhone asks for Face ID; on the watch, a worn, unlocked watch is expected to count, and the manual check `PA-7` checks it. No Watch app is built; if `PA-7` shows the mirrored push doesn't approve on a double-tap, that is the next step.

@@ -8,20 +8,18 @@ Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre
 {
   "aps": {
     "alert": { "title": "Command Center iOS · waits for you", "body": "≤ ~200 characters" },
-    "thread-id": "command-center-ios",
-    "category": "PROPOSAL"
+    "thread-id": "command-center-ios"
   },
   "path": "/projects/12",
-  "url": "https://claude.ai/code/session_…",
-  "proposal_id": 459
+  "url": "https://claude.ai/code/session_…"
 }
 ```
 
-`apns-collapse-id` (header) replaces an earlier push of the same entry; `thread-id` groups by Project; `category` only on Proposals; one of `path` or `url`; `proposal_id` only on Proposals.
+`apns-collapse-id` (header) replaces an earlier push of the same entry; `thread-id` groups by Project; one of `path` or `url`. Only Needs you entries send an App Push.
 
 ## Acceptance criteria
 
-- **AP-1** Given an App Push with `path`, when the Main Operator taps it (app closed, in background or open), then the app shows that page of cc.grekko.de (base URL + `path`), pushed onto the current stack, or as a sheet where the path configuration says so (`AP-9`, `path-configuration.md`).
+- **AP-1** Given an App Push with `path`, when the Main Operator taps it (app closed, in background or open), then the app shows that page of cc.grekko.de (base URL + `path`), pushed onto the current stack, or as a sheet where the path configuration says so (`path-configuration.md`).
 - **AP-2** Given an App Push with `url` (absolute https), when tapped, then the app opens it outside the app (`UIApplication.open`), so a claude.ai link lands in the Claude app; the app itself shows the dashboard.
 - **AP-3** Given a `path` that is not relative (doesn't start with `/`, starts with `//`, or contains a scheme), or a `url` that isn't `https`, then the app ignores it and shows the dashboard. A push never loads a foreign site inside the app's web view.
 - **AP-4** Given a push with both `path` and `url`, then `path` wins (the page in the app).
@@ -29,7 +27,6 @@ Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre
 - **AP-6** Given pushes of two Projects, then Notification Centre groups them by Project (`thread-id`).
 - **AP-7** Given the app is open, when an App Push arrives, then it shows as a banner and in the list, with sound.
 - **AP-8** Given the app was not running, when an App Push is tapped, then the app launches, and once the first page is ready it opens the push's target (the tap is not lost behind the launch or the Access login; after a login it opens it then).
-- **AP-9** Given a Proposal's App Push (its `path` is that Proposal's Popover, `/popovers/<id>`), when tapped, then the app shows the dashboard with the Proposal's sheet over it (`SB-13`), Approve and Dismiss right there. Tapped after the Proposal was decided, the sheet says the Proposal was already approved or dismissed (the Command Center's page for a gone Popover, #492); a swipe down closes it. Should a sheet's first load redirect out of the sheet instead, the sheet closes (`SB-19`).
 
 ## Kit tests
 

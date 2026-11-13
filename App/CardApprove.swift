@@ -1,6 +1,7 @@
 import ActivityKit
 import CompanionKit
 import UIKit
+import UserNotifications
 
 /// The app's half of `ApproveOnCardIntent` (spec NC-12, NC-13): runs in the background, never brings the app forward.
 enum CardApprove {
@@ -27,9 +28,16 @@ enum CardApprove {
             await mark(approval, .init(after: result), stamp: stamp)
         }
         guard !result.isDone else { return } // the Command Center updates the Card itself
-        await AppDelegate.notifyFailure(
-            title: AppDelegate.Decision.approve.failedTitle, body: String(format: AppDelegate.Decision.approve.failedBody, text),
-            thread: "", path: path, id: "card-approve-failed-\(name)")
+        await notifyFailure(text: text, path: path, id: "card-approve-failed-\(name)")
+    }
+
+    /// NC-13: an Approve never fails silently. Tapping this notice opens `path`.
+    private static func notifyFailure(text: String, path: String, id: String) async {
+        let notice = UNMutableNotificationContent()
+        notice.title = String(localized: "push.approve.failed.title", defaultValue: "Approve didn't go through")
+        notice.body = String(format: String(localized: "push.approve.failed.body", defaultValue: "%@. Open to approve it in the app."), text)
+        notice.userInfo = ["path": path]
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: notice, trigger: nil))
     }
 
     /// NC-19: shows the tap's outcome on the Card at once. Only on a Card still showing this approval, so a newer

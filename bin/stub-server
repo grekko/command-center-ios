@@ -15,7 +15,7 @@
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
 use. Standard library only.
 """
-import base64, functools, glob, json, os, secrets, sys, time
+import base64, functools, glob, json, os, re, secrets, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
@@ -80,7 +80,7 @@ app.register("bridge--menu", MenuController)
 BRIDGE_CSS = """<style>[data-bridge-components~=form] [data-controller~=bridge--form] [type=submit],
 [data-bridge-components~=menu] .worker-drawer, html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
 tokens = set()
-decided = {}  # proposal id -> "approve" or "dismiss"
+decided = set()  # Proposal ids dismissed in their Popover, "<kind>/<id>" approved on the Card
 flash = []  # one-shot notices, like Rails' flash: the next dashboard render shows and drops them
 
 
@@ -227,7 +227,7 @@ class Handler(BaseHTTPRequestHandler):
         pid = url.path.split("/")[2].removeprefix("popover_proposal_") if url.path.startswith("/popovers/") else None
         if pid in decided:  # CC's PopoversController for a decided Proposal
             if self.native and not os.environ.get("DECIDED_REDIRECT"):  # #492: the app gets a page, no redirect
-                return self.send(200, page(f"Proposal · {pid}", f"<p>This Proposal was already {dict(approve="approved", dismiss="dismissed")[decided[pid]]}.</p>").encode())
+                return self.send(200, page(f"Proposal · {pid}", f"<p>This Proposal was already dismissed.</p>").encode())
             # Browsers: 303 to /. DECIDED_REDIRECT replays the app's earlier answers: / (before #491), /recede_historical_location (#491)
             return self.send(303, headers=[("Location", os.environ.get("DECIDED_REDIRECT", "/") if self.native else "/")])
         if url.path in ("/recede_historical_location", "/resume_historical_location", "/refresh_historical_location"):
@@ -258,12 +258,14 @@ class Handler(BaseHTTPRequestHandler):
             print(f"  native {url.path} {self.headers.get('Content-Type')} {body.decode(errors='replace')}", flush=True)
             if self.headers.get("Content-Type") != "application/json":
                 return self.send(415, b'{"error":"json only"}', "application/json")
-            if url.path.endswith(("/approve", "/dismiss")):
-                _, _, kind, id, action = url.path.split("/")
-                key = id if kind == "proposals" else f"{kind}/{id}"  # the Card's Approve: command_requests or sessions
-                if key in decided:
-                    return self.send(409, b'{"error":"not open"}', "application/json")
-                decided[key] = action
+            if url.path in ("/native/devices", "/native/live_activities"):
+                return self.send(204)
+            card = re.fullmatch(r"/native/((?:command_requests|sessions)/[^/]+)/approve", url.path)  # the Card's Approve
+            if not card:  # like the Command Center since its ADR 0019: no /native/proposals/*
+                return self.send(404)
+            if card[1] in decided:
+                return self.send(409, b'{"error":"not open"}', "application/json")
+            decided.add(card[1])
             return self.send(204)
         if url.path.endswith("/tasks"):  # "+ Task": the Command Center starts the Worker before answering (seconds)
             time.sleep(float(os.environ.get("TASK_DELAY", 8)))
@@ -286,7 +288,7 @@ class Handler(BaseHTTPRequestHandler):
             back = "/refresh_historical_location" if self.native and "/popovers/" in self.headers.get("Referer", "") else "/"
             return self.redirect(back, [("Set-Cookie", f"theme={theme}; Path=/; Max-Age=630720000")])
         if url.path.endswith("/dismiss"):
-            decided[url.path.split("/")[2]] = "dismiss"
+            decided.add(url.path.split("/")[2])
             flash.append(f"Dismissed Proposal {url.path.split('/')[2]}")
             return self.redirect("/refresh_historical_location" if self.native and "/popovers/" in self.headers.get("Referer", "") else "/")
         self.send(404)

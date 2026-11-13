@@ -68,7 +68,7 @@ if [ "${1:-}" = "--scan" ]; then
 fi
 
 build() {  # configuration, destination
-  xcodebuild -quiet -project CCiOS.xcodeproj -scheme CCiOS -configuration "$1" -destination "$2" \
+  xcodebuild -quiet -jobs 5 -project CCiOS.xcodeproj -scheme CCiOS -configuration "$1" -destination "$2" \
     -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages CODE_SIGNING_ALLOWED=NO build \
     || fail "$1 build"
   echo "ok  $1 build"
