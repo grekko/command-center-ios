@@ -16,6 +16,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.debugLoggingEnabled = true
         #endif
         UNUserNotificationCenter.current().delegate = self
+        // iOS keeps registered categories across updates: clears the PROPOSAL category (Approve, Dismiss) that
+        // builds before ADR 0005 was superseded registered, so an old Proposal push shows no dead buttons.
+        UNUserNotificationCenter.current().setNotificationCategories([])
         Registrar.shared.start()
         DebugHooks.run()
         return true

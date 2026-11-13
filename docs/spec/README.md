@@ -66,6 +66,6 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 
 2026-11-07: Approve from a push (`approve-proposal.md`, ADR 0005), decided by the Main Operator ("q21 want it"), reversing "Approve never from a push". Its copy awaits approval.
 
-2026-11-13: the Journeys "Approve a Proposal from its App Push" (`PA`) and "Dismiss a Proposal from its App Push" (`DP`) removed with their buttons: on 2026-11-11 the Main Operator decided only Needs you entries push, and the Command Center stopped sending Proposal pushes (its ADR 0019). ADR 0005 is superseded.
-
 2026-11-08: the copy of the App Lock ("Unlock CC", the Face ID text) and the Home Screen Actions ("Needs you", "＋ Task") approved by the Main Operator, relayed by the Orchestrator.
+
+2026-11-13: the Journeys "Approve a Proposal from its App Push" (`PA`) and "Dismiss a Proposal from its App Push" (`DP`) removed with their buttons: on 2026-11-11 the Main Operator decided only Needs you entries push, and the Command Center stopped sending Proposal pushes (its ADR 0019). ADR 0005 is superseded.
