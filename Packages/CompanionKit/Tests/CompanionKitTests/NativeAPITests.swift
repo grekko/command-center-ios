@@ -70,7 +70,7 @@ struct NativeAPITests {
         }
     }
 
-    /// NC-13: a 409 means the entry was already decided or no longer waits on that: done, no failure notice.
+    /// NC-19: a 409 means the entry was already decided or no longer waits on that: done, no failure notice.
     @Test func cardApproveOnAnAlreadyDecidedEntryIsDone() {
         for path in ["command_requests/1", "sessions/0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f"] {
             #expect(api.classifyDecision(response(409, "https://cc.grekko.de/native/\(path)/approve")) == .alreadyDecided)
