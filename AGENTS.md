@@ -9,13 +9,17 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Layout
 
-`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `docs/briefs/`, `bin/` (helpers: `check`, `asc`, `testflight`, `stub-server`, `mcp.py`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
+`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `docs/briefs/`, `bin/` (helpers: `check`, `asc`, `testflight`, `stub-server`, `mcp.py`, `simulator`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
 
 ## Where code goes
 
 - Logic without UIKit, WebKit or ActivityKit goes in `Packages/CompanionKit`, test-first: `cd Packages/CompanionKit && swift test --scratch-path ../../build/kit`.
 - `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts.
 - Build with `-derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages`.
+
+## Simulators
+
+- Create, boot and shut down simulators only with `bin/simulator` (skill `ios-app-pipeline`, `reference/devices.md`): `create "<device>"`, `boot <udid>` (exit 75: the Mac-wide cap is reached, wait), `port <udid>` before each mobile-mcp tap, `down` before `cc done`.
 
 ## Checking on the simulator
 
