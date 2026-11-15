@@ -27,10 +27,10 @@ Only steps nobody else can take. Workers and the Orchestrator do the rest. Tick 
 
 - [x] **Approve the Command Center Handoff** (approved 2026-11-07, #459) on the Command Center card. Why: the server side (APNs sender, device registration, push payloads, Needs-you Card, Pushover removal, Access session 30 days) belongs to that Project.
 - [x] **Approve the Specification** (Stage of the iOS Blueprint). Why: Implementation starts only after your OK. Approved 2026-11-07 as written.
-- [ ] **Install TestFlight on your iPhone and accept the invite** once the first build is up.
-- [ ] **Log in once** in the app through Cloudflare Access and **allow notifications** when asked.
+- [x] **Install TestFlight on your iPhone and accept the invite** once the first build is up. (done: the Card Approve device checks ran on TestFlight build 1.0 (95) and NC-18 (b) on 1.0 (116), 2026-11-11, `docs/spec/needs-you-card.md`)
+- [x] **Log in once** in the app through Cloudflare Access and **allow notifications** when asked. (done: the Card Approve device checks on build 1.0 (95), 2026-11-11, approved Command Requests #17…#19 from the Needs-you Card, `docs/spec/needs-you-card.md`)
 - [x] ~~**Merge approval** for any pull request, by name, once the app is past its first TestFlight build.~~ Dropped 2026-11-11: no pull requests (Stable off); the Orchestrator merges.
 
 ## Decided (2026-11-07)
 
-You alone, TestFlight only · Pushover removed at once, no overlap (ADR 0001) · whole web UI in the app, App Pushes open the right page · Push Actions: Approve (first) and Dismiss on Proposals (ADR 0005) · one Needs-you Card · push only Needs you entries, one per entry, replaced on change · grouped by Project · team `G42DG8HWAK`, bundle ID `de.grekko.cc-ios` · Access login in the web view, no service token · ~200 characters of text per push · minimum iOS 26 · Blueprint Stages: Specification, Implementation, TestFlight · standing permission for internal TestFlight uploads of this app only. See `GLOSSARY.md` and `docs/adr/`.
+You alone, TestFlight only · Pushover removed at once, no overlap (ADR 0001) · whole web UI in the app, App Pushes open the right page · Push Actions: Approve (first) and Dismiss on Proposals (ADR 0005) · one Needs-you Card · push only Needs you entries, one per entry, replaced on change · grouped by Project (superseded 2026-11-13: App Pushes for system alerts only; ADR 0005 superseded) · team `G42DG8HWAK`, bundle ID `de.grekko.cc-ios` · Access login in the web view, no service token · ~200 characters of text per push · minimum iOS 26 · Blueprint Stages: Specification, Implementation, TestFlight · standing permission for internal TestFlight uploads of this app only. See `GLOSSARY.md` and `docs/adr/`.

@@ -1,14 +1,10 @@
 # Glossary
 
-Terms of the Command Center iOS app. Terms of the Command Center itself (Main Operator, Session, Worker, Orchestrator, Handback, Proposal, Lesson, Needs you) are defined in the Command Center's `GLOSSARY.md` and mean the same here.
+Terms of the Command Center iOS app. Terms of the Command Center itself (Main Operator, Session, Worker, Orchestrator, Handback, Proposal, Lesson, Needs you, App Push) are defined in the Command Center's `GLOSSARY.md` and mean the same here.
 
 **Companion App**:
-The Main Operator's iPhone app for the Command Center: the whole web UI, plus App Pushes and the Needs-you Card. Used by the Main Operator alone, installed through TestFlight.
+The Main Operator's iPhone app for the Command Center: the whole web UI, plus App Pushes for system alerts and the Needs-you Card. Used by the Main Operator alone, installed through TestFlight.
 _Avoid_: iOS client, wrapper
-
-**App Push**:
-A notification the Command Center sends to the Companion App: one per Needs you entry. A later change to the same entry replaces it rather than adding another. App Pushes are grouped by Project.
-_Avoid_: Push (the retired Pushover notification), alert
 
 **Needs-you Card**:
 The Companion App's Live Activity on the Lock Screen, also shown in the paired Apple Watch's Smart Stack: how many Needs you entries are open and the top one. Tapping it opens that entry (on the watch: offers to open it on the iPhone).

@@ -11,7 +11,7 @@ Journeys, one file each, criteria ids by prefix:
 | Needs-you Card on the Lock Screen and the Apple Watch | `needs-you-card.md` | `NC` |
 | Native controls in the web UI (Start in ＋ Task, a Worker's actions) | `native-controls.md` | `NV` |
 
-The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459), including its "Contract additions" section from the server Worker. This spec builds against it unchanged, plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
+The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459), including its "Contract additions" section from the server Worker. This spec builds against it unchanged except App Pushes (system alerts only since 2026-11-13, see `app-push.md`), plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
 
 ## Decisions
 
@@ -36,7 +36,7 @@ Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementa
 
 1. **Ask for notifications when?** After the first page of cc.grekko.de loads signed in (not at first launch, where the Access login is still in front). Default: yes.
 2. **The Card's Approve needs Face ID on a locked iPhone?** Yes: `.requiresAuthentication` (ADR 0006). It changes state on a system that runs commands.
-3. **Clear delivered App Pushes once their entry is resolved?** Not in v1: it needs a server change (a background push per resolved entry). A later replacement with the same collapse id replaces it; opening the app does not clear the list. Revisit after the first week of App Pushes.
+3. ~~**Clear delivered App Pushes once their entry is resolved?** Not in v1: it needs a server change (a background push per resolved entry). A later replacement with the same collapse id replaces it; opening the app does not clear the list. Revisit after the first week of App Pushes.~~ Closed 2026-11-15: since 2026-11-13 App Pushes are rare system alerts, each sent once without a collapse id (Command Center ADR 0019), so there is no stream of stale pushes to clear.
 4. **App icon badge with the Needs you count?** Not in v1: the Needs-you Card shows the count. The contract sends no `badge`.
 5. **Pull to refresh** on every page: yes (Hotwire default).
 6. **App Pushes while the app is open:** shown as banners all the same (the Main Operator may be on another page).
@@ -69,3 +69,5 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-11-08: the copy of the App Lock ("Unlock CC", the Face ID text) and the Home Screen Actions ("Needs you", "＋ Task") approved by the Main Operator, relayed by the Orchestrator.
 
 2026-11-13: the Journeys "Approve a Proposal from its App Push" (`PA`) and "Dismiss a Proposal from its App Push" (`DP`) removed with their buttons: on 2026-11-11 the Main Operator decided only Needs you entries push, and the Command Center stopped sending Proposal pushes (its ADR 0019). ADR 0005 is superseded.
+
+2026-11-15: App Pushes for system alerts only (low disk, memory pressure, reconcile failing, a Session stopped on an API error), each sent once, with sound, no collapse id or `thread-id`, following the Command Center's change of 2026-11-13 (its ADR 0019). `app-push.md` drops AP-5 and AP-6; the test payloads are now `low-disk.apns` and `api-error.apns`; the glossary's **App Push** now means what the Command Center's `GLOSSARY.md` says. Approved by the Main Operator as an Improvement, relayed by the Orchestrator.
