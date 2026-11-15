@@ -1,0 +1,8 @@
+{
+  "Simulator Target Bundle": "de.grekko.cc-ios",
+  "aps": {
+    "alert": { "title": "Command Center · low disk", "body": "4.2 GB free" },
+    "sound": "default"
+  },
+  "path": "/"
+}

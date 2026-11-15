@@ -1,3 +1,5 @@
+> **Superseded (2026-11-13).** App Pushes changed 2026-11-13: system alerts only, once, no collapse id or thread-id (Command Center ADR 0019); `docs/spec/app-push.md` is current.
+
 Command Center: send App Pushes and the Needs-you Card to the Main Operator's new iPhone app, then retire Pushover for Command Center pushes
 
 Why: Pushover pushes are too many, open no useful context, carry no detail and mix with the Main Operator's other alerts. The Main Operator agreed a native Companion App (repo `grekko/command-center-ios`, Project "Command Center iOS") on 2026-11-07; it needs this server side. The iOS app is built in parallel by that Project's Workers against the contract below.

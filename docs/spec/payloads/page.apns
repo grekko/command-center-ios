@@ -1,9 +1,0 @@
-{
-  "Simulator Target Bundle": "de.grekko.cc-ios",
-  "aps": {
-    "alert": { "title": "Command Center iOS · asks you", "body": "Should the Needs-you Card show the oldest entry or the newest one on top?" },
-    "thread-id": "command-center-ios",
-    "sound": "default"
-  },
-  "path": "/projects/1"
-}
