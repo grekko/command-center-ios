@@ -24,6 +24,7 @@ Read `~/scm/command-center-ios/GLOSSARY.md` and `docs/adr/` there (Companion App
 
 - `POST /native/devices` with JSON `{apns_token, environment: "sandbox"|"production", push_to_start_token?, live_activity_ids?}`: upsert per token. `live_activity_ids` (from app builds after 1.0 (85)): the Needs-you Cards running on that iPhone; a held Card whose `activity_id` isn't among them is gone (spec NC-17, `handoff-card-gone-after-update.md`). Authenticated by the Access cookie.
 - `POST /native/live_activities` with JSON `{activity_id, push_token}`: the update token of a running Needs-you Card.
+- From 2026-11-18 (`handoff-card-device.md`, ADR 0008): `POST /native/devices` also carries `model` (`iPhone`|`iPad`), and every `/native/*` request the cookie `cc_device` (the device's APNs token, hex). The Card runs only on the Card Device picked in Dashboard Settings.
 - `POST /native/proposals/:id/dismiss`: Dismiss from the Push Action, same effect as the dashboard's Dismiss; JSON, no CSRF form token (the app sends no page). Likely: skip CSRF only on `/native/*`; check whether verifying `Cf-Access-Jwt-Assertion` is warranted.
 - `POST /native/command_requests/:id/approve` and `POST /native/sessions/:session_id/approve` with JSON `{digest}`: the Needs-you Card's Approve (Command Center ADR 0020, "Amendment of 2026-11-10"; this app's ADR 0006).
 - `GET /native/path_configuration/ios.json`: Hotwire Native path configuration (the iOS Worker supplies the rules).

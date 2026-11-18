@@ -21,6 +21,19 @@ struct NativeAPITests {
         #expect(body["environment"] as? String == "production")
         #expect(body.keys.contains("push_to_start_token") == false)
         #expect(body["live_activity_ids"] as? [String] == [])
+        #expect(body["model"] as? String == "iPhone")
+    }
+
+    /// NC-22: whether it is an iPhone or an iPad, for Dashboard Settings' "on for iPhone".
+    @Test func deviceModel() throws {
+        let body = try json(api.registerDevice(apnsToken: Data([1]), environment: .production, model: .iPad))
+        #expect(body["model"] as? String == "iPad")
+    }
+
+    /// NC-21: an iPhone-only app on an iPad hears it runs on an iPhone; the hardware identifier tells.
+    @Test(arguments: [("iPad13,4", DeviceModel.iPad), ("iPhone18,1", .iPhone), ("arm64", .iPhone), ("", .iPhone)])
+    func modelFromMachine(machine: String, expected: DeviceModel) {
+        #expect(DeviceModel(machine: machine) == expected)
     }
 
     /// NC-17: the Cards running on this iPhone, so the Command Center can drop one iOS ended without telling it.

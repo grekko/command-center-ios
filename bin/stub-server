@@ -17,6 +17,7 @@ use. Standard library only.
 """
 import base64, functools, glob, json, os, re, secrets, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
 
@@ -255,7 +256,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.signed_in():
             return self.to_login()
         if url.path.startswith("/native/"):
-            print(f"  native {url.path} {self.headers.get('Content-Type')} {body.decode(errors='replace')}", flush=True)
+            device = SimpleCookie(self.headers.get("Cookie", "")).get("cc_device")
+            print(f"  native {url.path} {self.headers.get('Content-Type')} {body.decode(errors='replace')} cc_device={device.value if device else None}", flush=True)
             if self.headers.get("Content-Type") != "application/json":
                 return self.send(415, b'{"error":"json only"}', "application/json")
             if url.path in ("/native/devices", "/native/live_activities"):

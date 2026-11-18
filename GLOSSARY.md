@@ -10,6 +10,10 @@ _Avoid_: iOS client, wrapper
 The Companion App's Live Activity on the Lock Screen, also shown in the paired Apple Watch's Smart Stack: how many Needs you entries are open and the top one. Tapping it opens that entry (on the watch: offers to open it on the iPhone).
 _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)
 
+**Card Device**:
+The one registered device the Needs-you Card runs on, picked by turning on "Needs-you Card on this device" in the Command Center's Dashboard Settings from CC on that device. None until picked; while one is picked, the switch is greyed out everywhere else.
+_Avoid_: primary device, main iPhone
+
 **Card Action**:
 A button on the Needs-you Card that acts without opening the app. One so far: Approve, shown only when the Command Center marks the top entry approvable: a Command Request (the Command Center's term), which it approves, or a waiting Session's permission prompt, which it answers with "Yes" (ADR 0006). Also on the Apple Watch's Smart Stack (since 2026-11-11).
 _Avoid_: quick action
