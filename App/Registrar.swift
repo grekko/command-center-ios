@@ -83,7 +83,7 @@ final class Registrar {
         deviceSent = await NativeClient.send(request) == .ok
     }
 
-    /// NC-21: the hardware identifier, since iOS reports an iPhone-only app on an iPad as running on an iPhone.
+    /// iPhone or iPad (NC-21).
     private static let model: DeviceModel = {
         var info = utsname()
         uname(&info)

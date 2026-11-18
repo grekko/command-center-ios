@@ -24,7 +24,7 @@ public struct NativeAPI: Sendable {
     /// `liveActivityIDs`: the Needs-you Cards running on this iPhone, so the Command Center drops one iOS ended (NC-17).
     /// `model`: what Dashboard Settings calls this device when it is the Card Device (NC-21).
     public func registerDevice(apnsToken: Data, environment: Environment, pushToStartToken: Data? = nil,
-                               liveActivityIDs: [String] = [], model: DeviceModel = .iPhone) -> URLRequest {
+                               liveActivityIDs: [String] = [], model: DeviceModel) -> URLRequest {
         var body: [String: Any] = ["apns_token": apnsToken.hex, "environment": environment.rawValue,
                                    "live_activity_ids": liveActivityIDs, "model": model.rawValue]
         body["push_to_start_token"] = pushToStartToken?.hex

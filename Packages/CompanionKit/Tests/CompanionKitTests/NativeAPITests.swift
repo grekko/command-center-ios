@@ -11,7 +11,7 @@ struct NativeAPITests {
     }
 
     @Test func deviceWithoutPushToStart() throws {
-        let request = api.registerDevice(apnsToken: Data([0x0a, 0xff]), environment: .production)
+        let request = api.registerDevice(apnsToken: Data([0x0a, 0xff]), environment: .production, model: .iPhone)
         #expect(request.url?.absoluteString == "https://cc.grekko.de/native/devices")
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
@@ -24,13 +24,13 @@ struct NativeAPITests {
         #expect(body["model"] as? String == "iPhone")
     }
 
-    /// NC-22: whether it is an iPhone or an iPad, for Dashboard Settings' "on for iPhone".
+    /// NC-21: whether it is an iPhone or an iPad, for Dashboard Settings' "on for iPhone".
     @Test func deviceModel() throws {
         let body = try json(api.registerDevice(apnsToken: Data([1]), environment: .production, model: .iPad))
         #expect(body["model"] as? String == "iPad")
     }
 
-    /// NC-21: an iPhone-only app on an iPad hears it runs on an iPhone; the hardware identifier tells.
+    /// NC-21: from the hardware identifier.
     @Test(arguments: [("iPad13,4", DeviceModel.iPad), ("iPhone18,1", .iPhone), ("arm64", .iPhone), ("", .iPhone)])
     func modelFromMachine(machine: String, expected: DeviceModel) {
         #expect(DeviceModel(machine: machine) == expected)
@@ -38,12 +38,12 @@ struct NativeAPITests {
 
     /// NC-17: the Cards running on this iPhone, so the Command Center can drop one iOS ended without telling it.
     @Test func deviceWithRunningCards() throws {
-        let body = try json(api.registerDevice(apnsToken: Data([1]), environment: .production, liveActivityIDs: ["A-1"]))
+        let body = try json(api.registerDevice(apnsToken: Data([1]), environment: .production, liveActivityIDs: ["A-1"], model: .iPhone))
         #expect(body["live_activity_ids"] as? [String] == ["A-1"])
     }
 
     @Test func deviceWithPushToStart() throws {
-        let body = try json(api.registerDevice(apnsToken: Data([1]), environment: .sandbox, pushToStartToken: Data([0xab, 0x01])))
+        let body = try json(api.registerDevice(apnsToken: Data([1]), environment: .sandbox, pushToStartToken: Data([0xab, 0x01]), model: .iPhone))
         #expect(body["environment"] as? String == "sandbox")
         #expect(body["push_to_start_token"] as? String == "ab01")
     }
