@@ -255,7 +255,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.signed_in():
             return self.to_login()
         if url.path.startswith("/native/"):
-            print(f"  native {url.path} {self.headers.get('Content-Type')} {body.decode(errors='replace')}", flush=True)
+            device = self.cookies.get("cc_device")
+            print(f"  native {url.path} {self.headers.get('Content-Type')} {body.decode(errors='replace')} cc_device={device}", flush=True)
             if self.headers.get("Content-Type") != "application/json":
                 return self.send(415, b'{"error":"json only"}', "application/json")
             if url.path in ("/native/devices", "/native/live_activities"):

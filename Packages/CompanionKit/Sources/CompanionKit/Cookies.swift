@@ -19,3 +19,13 @@ public func jwtExpiry(_ token: String) -> Date? {
           let exp = json["exp"] as? TimeInterval else { return nil }
     return Date(timeIntervalSince1970: exp)
 }
+
+/// The `cc_device` cookie (NC-22): this device's APNs token, so Dashboard Settings knows which registered device views it
+/// and offers "Needs-you Card on this device". 400 days, the longest a browser keeps a cookie; set again at every launch.
+public func deviceCookie(apnsToken: Data, base: URL, now: Date = .now) -> HTTPCookie? {
+    guard let host = base.host() else { return nil }
+    var properties: [HTTPCookiePropertyKey: Any] = [.name: "cc_device", .value: apnsToken.hex, .domain: host, .path: "/",
+                                                    .expires: now.addingTimeInterval(400 * 86_400)]
+    if base.scheme == "https" { properties[.secure] = "TRUE" }
+    return HTTPCookie(properties: properties)
+}

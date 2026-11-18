@@ -65,3 +65,22 @@ struct JWTExpiryTests {
         #expect(jwtExpiry(token) == nil)
     }
 }
+
+@Suite("The Card Device cookie (NC-22)")
+struct DeviceCookieTests {
+    @Test func cookie() throws {
+        let cookie = try #require(deviceCookie(apnsToken: Data([0x0a, 0xff]), base: base, now: Date(timeIntervalSince1970: 0)))
+        #expect(cookie.name == "cc_device")
+        #expect(cookie.value == "0aff")
+        #expect(cookie.domain == "cc.grekko.de")
+        #expect(cookie.path == "/")
+        #expect(cookie.isSecure)
+        #expect(cookie.expiresDate == Date(timeIntervalSince1970: 400 * 86_400))
+    }
+
+    @Test func localStubIsNotSecure() throws {
+        let cookie = try #require(deviceCookie(apnsToken: Data([1]), base: URL(string: "http://localhost:3999")!))
+        #expect(cookie.domain == "localhost")
+        #expect(!cookie.isSecure)
+    }
+}

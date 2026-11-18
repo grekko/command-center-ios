@@ -22,9 +22,11 @@ public struct NativeAPI: Sendable {
     public init(base: URL) { self.base = base }
 
     /// `liveActivityIDs`: the Needs-you Cards running on this iPhone, so the Command Center drops one iOS ended (NC-17).
+    /// `model`: what Dashboard Settings calls this device when it is the Card Device (NC-21).
     public func registerDevice(apnsToken: Data, environment: Environment, pushToStartToken: Data? = nil,
-                               liveActivityIDs: [String] = []) -> URLRequest {
-        var body: [String: Any] = ["apns_token": apnsToken.hex, "environment": environment.rawValue, "live_activity_ids": liveActivityIDs]
+                               liveActivityIDs: [String] = [], model: DeviceModel) -> URLRequest {
+        var body: [String: Any] = ["apns_token": apnsToken.hex, "environment": environment.rawValue,
+                                   "live_activity_ids": liveActivityIDs, "model": model.rawValue]
         body["push_to_start_token"] = pushToStartToken?.hex
         return post("/native/devices", body)
     }
@@ -74,6 +76,14 @@ public struct NativeAPI: Sendable {
         request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: .sortedKeys)
         return request
     }
+}
+
+/// iPhone or iPad (NC-21). The app is iPhone-only, so on an iPad iOS reports the iPhone idiom; the hardware
+/// identifier (`utsname.machine`, e.g. "iPad13,4") tells the truth.
+public enum DeviceModel: String, Sendable {
+    case iPhone, iPad
+
+    public init(machine: String) { self = machine.hasPrefix("iPad") ? .iPad : .iPhone }
 }
 
 extension Data {
