@@ -16,5 +16,6 @@ Rejected: keeping a Card in sync on every device. It needs one Card per device o
 
 Accepted trade-offs:
 
+- Any device or browser can turn the Card off, so a stray tap on the iPad ends it on the iPhone; turning it on again there restores it.
 - iOS gives an app no device name, only the model, so the setting says "On for iPhone", not the device's own name.
 - Until the Command Center ships its part, the Card behaves as before (every device with a push-to-start token); the Main Operator turned off Live Activities for CC on the iPad in the meantime.
