@@ -11,7 +11,7 @@ The Companion App's Live Activity on the Lock Screen, also shown in the paired A
 _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)
 
 **Card Device**:
-The one registered device the Needs-you Card runs on, picked by turning on "Needs-you Card on this device" in the Command Center's Dashboard Settings from CC on that device. None until picked; while one is picked, the switch is greyed out everywhere else.
+The one registered device the Needs-you Card runs on, picked by turning on "Needs-you Card on this device" in the Command Center's Dashboard Settings from CC on that device. None until picked; while one is picked, turning the switch on is greyed out everywhere else, and any device or browser can turn it off.
 _Avoid_: primary device, main iPhone
 
 **Card Action**:
