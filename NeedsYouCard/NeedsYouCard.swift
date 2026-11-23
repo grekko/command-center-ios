@@ -138,7 +138,7 @@ struct ApproveButton: View {
             ApproveStatusLabel(status: status)
         } else if let approval = state.topApprove {
             Button(intent: ApproveOnCardIntent(approval, text: state.topBody, path: state.topPath)) {
-                Label(String(localized: "card.approve", defaultValue: "Approve", comment: "card.approve: approves the top entry, a Command Request or a waiting Session's permission prompt (Yes)"),
+                Label(String(localized: "card.approve", defaultValue: "Approve", comment: "card.approve: approves the top entry, a Command Approval Request or a waiting Session's permission prompt (Yes)"),
                       systemImage: "checkmark")
                     .frame(maxWidth: .infinity)
             }
@@ -257,7 +257,7 @@ private func previewState(_ status: NeedsYouState.ApproveStatus) -> NeedsYouStat
 private extension NeedsYouState {
     static let previewPermissionPrompt = NeedsYouState(
         count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push origin main", topPath: "/",
-        topWhy: "Show top_why on the Needs-you Card: the why of a Command Request, or the Session's title for a prompt",
+        topWhy: "Show top_why on the Needs-you Card: the why of a Command Approval Request, or the Session's title for a prompt",
         topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
     static let previewCommandRequest = NeedsYouState(
         count: 2, topTitle: "Command Center iOS · wants to run a command",

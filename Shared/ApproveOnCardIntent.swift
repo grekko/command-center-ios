@@ -1,7 +1,7 @@
 import AppIntents
 import CompanionKit
 
-/// The Needs-you Card's Approve (spec NC-11…14, ADR 0006): approves the top entry, a Command Request or a Session's
+/// The Needs-you Card's Approve (spec NC-11…14, ADR 0006): approves the top entry, a Command Approval Request or a Session's
 /// permission prompt. Compiled into the app and the Card, so iOS runs `perform` in the app's process, where the Access cookie lives.
 struct ApproveOnCardIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Approve"

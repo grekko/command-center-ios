@@ -51,7 +51,7 @@ public enum HomeScreenAction: String, Sendable {
     case needsYou = "de.grekko.cc-ios.needs-you"
     case newTask = "de.grekko.cc-ios.new-task"
 
-    /// What an action opens; ＋ Task the last Project's ＋ Task sheet, the dashboard if none is known. Nil for unknown types.
+    /// What an action opens; ＋ Change Request the last Project's ＋ Change Request sheet, the dashboard if none is known. Nil for unknown types.
     public static func target(type: String, projectID: Int?) -> PushTarget? {
         switch Self(rawValue: type) {
         case .needsYou: .dashboard
@@ -60,7 +60,7 @@ public enum HomeScreenAction: String, Sendable {
         }
     }
 
-    /// The Project whose ＋ Task sheet `path` is, or nil.
+    /// The Project whose ＋ Change Request sheet `path` is, or nil.
     public static func newTaskProject(path: String) -> Int? {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 5, parts[0].isEmpty, parts[1] == "projects", parts[3] == "tasks", parts[4] == "new" else { return nil }

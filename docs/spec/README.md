@@ -9,7 +9,7 @@ Journeys, one file each, criteria ids by prefix:
 | Sign in and browse the web UI | `sign-in-and-browse.md` | `SB` |
 | Open an App Push | `app-push.md` | `AP` |
 | Needs-you Card on the Lock Screen and the Apple Watch | `needs-you-card.md` | `NC` |
-| Native controls in the web UI (Start in ＋ Task, a Worker's actions) | `native-controls.md` | `NV` |
+| Native controls in the web UI (Start in ＋ Change Request, a Worker's actions) | `native-controls.md` | `NV` |
 
 ## Contract with the Command Center
 
@@ -90,7 +90,7 @@ Recorded defaults.
 | `lock.unlock`, `lock.reason` | Unlock CC | The App Lock's button and the Face ID prompt's reason (approved 2026-11-08) |
 | `NSFaceIDUsageDescription` | CC asks for Face ID after five minutes away, before it shows the Command Center again. | iOS's Face ID permission prompt (approved 2026-11-08) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
-| `shortcut.new-task` | ＋ Task | Long press on the icon (approved 2026-11-08) |
+| `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation
@@ -104,3 +104,5 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-11-13: the Journeys "Approve a Proposal from its App Push" (`PA`) and "Dismiss a Proposal from its App Push" (`DP`) removed with their buttons: on 2026-11-11 the Main Operator decided only Needs you entries push, and the Command Center stopped sending Proposal pushes (its ADR 0019). ADR 0005 is superseded.
 
 2026-11-15: App Pushes for system alerts only (low disk, memory pressure, reconcile failing, a Session stopped on an API error), each sent once, with sound, no collapse id or `thread-id`, following the Command Center's change of 2026-11-13 (its ADR 0019). `app-push.md` drops AP-5 and AP-6; the test payloads are now `low-disk.apns` and `api-error.apns`; the glossary's **App Push** now means what the Command Center's `GLOSSARY.md` says. Approved by the Main Operator as an Improvement, relayed by the Orchestrator.
+
+2026-11-23: the Home Screen Action "＋ Task" renamed "＋ Change Request", after the Command Center renamed its button (its ADR 0037, 2026-11-20); approved by the Main Operator with the Improvement ("approve 951 and 996").
