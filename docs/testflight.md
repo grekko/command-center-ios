@@ -25,3 +25,5 @@ git worktree remove --force tmp/tf; git worktree prune
 ```
 
 Then poll `bin/asc GET '/v1/builds?filter[app]=6832003961&sort=-uploadedDate'` until `processingState` is `VALID`.
+Then `bin/asc GET /v1/builds/<id>/buildBetaDetail` shows whether the internal group has it: `internalBuildState` `IN_BETA_TESTING`.
+`/v1/builds/<id>/betaGroups` can't tell you: it answers 403 (that relationship allows only CREATE and DELETE).
