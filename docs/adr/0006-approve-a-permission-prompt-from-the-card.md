@@ -31,7 +31,7 @@ Accepted trade-offs:
 - The watch shows at most 2 short lines of `top_body`: a long permission prompt or command is approved after reading even less of it than on the Lock Screen (3 lines).
 - Whether `.requiresAuthentication` asks for anything on the watch is not documented by Apple (its docs say only that on a locked device buttons are inactive "unless a person authenticates and unlocks their device"); NC-18 checks it.
 
-The Command Center's ADR 0020 now carries the watch and double-tap decisions too (Handoff: `docs/briefs/handoff-card-no-double-tap.md`, Command Center Proposal #604); its endpoints can't tell where a tap came from, so nothing changes on the server.
+The Command Center's ADR 0020 now carries the watch and double-tap decisions too (Command Center Proposal #604); its endpoints can't tell where a tap came from, so nothing changes on the server.
 
 ## Amendment of 2026-11-11: the why, with the entry
 

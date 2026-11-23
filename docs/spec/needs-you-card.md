@@ -9,6 +9,7 @@ The Needs-you Card is a Live Activity the Command Center starts, updates and end
 - Attributes type `NeedsYouAttributes` (exactly this Swift type name), no static fields.
 - Content state JSON `{"count": 3, "top_title": "Command Center iOS · asks you", "top_body": "≤ ~200 characters", "top_path": "/projects/12"}`, optionally `"top_why": "≤ 150 characters"` (NC-20) and `top_approve` (NC-11).
 - Topic `de.grekko.cc-ios.push-type.liveactivity`, `apns-push-type: liveactivity`.
+- Start (push-to-start): event `start`, `attributes-type` `NeedsYouAttributes`, attributes `{}`, alert title "Needs you", body "<count> open · <top_title>", no sound. End: event `end`, `dismissal-date` now. (Command Center `app/models/needs_you_card.rb`, checked 2026-11-23.)
 
 ## Acceptance criteria
 
@@ -28,7 +29,7 @@ The Needs-you Card is a Live Activity the Command Center starts, updates and end
 
 - **NC-21** Given the app posts `POST /native/devices`, then the body carries `"model": "iPhone"` or `"iPad"`, from the hardware identifier (`utsname.machine` starts with `iPad`), not from `UIDevice`: an iPhone-only app on an iPad hears it runs on an iPhone. Dashboard Settings names the Card Device by it ("on for iPhone"). A Kit test maps `iPad13,4`, `iPhone18,1` and the simulator's `arm64`.
 - **NC-22** Given iOS hands the app its APNs token (each launch), then the app sets the cookie `cc_device` (the token as lowercase hex, the Command Center's host, path `/`, `Secure` over https, 400 days) in the web views' cookie store before it posts `/native/devices`. The Command Center's Dashboard Settings reads it to know which registered device views it, and every `/native/*` request carries it (`NativeClient` copies the web views' cookies), so the Command Center can ignore a Card token from a device that isn't the Card Device. The Card itself is the Command Center's: it starts, updates and ends the Card only on the Card Device; the app still does nothing to a Card itself (NC-7).
-- **NC-23** Manual check, iPhone and iPad with this build, after the Command Center's part (`docs/briefs/handoff-card-device.md`): with no Card Device, no Card starts on either. On the iPhone, Dashboard Settings › "Needs-you Card on this device" on: the Card starts there within 5 minutes while Needs you has entries; on the iPad and in a desktop browser it shows "On for iPhone" with an enabled Turn off, and can't be turned on. Off on the iPhone: its Card ends; the iPad can turn it on again. On again on the iPhone, then off from the iPad: the iPhone's Card ends.
+- **NC-23** Manual check, iPhone and iPad with this build, after the Command Center's part (ADR 0008): with no Card Device, no Card starts on either. On the iPhone, Dashboard Settings › "Needs-you Card on this device" on: the Card starts there within 5 minutes while Needs you has entries; on the iPad and in a desktop browser it shows "On for iPhone" with an enabled Turn off, and can't be turned on. Off on the iPhone: its Card ends; the iPad can turn it on again. On again on the iPhone, then off from the iPad: the iPhone's Card ends.
 
 ## Card Action: Approve (ADR 0006)
 
