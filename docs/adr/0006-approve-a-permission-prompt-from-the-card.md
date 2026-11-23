@@ -48,4 +48,4 @@ Accepted trade-off: on the watch, the why may not show at all.
 
 ## Renamed 2026-11-20
 
-The Command Center renamed the Command Request to Command Approval Request (its ADR 0037). This ADR uses the new name; the wire kind stays `command_request`, and the endpoint stays `POST /native/command_requests/:id/approve`.
+The Command Center renamed the Command Request to Command Approval Request (its ADR 0037). Its title and decision text use the new name; dated paragraphs keep the old one. The wire kind stays `command_request`, and the endpoint stays `POST /native/command_requests/:id/approve`.
