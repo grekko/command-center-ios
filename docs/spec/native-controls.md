@@ -1,8 +1,8 @@
 # Journey: Native controls in the web UI (Start in ＋ Task, a Worker's actions)
 
-Persona: the Main Operator. Screens: the ＋ Task sheet and a Session row (a Worker's, a Stray's) on the dashboard. Approved 2026-11-08 ("do all of them 1 to 8"); Brief `docs/briefs/bridge-components.md`.
+Persona: the Main Operator. Screens: the ＋ Task sheet and a Session row (a Worker's, a Stray's) on the dashboard. Approved 2026-11-08 ("do all of them 1 to 8"); Command Center Handoff #491.
 
-Two Hotwire Native bridge components, in the shapes of Hotwire Native's demo app (`form` and `menu`; hotwire-native-ios `Demo/Bridge`, hotwire-native-demo `app/javascript/controllers/bridge`). The Command Center marks up its pages with `bridge--form` and `bridge--menu` (Handoff #491, `docs/briefs/handoff-hotwire-native-alignment.md` items 3 and 4, deployed 2026-11-08); without that markup, and in a browser, the pages stay as they are. Sheet forms answer the app with a redirect to `/refresh_historical_location`, `?alert=1` when they failed: Hotwire Native closes the sheet and refreshes the page behind.
+Two Hotwire Native bridge components, in the shapes of Hotwire Native's demo app (`form` and `menu`; hotwire-native-ios `Demo/Bridge`, hotwire-native-demo `app/javascript/controllers/bridge`). The Command Center marks up its pages with `bridge--form` and `bridge--menu` (Handoff #491, items 3 and 4, deployed 2026-11-08); without that markup, and in a browser, the pages stay as they are. Sheet forms answer the app with a redirect to `/refresh_historical_location`, `?alert=1` when they failed: Hotwire Native closes the sheet and refreshes the page behind.
 
 Messages:
 - `form`: `connect` `{submitTitle}` (the native button's tap replies to it; the page clicks its submit button), `submitDisabled`, `submitEnabled`.

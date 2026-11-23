@@ -5,11 +5,11 @@ This repo builds the iPhone App CC-iOS (display name "CC"): the Command Center's
 The App follows the `ios-app-pipeline` skill with only these Stages: Specification, Implementation, TestFlight (Audit, Design System, Journeys and Mockups are skipped: it shows the existing web UI). The current Stage is the `Stage:` line in `README.md`.
 
 - Each Stage ends when the user approves its output. Update the `Stage:` line in the same commit as the approval.
-- The server side (`/native/*` endpoints, APNs sending) belongs to the Command Center (`~/scm/grekko.command-center`); never edit that repo from here. The contract: `docs/briefs/handoff-command-center-app-pushes.md`.
+- The server side (`/native/*` endpoints, APNs sending) belongs to the Command Center (`~/scm/grekko.command-center`); never edit that repo from here. The contract: `docs/spec/README.md`, "Contract with the Command Center".
 
 ## Layout
 
-`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `docs/briefs/`, `bin/` (helpers: `check`, `asc`, `testflight`, `stub-server`, `mcp.py`, `simulator`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
+`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `bin/` (helpers: `check`, `asc`, `testflight`, `stub-server`, `mcp.py`, `simulator`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
 
 ## Where code goes
 

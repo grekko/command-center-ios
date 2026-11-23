@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Command Center's `/native/*` endpoints (contract: docs/briefs/handoff-command-center-app-pushes.md).
+/// The Command Center's `/native/*` endpoints (contract: docs/spec/README.md, "Contract with the Command Center").
 /// Builds the requests and reads the answers; sending them, with the Access cookie, is the app's job.
 public struct NativeAPI: Sendable {
     public enum Environment: String, Sendable { case sandbox, production }

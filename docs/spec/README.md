@@ -1,6 +1,6 @@
 # Specification: Companion App v1
 
-Stage 5 of the `ios-app-pipeline` Blueprint. Design System, Journeys, Mockups and Audit are skipped for this app (Brief `docs/briefs/build-v1.md`): it shows the existing Command Center web UI, so the "screens" below are live pages of cc.grekko.de and the only Persona is the Main Operator. There are no Mockups, so the Journey specs have no "Mockup deltas".
+Stage 5 of the `ios-app-pipeline` Blueprint. Design System, Journeys, Mockups and Audit are skipped for this app: it shows the existing Command Center web UI, so the "screens" below are live pages of cc.grekko.de and the only Persona is the Main Operator. There are no Mockups, so the Journey specs have no "Mockup deltas".
 
 Journeys, one file each, criteria ids by prefix:
 
@@ -11,11 +11,41 @@ Journeys, one file each, criteria ids by prefix:
 | Needs-you Card on the Lock Screen and the Apple Watch | `needs-you-card.md` | `NC` |
 | Native controls in the web UI (Start in ＋ Task, a Worker's actions) | `native-controls.md` | `NV` |
 
-The server side and the wire format are the contract in `docs/briefs/handoff-command-center-app-pushes.md` (Handoff Proposal #459), including its "Contract additions" section from the server Worker. This spec builds against it unchanged except App Pushes (system alerts only since 2026-11-13, see `app-push.md`), plus the path configuration in `path-configuration.md`, which the Orchestrator passes to #459.
+## Contract with the Command Center
+
+What the Command Center (`~/scm/grekko.command-center`) serves the app today, checked against its `config/routes.rb` (`namespace :native`), `app/controllers/native/*`, `app/controllers/concerns/main_operator_writes.rb`, `app/models/apns.rb` and `app/models/device.rb` on 2026-11-23. The server code is the source; when it changes, change this section in the same Improvement. Never edit that repo from here: a change goes to the Command Center as a Handoff. Payload shapes live in their Journeys: App Push in `app-push.md` "Payload", the Needs-you Card's content state in `needs-you-card.md` "Contract" (and `top_approve` there, NC-11), the path configuration's rules in `path-configuration.md`.
+
+### Requests
+
+Every write is a `POST` with `Content-Type: application/json` (an empty body is `{}`); anything else answers 415. Every write needs the Main Operator's Access proof (below), else 403 `{error}`. 422 `{error}` is bad or missing input. The app treats a 3xx, 401 or 403 that is not JSON, or an answer from another host, as an expired Access session (`NativeAPI.classify`, SB-8).
+
+| Request | Body | Answers |
+|---|---|---|
+| `POST /native/devices` | `apns_token`, `environment` (`sandbox`\|`production`), `model` (`iPhone`\|`iPad`, NC-21), `live_activity_ids` (the Cards running on the device, `[]` for none, NC-17), `push_to_start_token` (optional) | 204. Upsert per `apns_token`. Only the Card Device's `live_activity_ids` drop a Card the server holds (ADR 0008). |
+| `POST /native/live_activities` | `activity_id`, `push_token` (the update token of a running Card) | 204, also when ignored: a token from a device that isn't the Card Device gets the Card's end push instead (ADR 0008). 422 when `push_token` isn't hex. No environment: the server takes the Card Device's. |
+| `POST /native/command_requests/:id/approve` | `digest` (from `top_approve`, NC-12) | 204 approved; 409 already decided; 403 Access proof missing or Card Approve switched off on the server (`config.x.card_approve`); 404 unknown id; 422 didn't go through. |
+| `POST /native/sessions/:session_id/approve` | `digest` | 204 answered "Yes"; 409 no longer waits on that prompt, or already approved (two taps answer once); 403 and 422 as above; 404 unknown Session. |
+| `GET /native/path_configuration/ios_v1.json` | | The rules of `path-configuration.md`. `ios.json` serves the same for builds before `7329e29`; the server drops it once none is installed. |
+
+The app reads 204 as done, 409 as done with nothing to tell, anything else as "didn't go through" (`NativeAPI.classifyDecision`).
+
+### Auth
+
+- **Access cookie.** The app logs in through Cloudflare Access in its web view (ADR 0002) and `NativeClient` sends that store's cookies with every native request, so each carries `CF_Authorization` (Decision 7). Cloudflare Access turns it into the `Cf-Access-Jwt-Assertion` header, and since the Command Center's commit `a0090d5b` (2026-11-17, its architecture W3, `MainOperatorWrites`) every non-GET without a valid one answers 403, also from localhost. The Card's two approves check the same JWT themselves. The Access session lasts 730 h, Cloudflare's maximum.
+- **`cc_device` cookie** (NC-22, ADR 0008): the device's APNs token as lowercase hex, set in the web views' cookie store at every launch, so every page and `/native/*` request names the device. Dashboard Settings reads it to pick the Card Device; `/native/live_activities` reads it to ignore a Card that isn't on the Card Device.
+- No CSRF token: the JSON-only rule stands in for it (a cross-site form can't send JSON without a preflight the server never answers).
+
+### APNs
+
+- Topic `de.grekko.cc-ios` (App Pushes), `de.grekko.cc-ios.push-type.liveactivity` (the Card, `apns-push-type: liveactivity`), team `G42DG8HWAK`.
+- Debug builds register `sandbox`, Release (TestFlight) builds `production` (Decision 9); the server sends to that host per device.
+- Tokens (device, push-to-start, update) go as lowercase hex.
+- When APNs answers 410, `BadDeviceToken` or `DeviceTokenNotForTopic`, the server deletes that device, and with it the Card Device flag. The app registers again on every launch (upsert), so a live device comes back on its next launch.
+- The Card's pushes (start by push-to-start, update, end) are the server's alone (NC-7); the app posts the update token as soon as `pushTokenUpdates` yields it and on every rotation (NC-3).
 
 ## Decisions
 
-Recorded defaults; each becomes an ADR or a `project.yml` fact during Implementation.
+Recorded defaults.
 
 1. **Hotwire Native iOS 1.3.1 via SPM.** It is the latest release (checked 2026-11-07 on GitHub `hotwired/hotwire-native-ios`: 1.3.1 of 2026-08-14), the same as the reference apps.
 2. **Minimum iOS 26**, iPhone only, portrait and landscape, Swift 6 strict concurrency. (Blueprint default is iOS 18; the Main Operator chose 26.)
