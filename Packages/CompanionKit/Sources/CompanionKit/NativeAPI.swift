@@ -35,7 +35,7 @@ public struct NativeAPI: Sendable {
         post("/native/live_activities", ["activity_id": activityID, "push_token": pushToken.hex])
     }
 
-    /// The Needs-you Card's Approve (spec NC-12): a Command Request, or "Yes" to a Session's permission prompt.
+    /// The Needs-you Card's Approve (spec NC-12): a Command Approval Request, or "Yes" to a Session's permission prompt.
     /// `Approval` already checked that its id fits its kind, so it can't aim at another path.
     public func approve(_ approval: NeedsYouState.Approval) -> URLRequest {
         let collection = switch approval.kind {

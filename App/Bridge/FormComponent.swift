@@ -2,7 +2,7 @@ import CompanionKit
 @preconcurrency import HotwireNative
 import UIKit
 
-/// A sheet form's submit button as a native button on the right of the sheet's bar ("Start" in ＋ Task), after
+/// A sheet form's submit button as a native button on the right of the sheet's bar ("Start" in ＋ Change Request), after
 /// Hotwire Native's demo `form` component (spec NV-1…3). Greyed out while the form is sent, a swipe can't close
 /// the sheet then, and a success haptic plays when the answer closes the sheet.
 final class FormComponent: BridgeComponent {

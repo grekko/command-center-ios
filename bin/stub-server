@@ -3,13 +3,13 @@
 
     bin/stub-server [port]          # no port: a free one; its first line names it. Then point the app at http://localhost:<port>
 
-- http://localhost:<port> plays the Command Center: the dashboard, a Project page, Work History, Popovers, the ＋ Task
+- http://localhost:<port> plays the Command Center: the dashboard, a Project page, Work History, Popovers, the ＋ Change Request
   sheet, Session rows with bridge components, Dashboard Settings' Theme buttons (a `theme`
   cookie, spec SB-27), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
   localhost invalidates every token.
-- Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Task; DECIDED_REDIRECT for a decided
+- Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; DECIDED_REDIRECT for a decided
   Proposal's Popover; TURBO_JS overrides the Turbo path.
 
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
@@ -201,8 +201,8 @@ class Handler(BaseHTTPRequestHandler):
             # The Command Center keeps the flash for a redirect out of a sheet (DashboardController#show's flash.keep).
             if not (self.native and any(p in self.headers.get("Referer", "") for p in ("/popovers/", "/tasks/new"))):
                 flash.clear()
-            task = ('<p><a href="/projects/1/tasks/new">＋ Task</a></p>' if self.native else
-                    '<details><summary>＋ Task</summary><form method="post" action="/projects/1/tasks">'
+            task = ('<p><a href="/projects/1/tasks/new">＋ Change Request</a></p>' if self.native else
+                    '<details><summary>＋ Change Request</summary><form method="post" action="/projects/1/tasks">'
                     '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>')
             body = (shown + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Work History</a></p>'
                     '<p><a href="/popovers/1">Proposal 1 (Popover)</a> · <a href="/popovers/dashboard-settings">Dashboard Settings</a></p>'
@@ -216,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                 f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}"><button>{t.title()}</button></form> '
                 for t in ("default", "glass", "linear", "paper"))).encode())
         if url.path == "/projects/1/tasks/new":
-            return self.send(200, page("＋ Task", '<form method="post" action="/projects/1/tasks" data-controller="bridge--form"'
+            return self.send(200, page("＋ Change Request", '<form method="post" action="/projects/1/tasks" data-controller="bridge--form"'
                                        ' data-action="turbo:submit-start->bridge--form#submitStart turbo:submit-end->bridge--form#submitEnd">'
                                        '<textarea name="brief" required rows="4" style="width:100%"></textarea>'
                                        '<button type="submit" data-bridge--form-target="submit" data-bridge-title="Start"'
@@ -268,7 +268,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(409, b'{"error":"not open"}', "application/json")
             decided.add(card[1])
             return self.send(204)
-        if url.path.endswith("/tasks"):  # "+ Task": the Command Center starts the Worker before answering (seconds)
+        if url.path.endswith("/tasks"):  # ＋ Change Request: the Command Center starts the Worker before answering (seconds)
             time.sleep(float(os.environ.get("TASK_DELAY", 8)))
             failed = bool(os.environ.get("TASK_FAIL"))
             flash.append("Couldn't start the Worker" if failed else f"Started Worker for: {parse_qs(body.decode()).get('brief', [''])[0][:40]}")

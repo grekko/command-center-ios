@@ -7,7 +7,7 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
     public var topTitle: String
     public var topBody: String
     public var topPath: String?
-    /// Why the top entry waits (spec NC-20): a Command Request's why, or the waiting Session's title. Context only,
+    /// Why the top entry waits (spec NC-20): a Command Approval Request's why, or the waiting Session's title. Context only,
     /// never part of what Approve approves; nil when the Command Center sends none.
     public var topWhy: String?
     /// Set only when the Command Center marks the top entry as one the Card's Approve may answer (spec NC-11).
@@ -47,7 +47,7 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
         }
 
         public let kind: Kind
-        /// A Command Request's id (a positive integer), or a waiting Session's id (a lowercase UUID).
+        /// A Command Approval Request's id (a positive integer), or a waiting Session's id (a lowercase UUID).
         public let id: String
         public let digest: String
 
@@ -69,7 +69,7 @@ public struct NeedsYouState: Codable, Hashable, Sendable {
 
         public init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            // A Command Request's id comes as a JSON integer, a Session's as a string.
+            // A Command Approval Request's id comes as a JSON integer, a Session's as a string.
             let id = try (try? container.decode(Int.self, forKey: .id)).map(String.init) ?? container.decode(String.self, forKey: .id)
             guard let approval = Approval(kind: try container.decode(String.self, forKey: .kind), id: id,
                                           digest: try container.decode(String.self, forKey: .digest))

@@ -1,4 +1,4 @@
-# Approve a Command Request or a Session's permission prompt from the Needs-you Card
+# Approve a Command Approval Request or a Session's permission prompt from the Needs-you Card
 
 Status: accepted. The Main Operator approved it on 2026-11-10 ("yes to all"), through the Orchestrator. The server half is the Command Center's ADR 0020, "Amendment of 2026-11-10" (one contract with this app); answering a permission prompt reverses the Command Center's ADR 0001 ("routes, does not relay") for one case.
 
@@ -7,13 +7,13 @@ The Main Operator asked for Approve buttons on the Live Activity that work as "c
 Decided, app side:
 
 - **A Card Action, not a new Push Action.** A `LiveActivityIntent` button on the Lock Screen layout, the expanded Dynamic Island and, since the amendment of 2026-11-11 below, the Apple Watch's Smart Stack (`.small`). Never on the compact or minimal Dynamic Island. Still no Push Action on the Command Center's App Push for either kind.
-- **Only when the Command Center says so.** The button exists only while the content state carries `top_approve: {kind, id, digest}`. The app holds no rule about which entries are approvable, so the server can narrow or widen it alone; an old server never shows the button. An unknown `kind`, or an `id` that doesn't fit its kind (a Command Request's positive integer, a Session's UUID), hides the button: the id goes into the endpoint's path.
+- **Only when the Command Center says so.** The button exists only while the content state carries `top_approve: {kind, id, digest}`. The app holds no rule about which entries are approvable, so the server can narrow or widen it alone; an old server never shows the button. An unknown `kind`, or an `id` that doesn't fit its kind (a Command Approval Request's positive integer, a Session's UUID), hides the button: the id goes into the endpoint's path.
 - **One endpoint per kind.** `command_request` posts to `/native/command_requests/<id>/approve`, `permission_prompt` to `/native/sessions/<id>/approve`, both with `{"digest"}`. 204 and 409 (already decided, or no longer waiting on that) are done; anything else is "Approve didn't go through".
-- **What was shown is what gets approved.** The app sends back the digest unchanged. For a permission prompt it is the SHA-256 of the `top_body` the Card showed; for a Command Request it is the request's own digest (of its command as filed), so the Command Center approves only what was filed and never an edit.
+- **What was shown is what gets approved.** The app sends back the digest unchanged. For a permission prompt it is the SHA-256 of the `top_body` the Card showed; for a Command Approval Request it is the request's own digest (of its command as filed), so the Command Center approves only what was filed and never an edit.
 - **Unlock first.** `authenticationPolicy = .requiresAuthentication`, the equivalent of the Push Action's `.authenticationRequired`. The Command Center sends `top_approve` only after this is checked on the iPhone (NC-14).
 - **"Yes" only.** Never "Yes, and don't ask again", never "No" or Decline: declining needs words, which belong in the Session or the Popover.
 
-Accepted trade-offs: the Card shows at most 3 lines of `top_body`. A permission prompt's ≤ 200 characters may be cut; a Command Request shows only its command's first line, then " · tap to see all", so a multi-line or long command is approved without being read in full (the Main Operator's choice, for speed). A tap on the Lock Screen is quicker than opening the Session or the Popover and so easier to give without thinking. Asking Orchestrators, Startup Prompts, plan approvals and multiple-choice questions stay out.
+Accepted trade-offs: the Card shows at most 3 lines of `top_body`. A permission prompt's ≤ 200 characters may be cut; a Command Approval Request shows only its command's first line, then " · tap to see all", so a multi-line or long command is approved without being read in full (the Main Operator's choice, for speed). A tap on the Lock Screen is quicker than opening the Session or the Popover and so easier to give without thinking. Asking Orchestrators, Startup Prompts, plan approvals and multiple-choice questions stay out.
 
 ## Amendment of 2026-11-11: Approve on the Apple Watch too
 
@@ -45,3 +45,7 @@ Decided:
 - **On the watch,** with Approve, the layout stays `top_body` (2 lines) then the button, with at most 1 line of `top_why` above `top_body`, left out where it doesn't fit.
 
 Accepted trade-off: on the watch, the why may not show at all.
+
+## Renamed 2026-11-20
+
+The Command Center renamed the Command Request to Command Approval Request (its ADR 0037). Its title and decision text use the new name; dated paragraphs keep the old one. The wire kind stays `command_request`, and the endpoint stays `POST /native/command_requests/:id/approve`.

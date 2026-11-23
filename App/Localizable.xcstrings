@@ -9,7 +9,7 @@
     "menu.cancel" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } } } },
     "push.approve.failed.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@. Open to approve it in the app." } } } },
     "push.approve.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Approve didn't go through" } } } },
-    "shortcut.new-task" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "＋ Task" } } } }
+    "shortcut.new-task" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "＋ Change Request" } } } }
   },
   "version" : "1.0"
 }

@@ -54,7 +54,7 @@ targets:
           NSAllowsLocalNetworking: true
         # App Lock (spec SB-23); copy awaiting approval.
         NSFaceIDUsageDescription: CC asks for Face ID after five minutes away, before it shows the Command Center again.
-        # Home Screen Actions (spec SB-24): "Needs you" is static, ＋ Task is added at launch (App/HomeScreenActions.swift).
+        # Home Screen Actions (spec SB-24): "Needs you" is static, ＋ Change Request is added at launch (App/HomeScreenActions.swift).
         UIApplicationShortcutItems:
           - UIApplicationShortcutItemType: de.grekko.cc-ios.needs-you
             UIApplicationShortcutItemTitle: Needs you

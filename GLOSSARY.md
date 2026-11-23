@@ -1,6 +1,6 @@
 # Glossary
 
-Terms of the Command Center iOS app. Terms of the Command Center itself (Main Operator, Session, Worker, Orchestrator, Handback, Proposal, Lesson, Needs you, App Push) are defined in the Command Center's `GLOSSARY.md` and mean the same here.
+Terms of the Command Center iOS app. Terms of the Command Center itself (Main Operator, Session, Worker, Orchestrator, Handback, Proposal, Lesson, Needs you, App Push, Change Request, Command Approval Request) are defined in the Command Center's `GLOSSARY.md` and mean the same here.
 
 **Companion App**:
 The Main Operator's iPhone app for the Command Center: the whole web UI, plus App Pushes for system alerts and the Needs-you Card. Used by the Main Operator alone, installed through TestFlight.
@@ -15,7 +15,7 @@ The one registered device the Needs-you Card runs on, picked by turning on "Need
 _Avoid_: primary device, main iPhone
 
 **Card Action**:
-A button on the Needs-you Card that acts without opening the app. One so far: Approve, shown only when the Command Center marks the top entry approvable: a Command Request (the Command Center's term), which it approves, or a waiting Session's permission prompt, which it answers with "Yes" (ADR 0006). Also on the Apple Watch's Smart Stack (since 2026-11-11).
+A button on the Needs-you Card that acts without opening the app. One so far: Approve, shown only when the Command Center marks the top entry approvable: a Command Approval Request (the Command Center's term), which it approves, or a waiting Session's permission prompt, which it answers with "Yes" (ADR 0006). Also on the Apple Watch's Smart Stack (since 2026-11-11).
 _Avoid_: quick action
 
 **App Lock**:
@@ -27,5 +27,5 @@ The Companion App's Home Screen icon in the colours of the Theme (the Command Ce
 _Avoid_: alternate icon (the iOS mechanism, not the concept), app theme
 
 **Home Screen Action**:
-One of the two entries a long press on the Companion App's icon offers: "Needs you" (the dashboard) and "＋ Task" (the last Project's ＋ Task).
+One of the two entries a long press on the Companion App's icon offers: "Needs you" (the dashboard) and "＋ Change Request" (the last Project's ＋ Change Request).
 _Avoid_: quick action (ambiguous with Card Action), shortcut
