@@ -31,7 +31,7 @@ The app reads 204 as done, 409 as done with nothing to tell, anything else as "d
 
 ### Auth
 
-- **Access cookie.** The app logs in through Cloudflare Access in its web view (ADR 0002) and `NativeClient` sends that store's cookies with every native request, so each carries `CF_Authorization` (Decision 7). Cloudflare Access turns it into the `Cf-Access-Jwt-Assertion` header, and since the Command Center's commit `a0090d5b` (2026-11-17, its architecture W3, `MainOperatorWrites`) every non-GET without a valid one answers 403, also from localhost. The Card's two approves check the same JWT themselves. The Access session lasts 730 h, Cloudflare's maximum.
+- **Access cookie.** The app logs in through Cloudflare Access in its web view (ADR 0002) and `NativeClient` sends that store's cookies with every native request, so each carries `CF_Authorization` (Decision 7). Cloudflare Access turns it into the `Cf-Access-Jwt-Assertion` header, and since the Command Center's commit `a0090d5b` (2026-11-17, its architecture W3, `MainOperatorWrites`) every non-GET without a valid one answers 403, also from localhost. The Card's two approves check the same JWT themselves. The Access session lasts 730 h, Cloudflare's maximum (set 2026-11-07 in Cloudflare, not in the server code).
 - **`cc_device` cookie** (NC-22, ADR 0008): the device's APNs token as lowercase hex, set in the web views' cookie store at every launch, so every page and `/native/*` request names the device. Dashboard Settings reads it to pick the Card Device; `/native/live_activities` reads it to ignore a Card that isn't on the Card Device.
 - No CSRF token: the JSON-only rule stands in for it (a cross-site form can't send JSON without a preflight the server never answers).
 

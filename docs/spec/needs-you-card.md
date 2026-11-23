@@ -9,6 +9,7 @@ The Needs-you Card is a Live Activity the Command Center starts, updates and end
 - Attributes type `NeedsYouAttributes` (exactly this Swift type name), no static fields.
 - Content state JSON `{"count": 3, "top_title": "Command Center iOS · asks you", "top_body": "≤ ~200 characters", "top_path": "/projects/12"}`, optionally `"top_why": "≤ 150 characters"` (NC-20) and `top_approve` (NC-11).
 - Topic `de.grekko.cc-ios.push-type.liveactivity`, `apns-push-type: liveactivity`.
+- Start (push-to-start): event `start`, `attributes-type` `NeedsYouAttributes`, attributes `{}`, alert title "Needs you", body "<count> open · <top_title>", no sound. End: event `end`, `dismissal-date` now. (Command Center `app/models/needs_you_card.rb`, checked 2026-11-23.)
 
 ## Acceptance criteria
 
