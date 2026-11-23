@@ -17,17 +17,17 @@ What the Command Center (`~/scm/grekko.command-center`) serves the app today, ch
 
 ### Requests
 
-Every write is a `POST` with `Content-Type: application/json` (an empty body is `{}`); anything else answers 415. Every write needs the Main Operator's Access proof (below), else 403 `{error}`. 422 `{error}` is bad or missing input. The app treats a 3xx, 401 or 403 that is not JSON, or an answer from another host, as an expired Access session (`NativeAPI.classify`, SB-8).
+Every write is a `POST` with `Content-Type: application/json` (an empty body is `{}`); anything else answers 415. Every write needs the Main Operator's Access proof (below), else 403 `{error}`. Order: `MainOperatorWrites` is prepended (`main_operator_writes.rb:10`), so a write without the proof gets 403 before 415; the two Card approves skip it and check the JWT themselves, after 415, and `command_requests/:id/approve` looks the id up first (404 before 403). 422 `{error}` is bad or missing input. The app treats a 3xx, 401 or 403 that is not JSON, or an answer from another host, as an expired Access session (`NativeAPI.classify`, SB-8).
 
 | Request | Body | Answers |
 |---|---|---|
 | `POST /native/devices` | `apns_token`, `environment` (`sandbox`\|`production`), `model` (`iPhone`\|`iPad`, NC-21), `live_activity_ids` (the Cards running on the device, `[]` for none, NC-17), `push_to_start_token` (optional) | 204. Upsert per `apns_token`. Only the Card Device's `live_activity_ids` drop a Card the server holds (ADR 0008). |
-| `POST /native/live_activities` | `activity_id`, `push_token` (the update token of a running Card) | 204, also when ignored: a token from a device that isn't the Card Device gets the Card's end push instead (ADR 0008). 422 when `push_token` isn't hex. No environment: the server takes the Card Device's. |
+| `POST /native/live_activities` | `activity_id`, `push_token` (the update token of a running Card) | 204, also when ignored: a token from a device that isn't the Card Device gets the Card's end push instead (ADR 0008). 422 when `push_token` isn't hex. No environment: the Card Device's (none: the most recently updated device's, else `production`, `live_activities_controller.rb:15`); the end push to a Card not on the Card Device uses that device's own (line 17). |
 | `POST /native/command_requests/:id/approve` | `digest` (from `top_approve`, NC-12) | 204 approved; 409 already decided; 403 Access proof missing or Card Approve switched off on the server (`config.x.card_approve`); 404 unknown id; 422 didn't go through. |
 | `POST /native/sessions/:session_id/approve` | `digest` | 204 answered "Yes"; 409 no longer waits on that prompt, or already approved (two taps answer once); 403 and 422 as above; 404 unknown Session. |
 | `GET /native/path_configuration/ios_v1.json` | | The rules of `path-configuration.md`. `ios.json` serves the same for builds before `7329e29`; the server drops it once none is installed. |
 
-The app reads 204 as done, 409 as done with nothing to tell, anything else as "didn't go through" (`NativeAPI.classifyDecision`).
+How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
 ### Auth
 
@@ -40,7 +40,10 @@ The app reads 204 as done, 409 as done with nothing to tell, anything else as "d
 - Topic `de.grekko.cc-ios` (App Pushes), `de.grekko.cc-ios.push-type.liveactivity` (the Card, `apns-push-type: liveactivity`), team `G42DG8HWAK`.
 - Debug builds register `sandbox`, Release (TestFlight) builds `production` (Decision 9); the server sends to that host per device.
 - Tokens (device, push-to-start, update) go as lowercase hex.
-- When APNs answers 410, `BadDeviceToken` or `DeviceTokenNotForTopic`, the server deletes that device, and with it the Card Device flag. The app registers again on every launch (upsert), so a live device comes back on its next launch.
+- "Gone" is APNs answering 410, `BadDeviceToken` or `DeviceTokenNotForTopic` (`apns.rb:40`). What the server then does depends on the token:
+  - An App Push answered gone deletes the device (`app_push.rb:17` → `Device#delivered`, `device.rb:19`), and with it the Card Device flag. The app registers again on every launch (upsert), so a live device comes back on its next launch.
+  - A push-to-start answered gone clears that device's `push_to_start_token` and its Card Device flag; the row stays (`needs_you_card.rb:58`). The next launch posts the token again, but the Card Device must be picked again in Dashboard Settings.
+  - An update token answered gone ends the server's Card row, and the next sync starts a new Card (`needs_you_card.rb:63`).
 - The Card's pushes (start by push-to-start, update, end) are the server's alone (NC-7); the app posts the update token as soon as `pushTokenUpdates` yields it and on every rotation (NC-3).
 
 ## Decisions
