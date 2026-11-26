@@ -31,7 +31,7 @@ struct PathConfigurationTests {
         }
     }
 
-    @Test func projectSettingsWorkHistoryAndTaskOpenAsSheets() throws {
+    @Test func projectSettingsChangeRequestsAndTaskOpenAsSheets() throws {
         #expect(try properties(for: "/projects/12") == sheet)
         #expect(try properties(for: "/projects/12/history") == sheet)
         #expect(try properties(for: "/projects/12/tasks/new") == halfSheet)

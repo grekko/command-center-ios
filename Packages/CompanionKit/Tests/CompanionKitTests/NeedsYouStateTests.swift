@@ -5,9 +5,9 @@ import Testing
 @Suite("Needs-you Card content state (NC-1)")
 struct NeedsYouStateTests {
     @Test func decodesTheContractJSON() throws {
-        let json = #"{"count": 3, "top_title": "Command Center iOS · asks you", "top_body": "Which one?", "top_path": "/projects/12"}"#
+        let json = #"{"count": 3, "top_title": "Command Center iOS · needs you", "top_body": "Worker proposer-38d5: Propose the next Improvement", "top_path": "/"}"#
         let state = try JSONDecoder().decode(NeedsYouState.self, from: Data(json.utf8))
-        #expect(state == NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you", topBody: "Which one?", topPath: "/projects/12"))
+        #expect(state == NeedsYouState(count: 3, topTitle: "Command Center iOS · needs you", topBody: "Worker proposer-38d5: Propose the next Improvement", topPath: "/"))
     }
 
     /// What the production Command Center sends today (`NeedsYouCard.content_state` with `card_approve` off, and its end

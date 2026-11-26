@@ -217,8 +217,8 @@ struct Entry: View {
 #Preview("Lock Screen", as: .content, using: NeedsYouAttributes()) {
     NeedsYouCard()
 } contentStates: {
-    NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you",
-                  topBody: "Should the Needs-you Card show the oldest entry or the newest one on top?", topPath: "/projects/1")
+    NeedsYouState(count: 3, topTitle: "Command Center iOS · needs you",
+                  topBody: "Worker proposer-38d5: Propose the next Improvement", topPath: "/")
     NeedsYouState(count: 1, topTitle: "Command Center · low disk", topBody: "8 GB free", topPath: "/")
     NeedsYouState.previewPermissionPrompt
     NeedsYouState.previewCommandRequest
@@ -240,8 +240,8 @@ private func previewState(_ status: NeedsYouState.ApproveStatus) -> NeedsYouStat
 }
 
 #Preview("Apple Watch", traits: .fixedLayout(width: 184, height: 90)) {
-    WatchView(state: NeedsYouState(count: 3, topTitle: "Command Center iOS · asks you",
-                                   topBody: "", topPath: "/projects/1"))
+    WatchView(state: NeedsYouState(count: 3, topTitle: "Command Center iOS · needs you",
+                                   topBody: "", topPath: "/"))
 }
 
 #Preview("Apple Watch, Approve", traits: .fixedLayout(width: 184, height: 90)) {
