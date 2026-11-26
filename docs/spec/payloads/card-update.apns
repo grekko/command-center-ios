@@ -5,9 +5,9 @@
     "event": "update",
     "content-state": {
       "count": 3,
-      "top_title": "Command Center iOS · asks you",
-      "top_body": "Should the Needs-you Card show the oldest entry or the newest one on top?",
-      "top_path": "/projects/1"
+      "top_title": "Command Center iOS · needs you",
+      "top_body": "Worker proposer-38d5: Propose the next Improvement",
+      "top_path": "/"
     }
   }
 }

@@ -25,7 +25,7 @@ Every write is a `POST` with `Content-Type: application/json` (an empty body is 
 | `POST /native/live_activities` | `activity_id`, `push_token` (the update token of a running Card) | 204, also when ignored: a token from a device that isn't the Card Device gets the Card's end push instead (ADR 0008). 422 when `push_token` isn't hex. No environment: the Card Device's (none: the most recently updated device's, else `production`, `live_activities_controller.rb:15`); the end push to a Card not on the Card Device uses that device's own (line 17). |
 | `POST /native/command_requests/:id/approve` | `digest` (from `top_approve`, NC-12) | 204 approved; 409 already decided; 403 Access proof missing or Card Approve switched off on the server (`config.x.card_approve`); 404 unknown id; 422 didn't go through. |
 | `POST /native/sessions/:session_id/approve` | `digest` | 204 answered "Yes"; 409 no longer waits on that prompt, or already approved (two taps answer once); 403 and 422 as above; 404 unknown Session. |
-| `GET /native/path_configuration/ios_v1.json` | | The rules of `path-configuration.md`. `ios.json` serves the same for builds before `7329e29`; the server drops it once none is installed. |
+| `GET /native/path_configuration/ios_v1.json` | | The rules of `path-configuration.md`. The older `ios.json` (builds before `7329e29`) was dropped on 2026-11-24 (Command Center `ec011820`). |
 
 How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
