@@ -133,10 +133,10 @@ WORKER_CARD = (session_row("Worker bridge-components-a4b2", "end", "End Worker b
 # projects/history.html.erb's row: dashboard/_info's button and <dialog>, rendered with variants: [] (no native sheet), and
 # dialog_controller.js: showModal on the tap, any click in the dialog closes it. Its body is _change_request_details: links first.
 CHANGE_REQUEST_ROW = (
-    '<ul style="list-style:none;padding:0"><li><button type="button" onclick="this.nextElementSibling.showModal()"'
+    '<ul style="list-style:none;padding:0"><li><button type="button" onclick="const d = this.nextElementSibling; d.showModal(); d.focus(); d.scrollTop = 0"'
     ' style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 12px">Change Request 1: Add the Change Requests view<br>'
     '<small>14:11 · done · branch worktree-change-requests-view</small></button>'
-    '<dialog onclick="if (getSelection().isCollapsed) this.close()" style="max-height:85dvh;width:min(40rem,calc(100vw - 2rem));'
+    '<dialog tabindex="-1" onclick="if (getSelection().isCollapsed) this.close()" style="max-height:85dvh;width:min(40rem,calc(100vw - 2rem));'
     'overflow-y:auto;overscroll-behavior:contain;padding:20px;box-sizing:border-box">'
     '<p style="font-size:12px">Change Request · done</p><p><b>Add the Change Requests view</b></p>'
     '<p><a href="https://github.com/grekko/command-center-ios/pull/1" target="_blank" rel="noopener">#1 Pull request</a></p>'
