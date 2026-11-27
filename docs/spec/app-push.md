@@ -1,6 +1,6 @@
 # Journey: Open an App Push
 
-Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre, then the page of cc.grekko.de the push points to, or the claude.ai Remote Control link in the Claude app.
+Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre, then the page of cc.grekko.de the push points to (a managed Session's Session Chat for an API error stop), or, for a Stray Session, its claude.ai Remote Control link in the Claude app.
 
 ## Payload (contract, #459)
 
@@ -14,7 +14,7 @@ Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre
 }
 ```
 
-One App Push per system alert, sent once when its Needs you entry appears: low disk, memory pressure (once more when it turns critical), reconcile failing, and a Session stopped on an API error or usage limit (the server's `AppPush::ALERT_KINDS`: `low_disk`, `memory_pressure`, `reconcile`, `api_error`; Command Center ADR 0019). Every other Needs you entry reaches the phone only on the Needs-you Card. No `apns-collapse-id`, no `thread-id`, no grouping. One of `path` or `url`: `path: "/"` for low disk, memory pressure and reconcile; for an API error stop, `url` (the Session's claude.ai Remote Control link) when it has one, `path: "/"` otherwise.
+One App Push per system alert, sent once when its Needs you entry appears: low disk, memory pressure (once more when it turns critical), reconcile failing, and a Session stopped on an API error or usage limit (the server's `AppPush::ALERT_KINDS`: `low_disk`, `memory_pressure`, `reconcile`, `api_error`; Command Center ADR 0019). Every other Needs you entry reaches the phone only on the Needs-you Card. No `apns-collapse-id`, no `thread-id`, no grouping. One of `path` or `url`: `path: "/"` for low disk, memory pressure and reconcile; for an API error stop of a managed Session, `path: "/sessions/<uuid>/chat"` (its Session Chat, Command Center ADR 0040, since its commit `5e17c3ed` of 2026-11-26); `url` (the claude.ai Remote Control link) only for a Stray Session that has one, `path: "/"` otherwise.
 
 ## Acceptance criteria
 
@@ -29,4 +29,4 @@ One App Push per system alert, sent once when its Needs you entry appears: low d
 
 ## Kit tests
 
-Parsing `userInfo` into a target (`.page(path)`, `.external(url)`, `.dashboard`) with every case of `AP-1` to `AP-4`, from the payload files in `docs/spec/payloads/` (`low-disk.apns`, `api-error.apns`, `foreign-path.apns`), which also feed `xcrun simctl push`.
+Parsing `userInfo` into a target (`.page(path)`, `.external(url)`, `.dashboard`) with every case of `AP-1` to `AP-4`, from the payload files in `docs/spec/payloads/` (`low-disk.apns`, `api-error.apns` for a managed Session's Session Chat, `api-error-stray.apns` for a Stray's `url`, `foreign-path.apns`), which also feed `xcrun simctl push`.

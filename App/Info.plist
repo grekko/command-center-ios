@@ -38,6 +38,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>CC uses the camera when you take a photo to send to a Session.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>CC asks for Face ID after five minutes away, before it shows the Command Center again.</string>
 	<key>NSSupportsLiveActivities</key>
