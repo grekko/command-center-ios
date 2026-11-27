@@ -42,5 +42,5 @@ Coding agents write all code here. The glossary and the ADRs are how a human ste
 
 ### Git
 
-- Run `bin/check` (tests, Debug and Release builds, no Debug code in Release) before handing back; it must pass.
+- Run `bin/check` (tests, Debug and Release builds, no Debug code in Release) before handing back; it must pass. It takes 9 to 10 minutes, past the Bash tool's 600 s limit: run it with `run_in_background`.
 - Workers commit on their worktree branch, no pull request; the Orchestrator reviews and merges it into `main`.
