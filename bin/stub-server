@@ -151,11 +151,11 @@ def multipart_field(content_type, body, name):  # a plain (non-file) field's val
 chat = [f"Filler message {i}: the conversation scrolls the window, as the Command Center's does." for i in range(1, 31)]
 
 
-def chat_page(path, shown, error=""):  # session_chats/show.html.erb: the conversation, #chat-error and the form
+def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #chat-error and the form
     messages = "".join(f'<p id="m{i}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{m}</p>' for i, m in enumerate(chat))
     sid = path.split("/")[2]
-    return page("Command Center iOS · Orchestrator", shown + f'<div id="messages">{messages}</div>'
-                f'<div id="chat-error" style="color:#b91c1c">{f"<p role=alert>{error}</p>" if error else ""}</div>'
+    return page("Command Center iOS · Orchestrator", f'<div id="messages">{messages}</div>'
+                f'<div id="chat-error" style="color:#b91c1c">{shown}</div>'
                 f'<form method="post" action="{path}" enctype="multipart/form-data" data-controller="bridge--composer"'
                 f' data-bridge--composer-session-id-value="{sid}" data-action="turbo:submit-end->bridge--composer#sent">'
                 '<textarea name="text" rows="1" aria-label="Message" placeholder="Message the Orchestrator" style="width:100%;font-size:16px"></textarea>'
@@ -164,7 +164,8 @@ def chat_page(path, shown, error=""):  # session_chats/show.html.erb: the conver
                 '<button type="submit" style="min-width:44px;min-height:44px">Send</button></form>'
                 # session_chat_controller.js: at the bottom on load, and kept there on a resize (the keyboard, the Composer)
                 '<script>const toBottom = () => scrollTo(0, document.documentElement.scrollHeight); toBottom();'
-                ' addEventListener("resize", toBottom); visualViewport.addEventListener("resize", toBottom)</script>',
+                ' addEventListener("resize", toBottom); visualViewport.addEventListener("resize", toBottom);'
+                ' new MutationObserver(toBottom).observe(document.getElementById("messages"), { childList: true })</script>',
                 heading=False)
 
 
@@ -359,13 +360,18 @@ class Handler(BaseHTTPRequestHandler):
             text = multipart_field(self.headers.get("Content-Type", ""), body, "text")
             print(f"  chat upload: {files} text: {text!r}", flush=True)
             time.sleep(float(os.environ.get("CHAT_DELAY", 0)))
-            if text.startswith("!") or not (text.strip() or files):  # MainOperatorWrites' refusals: a 422 with the reason
-                return self.send(422, chat_page(url.path, "", "The Session is working: a ! command waits until it is idle." if text.strip()
-                                                else "Write a message or attach a photo.").encode())
+            stream = lambda action, target, html: f'<turbo-stream action="{action}" target="{target}"><template>{html}</template></turbo-stream>'
+            if text.startswith("!") or not (text.strip() or files):  # SessionChatsController#refuse_send: a 422 stream into #chat-error
+                reason = "the Session is working, a ! command waits until it is idle" if text.strip() else "there is nothing to send"
+                return self.send(422, stream("update", "chat-error", f'<p role="alert">Not sent: {reason}.</p>').encode(), "text/vnd.turbo-stream.html")
+            if not files:  # #create: a stream that empties #chat-error; the page stays (here the message shows at once)
+                chat.append(text)
+                return self.send(200, (stream("update", "chat-error", "") + stream("append", "messages",
+                                 f'<p id="m{len(chat) - 1}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{text}</p>')).encode(),
+                                 "text/vnd.turbo-stream.html")
             if text.strip():
                 chat.append(text)
-            if files:
-                flash.append(f"Sent {len(files)} image(s)")
+            flash.append(f"Sent {len(files)} image(s)")
             return self.send(303, headers=[("Location", url.path)])
         if url.path.endswith("/discuss"):  # ProposalsController#discuss: 303 to the Orchestrator's Session Chat, with the notice
             flash.append(f"Asked Command Center iOS's Orchestrator about #{url.path.split('/')[2]}; its answer shows here.")

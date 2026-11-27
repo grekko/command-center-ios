@@ -12,6 +12,7 @@ final class ComposerComponent: BridgeComponent {
     private var sessionId: String?
     private var sending = ComposerSending()
     private let drafts = ComposerDrafts()
+    private weak var swipedScrollView: UIScrollView?
 
     private var viewController: (UIViewController & Visitable)? {
         delegate?.destination as? UIViewController & Visitable
@@ -30,6 +31,10 @@ final class ComposerComponent: BridgeComponent {
             bar.placeholder = data.placeholder
             bar.isSending = false
             followKeyboardSwipe(true)
+            // A web text field that had the keyboard as the chat came (Discuss in a Proposal's sheet, the Access
+            // login) stays first responder without a keyboard, and holds the keyboard layout guide, so the bar,
+            // 35 pt up. The chat has no web text field of its own once its form is hidden.
+            if !bar.isEditing { viewController?.view.window?.endEditing(true) }
         case "sent":
             guard let data: ComposerSent = message.data(), let bar, let sessionId else { return }
             if sending.sent(ok: data.ok, current: bar.text) {
@@ -50,7 +55,9 @@ final class ComposerComponent: BridgeComponent {
     /// A swipe down on the conversation pulls the keyboard away. The page scrolls the window, so the web view's
     /// scroll view is the conversation's.
     private func followKeyboardSwipe(_ on: Bool) {
-        viewController?.visitableView.webView?.scrollView.keyboardDismissMode = on ? .interactive : .none
+        if on { swipedScrollView = viewController?.visitableView.webView?.scrollView }
+        // The one set before: Hotwire may have moved the web view to the next page's controller already.
+        swipedScrollView?.keyboardDismissMode = on ? .interactive : .none
     }
 
     private func send() {
@@ -108,6 +115,8 @@ final class ComposerBar: UIView, UITextViewDelegate {
     private let sendButton = UIButton(configuration: .filled())
     private lazy var maxTextHeight = textView.font!.lineHeight * 6 + textView.textContainerInset.top + textView.textContainerInset.bottom
     private lazy var textHeight = textView.heightAnchor.constraint(equalToConstant: maxTextHeight)
+
+    var isEditing: Bool { textView.isFirstResponder }
 
     var text: String {
         get { textView.text }
