@@ -85,3 +85,92 @@ public struct MenuSelection: Encodable, Sendable {
 
     public init(selectedIndex: Int) { self.selectedIndex = selectedIndex }
 }
+
+// The `composer` component: the Session Chat's Composer (GLOSSARY), the Command Center's `bridge--composer`
+// (its docs/plans/native-session-chat.md, "The Composer contract").
+
+/// `connect`, once per page load: show the Composer for this Session.
+public struct ComposerConnect: Decodable, Equatable, Sendable {
+    public let sessionId: String
+    public let placeholder: String
+
+    public init(sessionId: String, placeholder: String) {
+        (self.sessionId, self.placeholder) = (sessionId, placeholder)
+    }
+}
+
+/// `sent`, when the page's POST ends (or at once, when its validity check fails).
+public struct ComposerSent: Decodable, Sendable {
+    public let ok: Bool
+}
+
+/// The reply to `connect` on each Send tap.
+public struct ComposerSend: Encodable, Sendable {
+    public let text: String
+    /// Always empty until the photo button (stage 3: `[{ name, type, data }]`).
+    public let images: [String] = []
+
+    public init(text: String) { self.text = text }
+}
+
+/// One Send as `sent` answers it: Send is greyed out from the tap to `sent`, and only the text that went out is
+/// cleared, so text typed in between stays (as the web text box does). A new page (`connect`) starts a fresh one.
+public struct ComposerSending: Sendable {
+    private var sentText: String?
+
+    public init() {}
+
+    public var isSending: Bool { sentText != nil }
+
+    public mutating func send(_ text: String) { sentText = text }
+
+    /// Ends the send; true when the Composer's `current` text is what went out and the Session got it.
+    public mutating func sent(ok: Bool, current: String) -> Bool {
+        defer { sentText = nil }
+        return ok && current == sentText
+    }
+}
+
+/// `edit`, from the page: the Send Queue's Edit took a queued send back. Its text goes after the box's, a new line
+/// between, as the web text box takes it (the Command Center's `send_queue_controller.js`).
+public struct ComposerEdit: Decodable, Sendable {
+    public let text: String
+
+    public init(text: String) { self.text = text }
+
+    public func appended(to current: String) -> String {
+        [current, text].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+}
+
+/// The Composer across page loads: the Session it shows and its send.
+public struct ComposerState: Sendable {
+    public private(set) var sessionId: String?
+    public var sending = ComposerSending()
+
+    public init() {}
+
+    /// A page load: a send the old page didn't answer is over. Returns the text to show: the draft for a new
+    /// Session, the box's `current` text on a reload of the same one.
+    public mutating func connect(_ data: ComposerConnect, current: String, drafts: ComposerDrafts) -> String {
+        sending = ComposerSending()
+        guard sessionId != data.sessionId else { return current }
+        sessionId = data.sessionId
+        return drafts[data.sessionId]
+    }
+}
+
+/// The Composer's draft per Session, on the device until it is sent.
+public struct ComposerDrafts: @unchecked Sendable {
+    private let defaults: UserDefaults
+
+    public init(_ defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    public subscript(sessionId: String) -> String {
+        get { defaults.string(forKey: "composerDraft.\(sessionId)") ?? "" }
+        nonmutating set {
+            if newValue.isEmpty { defaults.removeObject(forKey: "composerDraft.\(sessionId)") }
+            else { defaults.set(newValue, forKey: "composerDraft.\(sessionId)") }
+        }
+    }
+}

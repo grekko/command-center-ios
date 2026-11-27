@@ -44,6 +44,15 @@ struct PathConfigurationTests {
         #expect(try properties(for: "/")["context"] == AnyHashable("default"))
     }
 
+    /// The Command Center's rule (its stage 1 of docs/plans/native-session-chat.md): an overscroll at the chat's top
+    /// would reload it, and the Composer's swipe down dismisses the keyboard there.
+    @Test func sessionChatIsPushedWithoutPullToRefresh() throws {
+        let chat: [String: AnyHashable] = ["context": "default", "pull_to_refresh_enabled": false]
+        #expect(try properties(for: "/sessions/0c9a7e2d/chat") == chat)
+        #expect(try properties(for: "/sessions/0c9a7e2d/chat?from=push") == chat)
+        #expect(try properties(for: "/sessions/0c9a7e2d/chat/screen")["pull_to_refresh_enabled"] as? Bool == true)
+    }
+
     @Test func aSearchStaysInItsSheet() throws {
         #expect(try properties(for: "/projects/1/history?q=foo")["context"] as? String == "modal")
         #expect(try properties(for: "/projects/1/history")["context"] as? String == "modal")

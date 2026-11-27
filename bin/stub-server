@@ -9,13 +9,14 @@
   logged, /native/* with its body.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
   localhost invalidates every token.
-- Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; DECIDED_REDIRECT for a decided
+- Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
+  for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does); DECIDED_REDIRECT for a decided
   Proposal's Popover; TURBO_JS overrides the Turbo path.
 
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
 use. Standard library only.
 """
-import base64, email, email.policy, functools, glob, json, os, re, secrets, sys, time
+import base64, email, email.policy, functools, glob, html, json, os, re, secrets, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
@@ -76,9 +77,33 @@ class MenuController extends BridgeComponent {
 const app = Application.start()
 app.register("bridge--form", FormController)
 app.register("bridge--menu", MenuController)
+
+// The Command Center's controllers/bridge/composer_controller.js (docs/plans/native-session-chat.md), without photos.
+class ComposerController extends BridgeComponent {
+  static component = "composer"
+  static values = { sessionId: String }
+  connect() {
+    super.connect()
+    this.send("connect", { sessionId: this.sessionIdValue, placeholder: this.element.elements.text.placeholder }, (message) => this.compose(message))
+  }
+  compose({ data: { text } }) {
+    this.element.elements.text.value = text || ""
+    if (!this.element.checkValidity()) return this.send("sent", { ok: false })
+    this.composing = true
+    this.element.requestSubmit()
+  }
+  sent(event) {
+    if (!this.composing) return
+    this.composing = false
+    this.send("sent", { ok: event.detail.success })
+  }
+  // The Send Queue's Edit (agreed with the Command Center via Handoff): the queued send's text to the Composer.
+  edit({ detail: { text } }) { this.send("edit", { text }) }
+}
+app.register("bridge--composer", ComposerController)
 """
 BRIDGE_CSS = """<style>[data-bridge-components~=form] [data-controller~=bridge--form] [type=submit],
-[data-bridge-components~=menu] .worker-drawer, html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
+[data-bridge-components~=menu] .worker-drawer, [data-bridge-components~=composer] [data-controller~=bridge--composer], html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
 tokens = set()
 decided = set()  # Proposal ids dismissed in their Popover, "<kind>/<id>" approved on the Card
 flash = []  # one-shot notices, like Rails' flash: the next dashboard render shows and drops them
@@ -117,6 +142,38 @@ def multipart_files(content_type, body):  # (filename, bytes, content type) of e
     msg = email.message_from_bytes(f"Content-Type: {content_type}\r\n\r\n".encode() + body, policy=email.policy.HTTP)
     return [(p.get_filename(), p.get_payload(decode=True) or b"", p.get_content_type())
             for p in msg.iter_parts() if p.get_filename()] if msg.is_multipart() else []
+
+
+def multipart_field(content_type, body, name):  # a plain (non-file) field's value
+    msg = email.message_from_bytes(f"Content-Type: {content_type}\r\n\r\n".encode() + body, policy=email.policy.HTTP)
+    return next((p.get_content() for p in msg.iter_parts() if p.get_param("name", header="content-disposition") == name
+                 and not p.get_filename()), "") if msg.is_multipart() else ""
+
+
+chat = [f"Filler message {i}: the conversation scrolls the window, as the Command Center's does." for i in range(1, 31)]
+
+
+def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #chat-error and the form
+    messages = "".join(f'<p id="m{i}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{html.escape(m)}</p>' for i, m in enumerate(chat))
+    sid = path.split("/")[2]
+    return page("Command Center iOS · Orchestrator", f'<div id="messages">{messages}</div>'
+                # the Command Center's sticky bottom bar: a Send Queue item, #chat-error and the form
+                '<div style="position:sticky;bottom:0;background:#fff;border-top:1px solid #ccc">'
+                '<p>Queued: Run the tests again <button onclick="document.getElementById(\'composer\').dispatchEvent('
+                'new CustomEvent(\'send-queue:edit\', { detail: { text: \'Run the tests again\' } }))">Edit</button></p>'
+                f'<div id="chat-error" style="color:#b91c1c">{shown}</div>'
+                f'<form id="composer" method="post" action="{path}" enctype="multipart/form-data" data-controller="bridge--composer"'
+                f' data-bridge--composer-session-id-value="{sid}"'
+                ' data-action="turbo:submit-end->bridge--composer#sent send-queue:edit->bridge--composer#edit">'
+                '<textarea name="text" rows="1" aria-label="Message" placeholder="Message the Orchestrator" style="width:100%;font-size:16px"></textarea>'
+                '<label style="display:inline-block;min-width:44px;min-height:44px;border:1px solid #ccc">📷'
+                '<input type="file" name="images[]" accept="image/*" multiple aria-label="Attach images"></label> '
+                '<button type="submit" style="min-width:44px;min-height:44px">Send</button></form></div>'
+                # session_chat_controller.js: at the bottom on load, and kept there on a resize (the keyboard, the Composer)
+                '<script>const toBottom = () => scrollTo(0, document.documentElement.scrollHeight); toBottom();'
+                ' addEventListener("resize", toBottom); visualViewport.addEventListener("resize", toBottom);'
+                ' new MutationObserver(toBottom).observe(document.getElementById("messages"), { childList: true })</script>',
+                heading=False)
 
 
 def notices():
@@ -263,12 +320,7 @@ class Handler(BaseHTTPRequestHandler):
         if re.fullmatch(r"/sessions/[^/]+/chat", url.path):  # session_chats/show.html.erb: its form, without the transcript
             shown = notices()
             flash.clear()
-            return self.send(200, page("Command Center iOS · Orchestrator", shown + '<div id="messages"><p>No messages yet.</p></div>'
-                                       f'<form method="post" action="{url.path}" enctype="multipart/form-data">'
-                                       '<textarea name="text" rows="1" aria-label="Message" style="width:100%;font-size:16px"></textarea>'
-                                       '<label style="display:inline-block;min-width:44px;min-height:44px;border:1px solid #ccc">📷'
-                                       '<input type="file" name="images[]" accept="image/*" multiple aria-label="Attach images"></label> '
-                                       '<button type="submit" style="min-width:44px;min-height:44px">Send</button></form>', heading=False).encode())
+            return self.send(200, chat_page(url.path, shown).encode())
         if url.path.startswith("/projects/"):
             shown = notices()
             flash.clear()
@@ -312,7 +364,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(303, headers=[("Location", f"http://localhost:{PORT}{back}")])
         if re.fullmatch(r"/sessions/[^/]+/chat", url.path):  # SessionChatsController#create; here a 303 back to the chat
             files = [(name, len(data), ctype) for name, data, ctype in multipart_files(self.headers.get("Content-Type", ""), body)]
-            print(f"  chat upload: {files}", flush=True)
+            text = multipart_field(self.headers.get("Content-Type", ""), body, "text")
+            print(f"  chat upload: {files} text: {text!r}", flush=True)
+            time.sleep(float(os.environ.get("CHAT_DELAY", 0)))
+            stream = lambda action, target, html: f'<turbo-stream action="{action}" target="{target}"><template>{html}</template></turbo-stream>'
+            if text.startswith("!") or not (text.strip() or files):  # SessionChatsController#refuse_send: a 422 stream into #chat-error
+                reason = "the Session is working, a ! command waits until it is idle" if text.strip() else "there is nothing to send"
+                return self.send(422, stream("update", "chat-error", f'<p role="alert">Not sent: {reason}.</p>').encode(), "text/vnd.turbo-stream.html")
+            if not files:  # #create: a stream that empties #chat-error; the page stays (here the message shows at once)
+                chat.append(text)
+                return self.send(200, (stream("update", "chat-error", "") + stream("append", "messages",
+                                 f'<p id="m{len(chat) - 1}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{html.escape(text)}</p>')).encode(),
+                                 "text/vnd.turbo-stream.html")
+            if text.strip():
+                chat.append(text)
             flash.append(f"Sent {len(files)} image(s)")
             return self.send(303, headers=[("Location", url.path)])
         if url.path.endswith("/discuss"):  # ProposalsController#discuss: 303 to the Orchestrator's Session Chat, with the notice

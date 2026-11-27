@@ -97,3 +97,96 @@ struct MenuBridgeTests {
         #expect(String(decoding: json, as: UTF8.self) == #"{"selectedIndex":2}"#)
     }
 }
+
+@Suite("composer bridge component (NV-9…14)")
+struct ComposerBridgeTests {
+    /// `bridge--composer`'s connect (Command Center `composer_controller.js`), with the bridge's metadata.
+    @Test func connectCarriesTheSessionAndPlaceholder() throws {
+        let data: ComposerConnect = try decode(#"{"sessionId":"0c9a7e2d","placeholder":"Message","metadata":{"url":"https://cc.grekko.de/sessions/0c9a7e2d/chat"}}"#)
+        #expect(data == ComposerConnect(sessionId: "0c9a7e2d", placeholder: "Message"))
+        #expect(try (decode(#"{"ok":false}"#) as ComposerSent).ok == false)
+    }
+
+    /// The reply to connect always carries `images`, empty until photos (stage 3).
+    @Test func sendRepliesWithTextAndNoImages() throws {
+        let json = try JSONEncoder().encode(ComposerSend(text: "Hi \"you\""))
+        let object = try JSONSerialization.jsonObject(with: json) as! [String: Any]
+        #expect(object["text"] as? String == #"Hi "you""#)
+        #expect((object["images"] as? [Any])?.isEmpty == true)
+    }
+
+    @Test func okClearsOnlyTheTextThatWasSent() {
+        var sending = ComposerSending()
+        sending.send("hello")
+        #expect(sending.isSending)
+        let cleared = sending.sent(ok: true, current: "hello")
+        #expect(cleared)
+        #expect(!sending.isSending)
+
+        sending.send("hello")
+        let clearedLonger = sending.sent(ok: true, current: "hello, and more")
+        #expect(!clearedLonger)  // typed between the tap and `sent`: it stays
+        #expect(!sending.isSending)
+    }
+
+    @Test func refusalKeepsTheText() {
+        var sending = ComposerSending()
+        sending.send("!status")
+        let cleared = sending.sent(ok: false, current: "!status")
+        #expect(!cleared)
+        #expect(!sending.isSending)
+    }
+
+    /// A `sent` with no send of this page's (a stale one) clears nothing; a new connect (a reload between the tap
+    /// and `sent`) frees Send again.
+    @Test func staleSentAndReconnect() {
+        var sending = ComposerSending()
+        let cleared = sending.sent(ok: true, current: "")
+        #expect(!cleared)
+        sending.send("hello")
+        sending = ComposerSending()
+        #expect(!sending.isSending)
+    }
+
+    @Test func draftsArePerSessionAndAnEmptyOneIsGone() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ComposerDraftsTests"))
+        defaults.removePersistentDomain(forName: "ComposerDraftsTests")
+        let drafts = ComposerDrafts(defaults)
+        #expect(drafts["a"] == "")
+        drafts["a"] = "half a thought"
+        drafts["b"] = "other"
+        #expect(ComposerDrafts(defaults)["a"] == "half a thought")
+        drafts["a"] = ""
+        #expect(defaults.object(forKey: "composerDraft.a") == nil)
+        #expect(drafts["b"] == "other")
+    }
+
+    /// connect: a new Session shows its draft, the same Session (a reload) keeps the box's text, and either frees Send.
+    @Test func connectLoadsTheDraftOnlyForANewSession() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ComposerStateTests"))
+        defaults.removePersistentDomain(forName: "ComposerStateTests")
+        let drafts = ComposerDrafts(defaults)
+        drafts["a"] = "draft a"
+        var state = ComposerState()
+        let first = state.connect(ComposerConnect(sessionId: "a", placeholder: ""), current: "", drafts: drafts)
+        #expect(first == "draft a")
+        #expect(state.sessionId == "a")
+
+        state.sending.send("typed since")
+        let reload = state.connect(ComposerConnect(sessionId: "a", placeholder: ""), current: "typed since", drafts: drafts)
+        #expect(reload == "typed since")
+        #expect(!state.sending.isSending)
+
+        let other = state.connect(ComposerConnect(sessionId: "b", placeholder: ""), current: "typed since", drafts: drafts)
+        #expect(other == "")
+        #expect(state.sessionId == "b")
+    }
+
+    /// edit (the Send Queue's Edit, send_queue_controller.js): the send's text goes after the box's, a new line between.
+    @Test func editAppendsAfterTheText() throws {
+        let edit: ComposerEdit = try decode(#"{"text":"queued one","metadata":{"url":"https://cc.grekko.de/sessions/a/chat"}}"#)
+        #expect(edit.appended(to: "") == "queued one")
+        #expect(edit.appended(to: "mine") == "mine\nqueued one")
+        #expect(ComposerEdit(text: "").appended(to: "mine") == "mine")
+    }
+}
