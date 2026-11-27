@@ -89,6 +89,7 @@ Recorded defaults.
 | `error.retry` | Try again | Connection error screen |
 | `lock.unlock`, `lock.reason` | Unlock CC | The App Lock's button and the Face ID prompt's reason (approved 2026-11-08) |
 | `NSFaceIDUsageDescription` | CC asks for Face ID after five minutes away, before it shows the Command Center again. | iOS's Face ID permission prompt (approved 2026-11-08) |
+| `NSCameraUsageDescription` | CC uses the camera when you take a photo to send to a Session. | iOS's camera permission prompt, on Take Photo in the Session Chat (added 2026-11-27, awaiting approval) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
