@@ -7,10 +7,11 @@ struct PushTargetTests {
     @Test func pathOpensThePage() throws {
         #expect(PushTarget(userInfo: try payload("low-disk")) == .page("/"))
         #expect(PushTarget(userInfo: ["path": "/projects/1"]) == .page("/projects/1"))
+        #expect(PushTarget(userInfo: try payload("api-error")) == .page("/sessions/1/chat"))
     }
 
     @Test func urlOpensOutside() throws {
-        #expect(PushTarget(userInfo: try payload("api-error"))
+        #expect(PushTarget(userInfo: try payload("api-error-stray"))
             == .external(URL(string: "https://claude.ai/code/session_01AGebGUNykG9xU2q4xJJM5n")!))
     }
 

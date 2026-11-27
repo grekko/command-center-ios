@@ -3,7 +3,7 @@
 
     bin/stub-server [port]          # no port: a free one; its first line names it. Then point the app at http://localhost:<port>
 
-- http://localhost:<port> plays the Command Center: the dashboard, a Project page, the Change Requests view (a row's details in a <dialog>), Popovers, the ＋ Change Request
+- http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged), a Proposal's Discuss, the Change Requests view (a row's details in a <dialog>), Popovers, the ＋ Change Request
   sheet, Session rows with bridge components, Dashboard Settings' Theme buttons (a `theme`
   cookie, spec SB-27), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body.
@@ -15,7 +15,7 @@
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
 use. Standard library only.
 """
-import base64, functools, glob, json, os, re, secrets, sys, time
+import base64, email, email.policy, functools, glob, json, os, re, secrets, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
@@ -111,6 +111,12 @@ addEventListener("turbo:render", restore); addEventListener("DOMContentLoaded", 
 <style>[data-theme=linear] {{ color-scheme: dark; background: #08090a; color: #f7f8f8 }} :root:has([data-theme=linear]) {{ color-scheme: dark }}
 [data-theme=paper] {{ color-scheme: light; background: #f7f5f0; color: #1c1917 }}</style></head>
 <body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px">{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
+
+
+def multipart_files(content_type, body):  # (filename, bytes, content type) of each file part
+    msg = email.message_from_bytes(f"Content-Type: {content_type}\r\n\r\n".encode() + body, policy=email.policy.HTTP)
+    return [(p.get_filename(), p.get_payload(decode=True) or b"", p.get_content_type())
+            for p in msg.iter_parts() if p.get_filename()] if msg.is_multipart() else []
 
 
 def notices():
@@ -220,8 +226,8 @@ class Handler(BaseHTTPRequestHandler):
                     '<details><summary>＋ Change Request</summary><form method="post" action="/projects/1/tasks">'
                     '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>')
             body = (shown + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Change Requests</a></p>'
-                    '<p><a href="/popovers/1">Proposal 1 (Popover)</a> · <a href="/popovers/dashboard-settings">Dashboard Settings</a></p>'
-                    '<p><a href="https://claude.ai/code" target="_blank">Remote Control link</a></p>'
+                    '<p><a href="/popovers/popover_proposal_1">Proposal 1 (Popover)</a> · <a href="/popovers/dashboard-settings">Dashboard Settings</a></p>'
+                    '<p><a href="/sessions/1/chat">Session Chat</a> · <a href="https://claude.ai/code" target="_blank">Remote Control link (a Stray)</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
                     f'<p>Decided: {decided}</p>' + WORKER_CARD + "<p>filler</p>" * 25 +
                     task + "<p>filler</p>" * 15)
@@ -248,10 +254,21 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in ("/recede_historical_location", "/resume_historical_location", "/refresh_historical_location"):
             text = {"recede": "Going back…", "resume": "Staying put…", "refresh": "Refreshing…"}[url.path[1:].split("_")[0]]
             return self.send(200, text.encode())  # turbo-rails' Turbo::Native::NavigationController: bare text, no Turbo
-        if url.path.startswith("/popovers/"):
-            return self.send(200, page("Proposal 1",  # like CC's: no <h1>, its first line has no top margin (SB-17)
-                                  '<p style="margin:0;font-size:12px">Proposal 1</p><p>Its text.</p>'
-                                  '<form method="post" action="/proposals/1/dismiss"><button>Dismiss</button></form>', heading=False).encode())
+        if url.path.startswith("/popovers/"):  # CC's Proposal Popover is /popovers/popover_proposal_<id>
+            return self.send(200, page(f"Proposal {pid}",  # like CC's: no <h1>, its first line has no top margin (SB-17)
+                                  f'<p style="margin:0;font-size:12px">Proposal {pid}</p><p>Its text.</p>'
+                                  f'<form method="post" action="/proposals/{pid}/dismiss"><button>Dismiss</button></form>'
+                                  f'<form method="post" action="/proposals/{pid}/discuss"><textarea name="text" rows="2" style="width:100%"></textarea>'
+                                  '<button>Discuss</button></form>', heading=False).encode())
+        if re.fullmatch(r"/sessions/[^/]+/chat", url.path):  # session_chats/show.html.erb: its form, without the transcript
+            shown = notices()
+            flash.clear()
+            return self.send(200, page("Command Center iOS · Orchestrator", shown + '<div id="messages"><p>No messages yet.</p></div>'
+                                       f'<form method="post" action="{url.path}" enctype="multipart/form-data">'
+                                       '<textarea name="text" rows="1" aria-label="Message" style="width:100%;font-size:16px"></textarea>'
+                                       '<label style="display:inline-block;min-width:44px;min-height:44px;border:1px solid #ccc">📷'
+                                       '<input type="file" name="images[]" accept="image/*" multiple aria-label="Attach images"></label> '
+                                       '<button type="submit" style="min-width:44px;min-height:44px">Send</button></form>', heading=False).encode())
         if url.path.startswith("/projects/"):
             shown = notices()
             flash.clear()
@@ -293,6 +310,14 @@ class Handler(BaseHTTPRequestHandler):
             # #491: refresh_or_redirect_to for the app, the dashboard for a browser. Absolute, like Rails.
             back = ("/refresh_historical_location" + ("?alert=1" if failed else "")) if self.native else "/"
             return self.send(303, headers=[("Location", f"http://localhost:{PORT}{back}")])
+        if re.fullmatch(r"/sessions/[^/]+/chat", url.path):  # SessionChatsController#create; here a 303 back to the chat
+            files = [(name, len(data), ctype) for name, data, ctype in multipart_files(self.headers.get("Content-Type", ""), body)]
+            print(f"  chat upload: {files}", flush=True)
+            flash.append(f"Sent {len(files)} image(s)")
+            return self.send(303, headers=[("Location", url.path)])
+        if url.path.endswith("/discuss"):  # ProposalsController#discuss: 303 to the Orchestrator's Session Chat, with the notice
+            flash.append(f"Asked Command Center iOS's Orchestrator about #{url.path.split('/')[2]}; its answer shows here.")
+            return self.send(303, headers=[("Location", "/sessions/1/chat")])
         if url.path.startswith("/sessions/1/"):  # a Session row's drawer action
             flash.append(f"{url.path.split('/')[3].title()}: Session 1")
             return self.send(303, headers=[("Location", "/")])
