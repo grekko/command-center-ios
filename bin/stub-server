@@ -16,7 +16,7 @@
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
 use. Standard library only.
 """
-import base64, email, email.policy, functools, glob, json, os, re, secrets, sys, time
+import base64, email, email.policy, functools, glob, html, json, os, re, secrets, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
@@ -97,6 +97,8 @@ class ComposerController extends BridgeComponent {
     this.composing = false
     this.send("sent", { ok: event.detail.success })
   }
+  // The Send Queue's Edit (agreed with the Command Center via Handoff): the queued send's text to the Composer.
+  edit({ detail: { text } }) { this.send("edit", { text }) }
 }
 app.register("bridge--composer", ComposerController)
 """
@@ -152,16 +154,21 @@ chat = [f"Filler message {i}: the conversation scrolls the window, as the Comman
 
 
 def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #chat-error and the form
-    messages = "".join(f'<p id="m{i}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{m}</p>' for i, m in enumerate(chat))
+    messages = "".join(f'<p id="m{i}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{html.escape(m)}</p>' for i, m in enumerate(chat))
     sid = path.split("/")[2]
     return page("Command Center iOS · Orchestrator", f'<div id="messages">{messages}</div>'
+                # the Command Center's sticky bottom bar: a Send Queue item, #chat-error and the form
+                '<div style="position:sticky;bottom:0;background:#fff;border-top:1px solid #ccc">'
+                '<p>Queued: Run the tests again <button onclick="document.getElementById(\'composer\').dispatchEvent('
+                'new CustomEvent(\'send-queue:edit\', { detail: { text: \'Run the tests again\' } }))">Edit</button></p>'
                 f'<div id="chat-error" style="color:#b91c1c">{shown}</div>'
-                f'<form method="post" action="{path}" enctype="multipart/form-data" data-controller="bridge--composer"'
-                f' data-bridge--composer-session-id-value="{sid}" data-action="turbo:submit-end->bridge--composer#sent">'
+                f'<form id="composer" method="post" action="{path}" enctype="multipart/form-data" data-controller="bridge--composer"'
+                f' data-bridge--composer-session-id-value="{sid}"'
+                ' data-action="turbo:submit-end->bridge--composer#sent send-queue:edit->bridge--composer#edit">'
                 '<textarea name="text" rows="1" aria-label="Message" placeholder="Message the Orchestrator" style="width:100%;font-size:16px"></textarea>'
                 '<label style="display:inline-block;min-width:44px;min-height:44px;border:1px solid #ccc">📷'
                 '<input type="file" name="images[]" accept="image/*" multiple aria-label="Attach images"></label> '
-                '<button type="submit" style="min-width:44px;min-height:44px">Send</button></form>'
+                '<button type="submit" style="min-width:44px;min-height:44px">Send</button></form></div>'
                 # session_chat_controller.js: at the bottom on load, and kept there on a resize (the keyboard, the Composer)
                 '<script>const toBottom = () => scrollTo(0, document.documentElement.scrollHeight); toBottom();'
                 ' addEventListener("resize", toBottom); visualViewport.addEventListener("resize", toBottom);'
@@ -367,7 +374,7 @@ class Handler(BaseHTTPRequestHandler):
             if not files:  # #create: a stream that empties #chat-error; the page stays (here the message shows at once)
                 chat.append(text)
                 return self.send(200, (stream("update", "chat-error", "") + stream("append", "messages",
-                                 f'<p id="m{len(chat) - 1}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{text}</p>')).encode(),
+                                 f'<p id="m{len(chat) - 1}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{html.escape(text)}</p>')).encode(),
                                  "text/vnd.turbo-stream.html")
             if text.strip():
                 chat.append(text)

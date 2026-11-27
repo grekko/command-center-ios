@@ -131,6 +131,35 @@ public struct ComposerSending: Sendable {
     }
 }
 
+/// `edit`, from the page: the Send Queue's Edit took a queued send back. Its text goes after the box's, a new line
+/// between, as the web text box takes it (the Command Center's `send_queue_controller.js`).
+public struct ComposerEdit: Decodable, Sendable {
+    public let text: String
+
+    public init(text: String) { self.text = text }
+
+    public func appended(to current: String) -> String {
+        [current, text].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+}
+
+/// The Composer across page loads: the Session it shows and its send.
+public struct ComposerState: Sendable {
+    public private(set) var sessionId: String?
+    public var sending = ComposerSending()
+
+    public init() {}
+
+    /// A page load: a send the old page didn't answer is over. Returns the text to show: the draft for a new
+    /// Session, the box's `current` text on a reload of the same one.
+    public mutating func connect(_ data: ComposerConnect, current: String, drafts: ComposerDrafts) -> String {
+        sending = ComposerSending()
+        guard sessionId != data.sessionId else { return current }
+        sessionId = data.sessionId
+        return drafts[data.sessionId]
+    }
+}
+
 /// The Composer's draft per Session, on the device until it is sent.
 public struct ComposerDrafts: @unchecked Sendable {
     private let defaults: UserDefaults

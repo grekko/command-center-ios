@@ -160,4 +160,33 @@ struct ComposerBridgeTests {
         #expect(defaults.object(forKey: "composerDraft.a") == nil)
         #expect(drafts["b"] == "other")
     }
+
+    /// connect: a new Session shows its draft, the same Session (a reload) keeps the box's text, and either frees Send.
+    @Test func connectLoadsTheDraftOnlyForANewSession() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ComposerStateTests"))
+        defaults.removePersistentDomain(forName: "ComposerStateTests")
+        let drafts = ComposerDrafts(defaults)
+        drafts["a"] = "draft a"
+        var state = ComposerState()
+        let first = state.connect(ComposerConnect(sessionId: "a", placeholder: ""), current: "", drafts: drafts)
+        #expect(first == "draft a")
+        #expect(state.sessionId == "a")
+
+        state.sending.send("typed since")
+        let reload = state.connect(ComposerConnect(sessionId: "a", placeholder: ""), current: "typed since", drafts: drafts)
+        #expect(reload == "typed since")
+        #expect(!state.sending.isSending)
+
+        let other = state.connect(ComposerConnect(sessionId: "b", placeholder: ""), current: "typed since", drafts: drafts)
+        #expect(other == "")
+        #expect(state.sessionId == "b")
+    }
+
+    /// edit (the Send Queue's Edit, send_queue_controller.js): the send's text goes after the box's, a new line between.
+    @Test func editAppendsAfterTheText() throws {
+        let edit: ComposerEdit = try decode(#"{"text":"queued one","metadata":{"url":"https://cc.grekko.de/sessions/a/chat"}}"#)
+        #expect(edit.appended(to: "") == "queued one")
+        #expect(edit.appended(to: "mine") == "mine\nqueued one")
+        #expect(ComposerEdit(text: "").appended(to: "mine") == "mine")
+    }
 }

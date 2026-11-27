@@ -31,7 +31,7 @@ How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
 ### Bridge Components
 
-`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages the Command Center's `docs/plans/native-session-chat.md`, "The Composer contract", defines: `connect` `{sessionId, placeholder}`, the reply `{text, images: []}`, `sent` `{ok}`. A change to their names or data is agreed with the Command Center first.
+`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages the Command Center's `docs/plans/native-session-chat.md`, "The Composer contract", defines: `connect` `{sessionId, placeholder}`, the reply `{text, images: []}`, `sent` `{ok}` (`ok: true` also for a send the Send Queue holds), and `edit` `{text}` from the page when the Send Queue's Edit takes a queued send back (NV-17; agreed with the Command Center via Handoff, 2026-11-27, after the plan). A change to their names or data is agreed with the Command Center first.
 
 ### Auth
 

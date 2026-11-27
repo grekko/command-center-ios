@@ -3,14 +3,13 @@ import CompanionKit
 import UIKit
 
 /// The Session Chat's Composer (GLOSSARY): a native text box and Send held above the keyboard, for the Command
-/// Center's `bridge--composer` (spec NV-9…14; its docs/plans/native-session-chat.md, "The Composer contract"). The web
+/// Center's `bridge--composer` (spec NV-9…17; its docs/plans/native-session-chat.md, "The Composer contract"). The web
 /// view ends above the bar, so the page never moves for the keyboard; the page hides its own form.
 final class ComposerComponent: BridgeComponent {
     override class var name: String { "composer" }
 
     private var bar: ComposerBar?
-    private var sessionId: String?
-    private var sending = ComposerSending()
+    private var state = ComposerState()
     private let drafts = ComposerDrafts()
     private weak var swipedScrollView: UIScrollView?
 
@@ -23,34 +22,43 @@ final class ComposerComponent: BridgeComponent {
         switch message.event {
         case "connect":
             guard let data: ComposerConnect = message.data(), let bar = bar ?? installBar() else { return }
-            sending = ComposerSending()  // a new page: a send the old one didn't answer is over
-            if sessionId != data.sessionId {
-                sessionId = data.sessionId
-                bar.text = drafts[data.sessionId]
-            }
+            bar.text = state.connect(data, current: bar.text, drafts: drafts)
             bar.placeholder = data.placeholder
             bar.isSending = false
             followKeyboardSwipe(true)
-            // A web text field that had the keyboard as the chat came (Discuss in a Proposal's sheet, the Access
-            // login) stays first responder without a keyboard, and holds the keyboard layout guide, so the bar,
-            // 35 pt up. The chat has no web text field of its own once its form is hidden.
-            if !bar.isEditing { viewController?.view.window?.endEditing(true) }
+            resignWebEditing()
         case "sent":
-            guard let data: ComposerSent = message.data(), let bar, let sessionId else { return }
-            if sending.sent(ok: data.ok, current: bar.text) {
+            guard let data: ComposerSent = message.data(), let bar, let sessionId = state.sessionId else { return }
+            if state.sending.sent(ok: data.ok, current: bar.text) {
                 bar.text = ""
                 drafts[sessionId] = ""
             }
             bar.isSending = false
+        case "edit":
+            guard let data: ComposerEdit = message.data(), let bar, let sessionId = state.sessionId else { return }
+            bar.text = data.appended(to: bar.text)
+            drafts[sessionId] = bar.text
+            bar.edit()
         default:
             break
         }
     }
 
-    override func onViewDidAppear() { followKeyboardSwipe(bar != nil) }
+    override func onViewDidAppear() {
+        followKeyboardSwipe(bar != nil)
+        if bar != nil { resignWebEditing() }
+    }
 
     /// The web view is shared with the pages pushed after the chat, which keep their own scrolling.
     override func onViewWillDisappear() { followKeyboardSwipe(false) }
+
+    /// A web text field that had the keyboard as the chat came (Discuss in a Proposal's sheet, the Access login) stays
+    /// first responder and holds the keyboard layout guide, so the bar, 34 pt up. The chat has no web text field of its
+    /// own once its form is hidden. No window needed: on `connect` the chat may not be in one yet (the sheet closing).
+    private func resignWebEditing() {
+        guard bar?.isEditing == false else { return }
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
 
     /// A swipe down on the conversation pulls the keyboard away. The page scrolls the window, so the web view's
     /// scroll view is the conversation's.
@@ -61,15 +69,15 @@ final class ComposerComponent: BridgeComponent {
     }
 
     private func send() {
-        guard let bar, !sending.isSending, !bar.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard let bar, !state.sending.isSending, bar.hasText else { return }
         log.debug("composer: send")
-        sending.send(bar.text)
+        state.sending.send(bar.text)
         bar.isSending = true
         reply(to: "connect", with: ComposerSend(text: bar.text)) { [weak self] result in
             guard case .success(true) = result else {
                 log.error("composer: reply not sent")
                 Task { @MainActor in
-                    self?.sending = ComposerSending()
+                    self?.state.sending = ComposerSending()
                     self?.bar?.isSending = false
                 }
                 return
@@ -84,7 +92,7 @@ final class ComposerComponent: BridgeComponent {
         let visitableView = viewController.visitableView
         let bar = ComposerBar()
         bar.onChange = { [weak self] text in
-            guard let sessionId = self?.sessionId else { return }
+            guard let sessionId = self?.state.sessionId else { return }
             self?.drafts[sessionId] = text
         }
         bar.onSend = { [weak self] in self?.send() }
@@ -96,6 +104,8 @@ final class ComposerComponent: BridgeComponent {
             bar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
             bar.background.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             visitableView.bottomAnchor.constraint(equalTo: bar.topAnchor),
+            // In landscape with the keyboard open the text box gives way, so some of the conversation stays visible.
+            bar.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 80),
         ])
         self.bar = bar
         return bar
@@ -114,9 +124,23 @@ final class ComposerBar: UIView, UITextViewDelegate {
     private let placeholderLabel = UILabel()
     private let sendButton = UIButton(configuration: .filled())
     private lazy var maxTextHeight = textView.font!.lineHeight * 6 + textView.textContainerInset.top + textView.textContainerInset.bottom
-    private lazy var textHeight = textView.heightAnchor.constraint(equalToConstant: maxTextHeight)
+    /// The text's height up to six lines; below required, so the web view's room wins (landscape).
+    private lazy var textHeight: NSLayoutConstraint = {
+        let height = textView.heightAnchor.constraint(equalToConstant: 36)
+        height.priority = .required - 1
+        return height
+    }()
 
     var isEditing: Bool { textView.isFirstResponder }
+
+    var hasText: Bool { !textView.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// After an `edit`: the text box has the keyboard, the cursor at the end (as the web text box does).
+    func edit() {
+        textView.becomeFirstResponder()
+        textView.selectedRange = NSRange(location: (textView.text as NSString).length, length: 0)
+        textView.scrollRangeToVisible(textView.selectedRange)
+    }
 
     var text: String {
         get { textView.text }
@@ -148,9 +172,6 @@ final class ComposerBar: UIView, UITextViewDelegate {
         textView.translatesAutoresizingMaskIntoConstraints = false
         textView.font = .systemFont(ofSize: 17)  // fixed: A− / A+ size the conversation only
         textView.adjustsFontForContentSizeCategory = false
-        textView.isScrollEnabled = false
-        // Its own height wins over the web view's, which has none of its own: the web view gives way, not the text box.
-        textView.setContentHuggingPriority(.required, for: .vertical)
         textView.backgroundColor = .secondarySystemBackground
         textView.layer.cornerRadius = 18
         textView.layer.cornerCurve = .continuous
@@ -186,7 +207,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
             textView.topAnchor.constraint(equalTo: topAnchor, constant: 8),
             textView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
             textView.leadingAnchor.constraint(equalTo: margins.leadingAnchor, constant: 12),
-            textView.heightAnchor.constraint(greaterThanOrEqualToConstant: 36),
+            textHeight,
 
             sendButton.leadingAnchor.constraint(equalTo: textView.trailingAnchor, constant: 8),
             sendButton.trailingAnchor.constraint(equalTo: margins.trailingAnchor, constant: -12),
@@ -216,17 +237,15 @@ final class ComposerBar: UIView, UITextViewDelegate {
     private func textChanged() {
         placeholderLabel.isHidden = !textView.text.isEmpty
         // Grows with its text up to six lines, then keeps that height and scrolls.
-        let tall = textView.sizeThatFits(CGSize(width: textView.bounds.width, height: .greatestFiniteMagnitude)).height > maxTextHeight
-        if tall != textView.isScrollEnabled {
-            textView.isScrollEnabled = tall
-            textHeight.isActive = tall
-            textView.invalidateIntrinsicContentSize()
-        }
+        let width = textView.bounds.width
+        let fits = width > 0 ? textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height : 0
+        let height = max(36, min(fits.rounded(.up), maxTextHeight))
+        if textHeight.constant != height { textHeight.constant = height }
         updateSend()
     }
 
     private func updateSend() {
-        sendButton.isEnabled = !isSending && !textView.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        sendButton.isEnabled = !isSending && hasText
     }
 }
 
