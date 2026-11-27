@@ -6,6 +6,10 @@
       "properties": { "context": "default", "pull_to_refresh_enabled": true }
     },
     {
+      "patterns": ["^/sessions/[^/]+/chat(\\?|$)"],
+      "properties": { "pull_to_refresh_enabled": false }
+    },
+    {
       "patterns": ["^/$"],
       "properties": { "presentation": "clear_all" }
     },

@@ -29,6 +29,10 @@ Every write is a `POST` with `Content-Type: application/json` (an empty body is 
 
 How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
+### Bridge Components
+
+`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages the Command Center's `docs/plans/native-session-chat.md`, "The Composer contract", defines: `connect` `{sessionId, placeholder}`, the reply `{text, images: []}`, `sent` `{ok}`. A change to their names or data is agreed with the Command Center first.
+
 ### Auth
 
 - **Access cookie.** The app logs in through Cloudflare Access in its web view (ADR 0002) and `NativeClient` sends that store's cookies with every native request, so each carries `CF_Authorization` (Decision 7). Cloudflare Access turns it into the `Cf-Access-Jwt-Assertion` header, and since the Command Center's commit `a0090d5b` (2026-11-17, its architecture W3, `MainOperatorWrites`) every non-GET without a valid one answers 403, also from localhost. The Card's two approves check the same JWT themselves. The Access session lasts 730 h, Cloudflare's maximum (set 2026-11-07 in Cloudflare, not in the server code).

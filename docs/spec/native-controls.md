@@ -19,6 +19,19 @@ Messages:
 - **NV-7** Manual check, iPhone: with the TestFlight build installed and signed in, open a Project's ＋ Change Request; "Start" sits in the sheet's bar. Type a Brief and tap it: it greys out, the sheet can't be swiped away, then it closes with a short tap of the haptic and the dashboard shows the notice.
 - **NV-8** Manual check, iPhone: on the dashboard, tap a Change Request row's menu trigger: the menu shows End in red. Choose it: the "End Worker …?" alert asks; Cancel leaves the Worker running. (OK ends it; try that on a Worker that is done.)
 
+## The Composer (Session Chat)
+
+A third component, `composer`, for the Session Chat's form (`bridge--composer`; Brief #1141, the Command Center's `docs/plans/native-session-chat.md`, "The Composer contract"). Messages: `connect` `{sessionId, placeholder}` once per page load; the reply to it `{text, images: []}` on each Send (`images` stays empty until the photo button, stage 3); `sent` `{ok}` when the page's POST ends. The page hides its whole form under `composer`, its photo field included, so until stage 3 photos are sent from a browser.
+
+- **NV-9** Given a Session Chat loads in the app, then a native bar sits at the bottom: a text box with the page's placeholder in a fixed 17 pt, and Send (greyed out while the text is empty). The web view ends above it; the page's own form is hidden.
+- **NV-10** Given they tap the text box, then the keyboard opens under the bar, the page doesn't move, and the last message stays visible (the page re-pins on the web view's resize). The text box grows with its text to six lines, then scrolls. Return is a new line.
+- **NV-11** Given they tap Send (or press Cmd+Return on a hardware keyboard), then the text goes to the page as the reply to `connect` and Send greys out until `sent`; the text box stays editable. On `{ok: true}` the text and the draft are cleared, unless the text changed since the tap (then it stays). On `{ok: false}` both stay and the page shows why above the bar (a `!` command while the Session works).
+- **NV-12** Given the keyboard is open, when they swipe down on the conversation, then the keyboard follows the finger away (`keyboardDismissMode = .interactive` on the web view's scroll view, set only while the chat is on screen).
+- **NV-13** Given they leave a written text unsent (back, another app, the app killed), then the same Session's chat shows it again; another Session's chat has its own draft.
+- **NV-14** Given a build without `composer` or a browser, then the page keeps its own text box (the Command Center's side).
+- **NV-15** Manual check, iPhone: in a Session Chat, write a long message with the keyboard open and send it. Nothing jumps, the last message stays visible, the Session gets it. Send `!status` while the Session works: the text stays and the page says why.
+- **NV-16** Manual check, iPad (the iPhone build, run on the iPad): the same bar shows; with a hardware keyboard Cmd+Return sends.
+
 ## Kit tests
 
-`FormSubmission` (NV-2, NV-3: connect, send, answer, reconnect after a 422, success or `alert=1`) and the message data `FormConnect`, `MenuDisplay`, `MenuSelection` (NV-4 to NV-6: the demo's shape and the Command Center's) in `BridgeTests.swift`.
+`FormSubmission` (NV-2, NV-3: connect, send, answer, reconnect after a 422, success or `alert=1`) and the message data `FormConnect`, `MenuDisplay`, `MenuSelection` (NV-4 to NV-6: the demo's shape and the Command Center's) in `BridgeTests.swift`; for the Composer `ComposerConnect`, `ComposerSent`, `ComposerSend` (`images` always present) and `ComposerSending` (NV-11: clear only the text that went out, a refusal or a stale `sent` clears nothing) and `ComposerDrafts` (NV-13).

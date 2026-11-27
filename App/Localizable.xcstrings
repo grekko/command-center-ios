@@ -6,6 +6,8 @@
     "error.retry" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } } } },
     "lock.reason" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock CC" } } } },
     "lock.unlock" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock CC" } } } },
+    "composer.message" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Message" } } } },
+    "composer.send" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Send" } } } },
     "menu.cancel" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } } } },
     "push.approve.failed.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@. Open to approve it in the app." } } } },
     "push.approve.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Approve didn't go through" } } } },

@@ -85,3 +85,63 @@ public struct MenuSelection: Encodable, Sendable {
 
     public init(selectedIndex: Int) { self.selectedIndex = selectedIndex }
 }
+
+// The `composer` component: the Session Chat's Composer (GLOSSARY), the Command Center's `bridge--composer`
+// (its docs/plans/native-session-chat.md, "The Composer contract").
+
+/// `connect`, once per page load: show the Composer for this Session.
+public struct ComposerConnect: Decodable, Equatable, Sendable {
+    public let sessionId: String
+    public let placeholder: String
+
+    public init(sessionId: String, placeholder: String) {
+        (self.sessionId, self.placeholder) = (sessionId, placeholder)
+    }
+}
+
+/// `sent`, when the page's POST ends (or at once, when its validity check fails).
+public struct ComposerSent: Decodable, Sendable {
+    public let ok: Bool
+}
+
+/// The reply to `connect` on each Send tap.
+public struct ComposerSend: Encodable, Sendable {
+    public let text: String
+    /// Always empty until the photo button (stage 3: `[{ name, type, data }]`).
+    public let images: [String] = []
+
+    public init(text: String) { self.text = text }
+}
+
+/// One Send as `sent` answers it: Send is greyed out from the tap to `sent`, and only the text that went out is
+/// cleared, so text typed in between stays (as the web text box does). A new page (`connect`) starts a fresh one.
+public struct ComposerSending: Sendable {
+    private var sentText: String?
+
+    public init() {}
+
+    public var isSending: Bool { sentText != nil }
+
+    public mutating func send(_ text: String) { sentText = text }
+
+    /// Ends the send; true when the Composer's `current` text is what went out and the Session got it.
+    public mutating func sent(ok: Bool, current: String) -> Bool {
+        defer { sentText = nil }
+        return ok && current == sentText
+    }
+}
+
+/// The Composer's draft per Session, on the device until it is sent.
+public struct ComposerDrafts: @unchecked Sendable {
+    private let defaults: UserDefaults
+
+    public init(_ defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    public subscript(sessionId: String) -> String {
+        get { defaults.string(forKey: "composerDraft.\(sessionId)") ?? "" }
+        nonmutating set {
+            if newValue.isEmpty { defaults.removeObject(forKey: "composerDraft.\(sessionId)") }
+            else { defaults.set(newValue, forKey: "composerDraft.\(sessionId)") }
+        }
+    }
+}
