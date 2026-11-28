@@ -156,7 +156,8 @@ chat = [f"Filler message {i}: the conversation scrolls the window, as the Comman
 def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #chat-error and the form
     messages = "".join(f'<p id="m{i}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{html.escape(m)}</p>' for i, m in enumerate(chat))
     sid = path.split("/")[2]
-    return page("Command Center iOS · Orchestrator", f'<div id="messages">{messages}</div>'
+    # The Command Center's <title> in the app: the Session's name alone.
+    return page("Orchestrator", f'<div id="messages">{messages}</div>'
                 # the Command Center's sticky bottom bar: a Send Queue item, #chat-error and the form
                 '<div style="position:sticky;bottom:0;background:#fff;border-top:1px solid #ccc">'
                 '<p>Queued: Run the tests again <button onclick="document.getElementById(\'composer\').dispatchEvent('

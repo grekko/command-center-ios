@@ -32,6 +32,7 @@ A third component, `composer`, for the Session Chat's form (`bridge--composer`; 
 - **NV-15** Manual check, iPhone: in a Session Chat, write a long message with the keyboard open and send it. Nothing jumps, the last message stays visible, the Session gets it. Send `!status` while the Session works: the text stays and the page says why.
 - **NV-16** Manual check, iPad (the iPhone build, run on the iPad): the same bar shows; with a hardware keyboard Cmd+Return sends.
 - **NV-17** Given a send in the Send Queue, when they tap its Edit, then its text goes into the Composer after the text already there (a new line between, as the web text box takes it), the draft keeps it, and the text box has the keyboard with the cursor at the end. Without it the text would go into the hidden web form and be lost at the next Send.
+- **NV-18** Given the keyboard is open in a Session Chat, then the title (the page's `<title>`, the Session's name alone) takes one inline line of the navigation bar (54 pt on an iPhone 17; no large title anywhere in the app), no ˄ ˅ ✓ form-navigation bar shows above the keyboard, and the Composer's text box sits right on the keyboard. The bar is WKWebView's accessory for web text fields; the Composer's text box is native and the page has no other text field, so it never appears (checked 2026-11-28 against the Command Center's `session_chats` views; a web text field added there would bring it back).
 
 ## Kit tests
 
