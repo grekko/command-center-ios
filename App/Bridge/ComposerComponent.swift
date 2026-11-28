@@ -4,7 +4,7 @@ import PhotosUI
 import UIKit
 
 /// The Session Chat's Composer (GLOSSARY): a native text box and Send held above the keyboard, for the Command
-/// Center's `bridge--composer` (spec NV-9…18; its docs/plans/native-session-chat.md, "The Composer contract"). The web
+/// Center's `bridge--composer` (spec NV-9…19; its docs/plans/native-session-chat.md, "The Composer contract"). The web
 /// view ends above the bar, so the page never moves for the keyboard; the page hides its own form.
 final class ComposerComponent: BridgeComponent {
     override class var name: String { "composer" }
@@ -90,7 +90,7 @@ final class ComposerComponent: BridgeComponent {
         }
     }
 
-    /// Photo Library (no permission needed) or Take Photo (the camera; `NSCameraUsageDescription`), spec NV-18.
+    /// Photo Library (no permission needed) or Take Photo (the camera; `NSCameraUsageDescription`), spec NV-19.
     private func presentPicker(camera: Bool) {
         guard let viewController, state.photos.remaining > 0 else { return }
         viewController.present(camera ? picker.camera() : picker.library(limit: state.photos.remaining), animated: true)
@@ -100,9 +100,9 @@ final class ComposerComponent: BridgeComponent {
     private func add(_ providers: [NSItemProvider]) {
         for provider in providers {
             guard let id = state.photos.add() else { break }
-            provider.loadObject(ofClass: UIImage.self) { object, _ in
+            provider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
                 let photo = (object as? UIImage).flatMap(Self.prepare)
-                Task { @MainActor [weak self] in self?.loaded(id, photo) }
+                Task { @MainActor in self?.loaded(id, photo) }
             }
         }
         bar?.photos = state.photos
@@ -146,14 +146,17 @@ final class ComposerComponent: BridgeComponent {
         }
         view.addSubview(bar)
         view.constraints.filter { $0.firstItem === visitableView && $0.firstAttribute == .bottom }.forEach { $0.isActive = false }
+        // In landscape with the keyboard open the text box gives way down to one line, so some of the conversation
+        // stays visible; only the photos' row may take from those 80 pt.
+        let pageRoom = bar.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 80)
+        pageRoom.priority = .required - 1
         NSLayoutConstraint.activate([
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             bar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
             bar.background.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             visitableView.bottomAnchor.constraint(equalTo: bar.topAnchor),
-            // In landscape with the keyboard open the text box gives way, so some of the conversation stays visible.
-            bar.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 80),
+            pageRoom,
         ])
         self.bar = bar
         return bar
@@ -179,10 +182,10 @@ final class ComposerBar: UIView, UITextViewDelegate {
     private static let thumbnailSide: CGFloat = 64
     private lazy var textTop = textView.topAnchor.constraint(equalTo: topAnchor, constant: 8)
     private lazy var maxTextHeight = textView.font!.lineHeight * 6 + textView.textContainerInset.top + textView.textContainerInset.bottom
-    /// The text's height up to six lines; below required, so the web view's room wins (landscape).
+    /// The text's height up to six lines; below the web view's room, which wins (landscape).
     private lazy var textHeight: NSLayoutConstraint = {
         let height = textView.heightAnchor.constraint(equalToConstant: 36)
-        height.priority = .required - 1
+        height.priority = .required - 2
         return height
     }()
 
@@ -297,6 +300,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
             textView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
             textView.leadingAnchor.constraint(equalTo: photoButton.trailingAnchor, constant: 4),
             textHeight,
+            textView.heightAnchor.constraint(greaterThanOrEqualToConstant: 24),  // one line, always
 
             sendButton.leadingAnchor.constraint(equalTo: textView.trailingAnchor, constant: 8),
             sendButton.trailingAnchor.constraint(equalTo: margins.trailingAnchor, constant: -12),
@@ -408,7 +412,7 @@ final class ComposerTextView: UITextView {
     @objc private func commandReturn() { onCommandReturn() }
 }
 
-/// The pickers behind the photo button: each hands over what was picked as item providers (spec NV-18).
+/// The pickers behind the photo button: each hands over what was picked as item providers (spec NV-19).
 @MainActor
 final class ComposerPhotoPicker: NSObject, PHPickerViewControllerDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
     private let onPick: ([NSItemProvider]) -> Void

@@ -98,7 +98,7 @@ struct MenuBridgeTests {
     }
 }
 
-@Suite("composer bridge component (NV-9…18)")
+@Suite("composer bridge component (NV-9…19)")
 struct ComposerBridgeTests {
     /// `bridge--composer`'s connect (Command Center `composer_controller.js`), with the bridge's metadata.
     @Test func connectCarriesTheSessionAndPlaceholder() throws {
@@ -124,7 +124,7 @@ struct ComposerBridgeTests {
         #expect(images == [["name": "photo-2.jpg", "type": "image/jpeg", "data": jpeg.base64EncodedString()]])
     }
 
-    /// NV-18: the long side at most 2048 px, the aspect kept, never scaled up.
+    /// NV-19: the long side at most 2048 px, the aspect kept, never scaled up.
     @Test func photosAreScaledDownNeverUp() {
         #expect(ComposerImage.scaledSize(width: 4032, height: 3024) == (2048, 1536))
         #expect(ComposerImage.scaledSize(width: 3024, height: 4032) == (1536, 2048))
@@ -133,7 +133,7 @@ struct ComposerBridgeTests {
         #expect(ComposerImage.scaledSize(width: 2048, height: 10) == (2048, 10))
     }
 
-    /// NV-18: Send with non-blank text or a photo, greyed out while a photo loads; at most 5 photos.
+    /// NV-19: Send with non-blank text or a photo, greyed out while a photo loads; at most 5 photos.
     @Test func photosAllowSendAndCountToFive() throws {
         var photos = ComposerPhotos()
         #expect(!photos.canSend(text: "  \n"))
