@@ -88,13 +88,13 @@ class ComposerController extends BridgeComponent {
   }
   compose({ data: { text, images = [] } }) {
     this.element.elements.text.value = text || ""
-    if (images.length) {
-      const files = new DataTransfer()
-      for (const { name, type, data } of images) files.items.add(new File([ Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) ], name, { type }))
-      const input = this.element.querySelector("input[type=file]")
-      input.files = files.files
-      input.dispatchEvent(new Event("change", { bubbles: true }))
-    }
+    // always replaced, also by none: photos of a refused send that were dropped since mustn't go out again
+    // (the Command Center's fix of this, via Handoff, follows)
+    const files = new DataTransfer()
+    for (const { name, type, data } of images) files.items.add(new File([ Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) ], name, { type }))
+    const input = this.element.querySelector("input[type=file]")
+    input.files = files.files
+    input.dispatchEvent(new Event("change", { bubbles: true }))
     if (!this.element.checkValidity()) return this.send("sent", { ok: false })
     this.composing = true
     this.element.requestSubmit()

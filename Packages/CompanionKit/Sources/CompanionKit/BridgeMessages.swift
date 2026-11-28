@@ -124,8 +124,11 @@ public struct ComposerImage: Encodable, Equatable, Sendable {
         (name, type, data) = ("photo-\(number).jpg", "image/jpeg", jpeg)
     }
 
+    /// The long side of a photo as sent, at most.
+    public static let maxSide = 2048.0
+
     /// The pixel size a photo is sent at: its long side at most `maxSide`, never scaled up (spec NV-19).
-    public static func scaledSize(width: Double, height: Double, maxSide: Double = 2048) -> (width: Int, height: Int) {
+    public static func scaledSize(width: Double, height: Double, maxSide: Double = maxSide) -> (width: Int, height: Int) {
         let factor = min(1, maxSide / max(width, height, 1))
         return (max(1, Int((width * factor).rounded())), max(1, Int((height * factor).rounded())))
     }
@@ -133,7 +136,7 @@ public struct ComposerImage: Encodable, Equatable, Sendable {
 
 /// The photos attached in the Composer, in the order picked; each is loading until its JPEG is in. They last while
 /// the Composer is on screen (a draft keeps only its text).
-public struct ComposerPhotos: Sendable {
+public struct ComposerPhotos: Equatable, Sendable {
     /// The server's limit per message (the Command Center's `SessionChatsController`).
     public static let limit = 5
 
@@ -187,10 +190,10 @@ public struct ComposerSending: Sendable {
 
     public var isSending: Bool { pending != nil }
 
-    public mutating func send(_ text: String, photos: [UUID] = []) { pending = (text, photos) }
+    public mutating func send(_ text: String, photos: [UUID]) { pending = (text, photos) }
 
     /// Ends the send; true when the Composer's `current` text and `photos` are what went out and the Session got it.
-    public mutating func sent(ok: Bool, current: String, photos: [UUID] = []) -> Bool {
+    public mutating func sent(ok: Bool, current: String, photos: [UUID]) -> Bool {
         defer { pending = nil }
         return ok && current == pending?.text && photos == pending?.photos
     }

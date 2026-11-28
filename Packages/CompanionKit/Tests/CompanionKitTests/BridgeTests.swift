@@ -189,22 +189,22 @@ struct ComposerBridgeTests {
 
     @Test func okClearsOnlyTheTextThatWasSent() {
         var sending = ComposerSending()
-        sending.send("hello")
+        sending.send("hello", photos: [])
         #expect(sending.isSending)
-        let cleared = sending.sent(ok: true, current: "hello")
+        let cleared = sending.sent(ok: true, current: "hello", photos: [])
         #expect(cleared)
         #expect(!sending.isSending)
 
-        sending.send("hello")
-        let clearedLonger = sending.sent(ok: true, current: "hello, and more")
+        sending.send("hello", photos: [])
+        let clearedLonger = sending.sent(ok: true, current: "hello, and more", photos: [])
         #expect(!clearedLonger)  // typed between the tap and `sent`: it stays
         #expect(!sending.isSending)
     }
 
     @Test func refusalKeepsTheText() {
         var sending = ComposerSending()
-        sending.send("!status")
-        let cleared = sending.sent(ok: false, current: "!status")
+        sending.send("!status", photos: [])
+        let cleared = sending.sent(ok: false, current: "!status", photos: [])
         #expect(!cleared)
         #expect(!sending.isSending)
     }
@@ -213,9 +213,9 @@ struct ComposerBridgeTests {
     /// and `sent`) frees Send again.
     @Test func staleSentAndReconnect() {
         var sending = ComposerSending()
-        let cleared = sending.sent(ok: true, current: "")
+        let cleared = sending.sent(ok: true, current: "", photos: [])
         #expect(!cleared)
-        sending.send("hello")
+        sending.send("hello", photos: [])
         sending = ComposerSending()
         #expect(!sending.isSending)
     }
@@ -244,7 +244,7 @@ struct ComposerBridgeTests {
         #expect(first == "draft a")
         #expect(state.sessionId == "a")
 
-        state.sending.send("typed since")
+        state.sending.send("typed since", photos: [])
         let reload = state.connect(ComposerConnect(sessionId: "a", placeholder: ""), current: "typed since", drafts: drafts)
         #expect(reload == "typed since")
         #expect(!state.sending.isSending)
