@@ -107,27 +107,95 @@ public struct ComposerSent: Decodable, Sendable {
 /// The reply to `connect` on each Send tap.
 public struct ComposerSend: Encodable, Sendable {
     public let text: String
-    /// Always empty until the photo button (stage 3: `[{ name, type, data }]`).
-    public let images: [String] = []
+    public let images: [ComposerImage]
 
-    public init(text: String) { self.text = text }
+    public init(text: String, images: [ComposerImage] = []) { (self.text, self.images) = (text, images) }
 }
 
-/// One Send as `sent` answers it: Send is greyed out from the tap to `sent`, and only the text that went out is
-/// cleared, so text typed in between stays (as the web text box does). A new page (`connect`) starts a fresh one.
-public struct ComposerSending: Sendable {
-    private var sentText: String?
+/// One photo of a send, as the page's `compose` puts it into its file input: always a JPEG, `data` in base64
+/// (JSONEncoder's default for `Data`).
+public struct ComposerImage: Encodable, Equatable, Sendable {
+    public let name: String
+    public let type: String
+    public let data: Data
+
+    /// The `number`th photo of a send (from 1), `photo-<number>.jpg`.
+    public init(jpeg: Data, number: Int) {
+        (name, type, data) = ("photo-\(number).jpg", "image/jpeg", jpeg)
+    }
+
+    /// The long side of a photo as sent, at most.
+    public static let maxSide = 2048.0
+
+    /// The pixel size a photo is sent at: its long side at most `maxSide`, never scaled up (spec NV-19).
+    public static func scaledSize(width: Double, height: Double, maxSide: Double = maxSide) -> (width: Int, height: Int) {
+        let factor = min(1, maxSide / max(width, height, 1))
+        return (max(1, Int((width * factor).rounded())), max(1, Int((height * factor).rounded())))
+    }
+}
+
+/// The photos attached in the Composer, in the order picked; each is loading until its JPEG is in. They last while
+/// the Composer is on screen (a draft keeps only its text).
+public struct ComposerPhotos: Equatable, Sendable {
+    /// The server's limit per message (the Command Center's `SessionChatsController`).
+    public static let limit = 5
+
+    public private(set) var ids: [UUID] = []
+    private var jpegs: [UUID: Data] = [:]
 
     public init() {}
 
-    public var isSending: Bool { sentText != nil }
+    public var isEmpty: Bool { ids.isEmpty }
+    public var isLoading: Bool { ids.contains { jpegs[$0] == nil } }
+    /// How many more the picker may offer.
+    public var remaining: Int { max(0, Self.limit - ids.count) }
 
-    public mutating func send(_ text: String) { sentText = text }
+    /// Send: non-blank text or at least one photo, and no photo still loading.
+    public func canSend(text: String) -> Bool {
+        !isLoading && (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !ids.isEmpty)
+    }
 
-    /// Ends the send; true when the Composer's `current` text is what went out and the Session got it.
-    public mutating func sent(ok: Bool, current: String) -> Bool {
-        defer { sentText = nil }
-        return ok && current == sentText
+    /// A picked photo, loading; nil when the limit is reached.
+    public mutating func add() -> UUID? {
+        guard remaining > 0 else { return nil }
+        let id = UUID()
+        ids.append(id)
+        return id
+    }
+
+    /// A photo's JPEG is in; nil when it couldn't be loaded, which drops it. A photo removed meanwhile stays gone.
+    public mutating func loaded(_ id: UUID, jpeg: Data?) {
+        guard ids.contains(id) else { return }
+        if let jpeg { jpegs[id] = jpeg } else { remove(id) }
+    }
+
+    public mutating func remove(_ id: UUID) {
+        ids.removeAll { $0 == id }
+        jpegs[id] = nil
+    }
+
+    /// The loaded photos as a send carries them, `photo-1.jpg` onwards.
+    public var images: [ComposerImage] {
+        ids.compactMap { jpegs[$0] }.enumerated().map { ComposerImage(jpeg: $1, number: $0 + 1) }
+    }
+}
+
+/// One Send as `sent` answers it: Send is greyed out from the tap to `sent`, and the text and photos that went out
+/// are cleared only when neither changed in between, so text typed or a photo added meanwhile stays (as the web text
+/// box does). A new page (`connect`) starts a fresh one.
+public struct ComposerSending: Sendable {
+    private var pending: (text: String, photos: [UUID])?
+
+    public init() {}
+
+    public var isSending: Bool { pending != nil }
+
+    public mutating func send(_ text: String, photos: [UUID]) { pending = (text, photos) }
+
+    /// Ends the send; true when the Composer's `current` text and `photos` are what went out and the Session got it.
+    public mutating func sent(ok: Bool, current: String, photos: [UUID]) -> Bool {
+        defer { pending = nil }
+        return ok && current == pending?.text && photos == pending?.photos
     }
 }
 
@@ -143,19 +211,21 @@ public struct ComposerEdit: Decodable, Sendable {
     }
 }
 
-/// The Composer across page loads: the Session it shows and its send.
+/// The Composer across page loads: the Session it shows, its photos and its send.
 public struct ComposerState: Sendable {
     public private(set) var sessionId: String?
     public var sending = ComposerSending()
+    public var photos = ComposerPhotos()
 
     public init() {}
 
     /// A page load: a send the old page didn't answer is over. Returns the text to show: the draft for a new
-    /// Session, the box's `current` text on a reload of the same one.
+    /// Session, the box's `current` text on a reload of the same one. Another Session drops the photos.
     public mutating func connect(_ data: ComposerConnect, current: String, drafts: ComposerDrafts) -> String {
         sending = ComposerSending()
         guard sessionId != data.sessionId else { return current }
         sessionId = data.sessionId
+        photos = ComposerPhotos()
         return drafts[data.sessionId]
     }
 }

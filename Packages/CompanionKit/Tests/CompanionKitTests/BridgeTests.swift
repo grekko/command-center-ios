@@ -98,7 +98,7 @@ struct MenuBridgeTests {
     }
 }
 
-@Suite("composer bridge component (NV-9…14)")
+@Suite("composer bridge component (NV-9…19)")
 struct ComposerBridgeTests {
     /// `bridge--composer`'s connect (Command Center `composer_controller.js`), with the bridge's metadata.
     @Test func connectCarriesTheSessionAndPlaceholder() throws {
@@ -107,7 +107,7 @@ struct ComposerBridgeTests {
         #expect(try (decode(#"{"ok":false}"#) as ComposerSent).ok == false)
     }
 
-    /// The reply to connect always carries `images`, empty until photos (stage 3).
+    /// The reply to connect always carries `images`, empty for a text alone.
     @Test func sendRepliesWithTextAndNoImages() throws {
         let json = try JSONEncoder().encode(ComposerSend(text: "Hi \"you\""))
         let object = try JSONSerialization.jsonObject(with: json) as! [String: Any]
@@ -115,24 +115,96 @@ struct ComposerBridgeTests {
         #expect((object["images"] as? [Any])?.isEmpty == true)
     }
 
+    /// Photos as `composer_controller.js#compose` reads them: `[{name, type, data}]`, `data` the JPEG in base64.
+    @Test func sendCarriesPhotosAsBase64JPEGs() throws {
+        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0])
+        let json = try JSONEncoder().encode(ComposerSend(text: "", images: [ComposerImage(jpeg: jpeg, number: 2)]))
+        let object = try JSONSerialization.jsonObject(with: json) as! [String: Any]
+        let images = try #require(object["images"] as? [[String: String]])
+        #expect(images == [["name": "photo-2.jpg", "type": "image/jpeg", "data": jpeg.base64EncodedString()]])
+    }
+
+    /// NV-19: the long side at most 2048 px, the aspect kept, never scaled up.
+    @Test func photosAreScaledDownNeverUp() {
+        #expect(ComposerImage.scaledSize(width: 4032, height: 3024) == (2048, 1536))
+        #expect(ComposerImage.scaledSize(width: 3024, height: 4032) == (1536, 2048))
+        #expect(ComposerImage.scaledSize(width: 1170, height: 2532) == (946, 2048))
+        #expect(ComposerImage.scaledSize(width: 800, height: 600) == (800, 600))
+        #expect(ComposerImage.scaledSize(width: 2048, height: 10) == (2048, 10))
+    }
+
+    /// NV-19: Send with non-blank text or a photo, greyed out while a photo loads; at most 5 photos.
+    @Test func photosAllowSendAndCountToFive() throws {
+        var photos = ComposerPhotos()
+        #expect(!photos.canSend(text: "  \n"))
+        #expect(photos.canSend(text: "hi"))
+        #expect(photos.remaining == 5)
+
+        let added = photos.add()
+        let first = try #require(added)
+        #expect(photos.isLoading)
+        #expect(!photos.canSend(text: "hi"))
+        photos.loaded(first, jpeg: Data([1]))
+        #expect(photos.canSend(text: ""))
+        #expect(photos.remaining == 4)
+
+        for _ in 0..<4 { _ = photos.add() }
+        #expect(photos.remaining == 0)
+        #expect(photos.add() == nil)
+    }
+
+    /// A photo that fails to load is dropped; one removed while loading stays gone; names follow the order.
+    @Test func photosLoadRemoveAndNameInOrder() throws {
+        var photos = ComposerPhotos()
+        let a = photos.add()!, b = photos.add()!, c = photos.add()!
+        photos.loaded(c, jpeg: Data([3]))
+        photos.remove(b)
+        photos.loaded(b, jpeg: Data([2]))
+        photos.loaded(a, jpeg: nil)
+        #expect(photos.ids == [c])
+        #expect(!photos.isLoading)
+        #expect(photos.images == [ComposerImage(jpeg: Data([3]), number: 1)])
+    }
+
+    /// NV-11 with photos: cleared only when neither the text nor the photos changed between the tap and `sent`.
+    @Test func okClearsOnlyWhenTextAndPhotosAreUnchanged() {
+        let a = UUID(), b = UUID()
+        var sending = ComposerSending()
+        sending.send("", photos: [a])
+        let cleared = sending.sent(ok: true, current: "", photos: [a])
+        #expect(cleared)
+
+        sending.send("", photos: [a])
+        let added = sending.sent(ok: true, current: "", photos: [a, b])
+        #expect(!added)
+
+        sending.send("look", photos: [a, b])
+        let removed = sending.sent(ok: true, current: "look", photos: [b])
+        #expect(!removed)
+
+        sending.send("!status", photos: [a])
+        let refused = sending.sent(ok: false, current: "!status", photos: [a])
+        #expect(!refused)
+    }
+
     @Test func okClearsOnlyTheTextThatWasSent() {
         var sending = ComposerSending()
-        sending.send("hello")
+        sending.send("hello", photos: [])
         #expect(sending.isSending)
-        let cleared = sending.sent(ok: true, current: "hello")
+        let cleared = sending.sent(ok: true, current: "hello", photos: [])
         #expect(cleared)
         #expect(!sending.isSending)
 
-        sending.send("hello")
-        let clearedLonger = sending.sent(ok: true, current: "hello, and more")
+        sending.send("hello", photos: [])
+        let clearedLonger = sending.sent(ok: true, current: "hello, and more", photos: [])
         #expect(!clearedLonger)  // typed between the tap and `sent`: it stays
         #expect(!sending.isSending)
     }
 
     @Test func refusalKeepsTheText() {
         var sending = ComposerSending()
-        sending.send("!status")
-        let cleared = sending.sent(ok: false, current: "!status")
+        sending.send("!status", photos: [])
+        let cleared = sending.sent(ok: false, current: "!status", photos: [])
         #expect(!cleared)
         #expect(!sending.isSending)
     }
@@ -141,9 +213,9 @@ struct ComposerBridgeTests {
     /// and `sent`) frees Send again.
     @Test func staleSentAndReconnect() {
         var sending = ComposerSending()
-        let cleared = sending.sent(ok: true, current: "")
+        let cleared = sending.sent(ok: true, current: "", photos: [])
         #expect(!cleared)
-        sending.send("hello")
+        sending.send("hello", photos: [])
         sending = ComposerSending()
         #expect(!sending.isSending)
     }
@@ -172,13 +244,18 @@ struct ComposerBridgeTests {
         #expect(first == "draft a")
         #expect(state.sessionId == "a")
 
-        state.sending.send("typed since")
+        state.sending.send("typed since", photos: [])
         let reload = state.connect(ComposerConnect(sessionId: "a", placeholder: ""), current: "typed since", drafts: drafts)
         #expect(reload == "typed since")
         #expect(!state.sending.isSending)
 
+        _ = state.photos.add()
+        _ = state.connect(ComposerConnect(sessionId: "a", placeholder: ""), current: "typed since", drafts: drafts)
+        #expect(!state.photos.isEmpty)  // a reload keeps the photos
+
         let other = state.connect(ComposerConnect(sessionId: "b", placeholder: ""), current: "typed since", drafts: drafts)
         #expect(other == "")
+        #expect(state.photos.isEmpty)  // another Session drops them
         #expect(state.sessionId == "b")
     }
 

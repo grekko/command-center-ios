@@ -1,17 +1,26 @@
 import CompanionKit
 @preconcurrency import HotwireNative
+import ImageIO
+import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// The Session Chat's Composer (GLOSSARY): a native text box and Send held above the keyboard, for the Command
-/// Center's `bridge--composer` (spec NV-9…17; its docs/plans/native-session-chat.md, "The Composer contract"). The web
+/// Center's `bridge--composer` (spec NV-9…19; its docs/plans/native-session-chat.md, "The Composer contract"). The web
 /// view ends above the bar, so the page never moves for the keyboard; the page hides its own form.
 final class ComposerComponent: BridgeComponent {
     override class var name: String { "composer" }
 
     private var bar: ComposerBar?
-    private var state = ComposerState()
+    /// The one owner of the photos; the bar reads them from here and redraws when they change.
+    private var state = ComposerState() {
+        didSet { if state.photos != oldValue.photos { bar?.photosChanged() } }
+    }
     private let drafts = ComposerDrafts()
     private weak var swipedScrollView: UIScrollView?
+    private lazy var picker = ComposerPhotoPicker(
+        onLibrary: { [weak self] providers in self?.addLibrary(providers) },
+        onCamera: { [weak self] image in self?.addCamera(image) })
 
     private var viewController: (UIViewController & Visitable)? {
         delegate?.destination as? UIViewController & Visitable
@@ -29,9 +38,10 @@ final class ComposerComponent: BridgeComponent {
             resignWebEditing()
         case "sent":
             guard let data: ComposerSent = message.data(), let bar, let sessionId = state.sessionId else { return }
-            if state.sending.sent(ok: data.ok, current: bar.text) {
+            if state.sending.sent(ok: data.ok, current: bar.text, photos: state.photos.ids) {
                 bar.text = ""
                 drafts[sessionId] = ""
+                state.photos = ComposerPhotos()
             }
             bar.isSending = false
         case "edit":
@@ -69,11 +79,11 @@ final class ComposerComponent: BridgeComponent {
     }
 
     private func send() {
-        guard let bar, !state.sending.isSending, bar.hasText else { return }
-        log.debug("composer: send")
-        state.sending.send(bar.text)
+        guard let bar, !state.sending.isSending, state.photos.canSend(text: bar.text) else { return }
+        log.debug("composer: send, \(self.state.photos.ids.count) photos")
+        state.sending.send(bar.text, photos: state.photos.ids)
         bar.isSending = true
-        reply(to: "connect", with: ComposerSend(text: bar.text)) { [weak self] result in
+        reply(to: "connect", with: ComposerSend(text: bar.text, images: state.photos.images)) { [weak self] result in
             guard case .success(true) = result else {
                 log.error("composer: reply not sent")
                 Task { @MainActor in
@@ -83,6 +93,67 @@ final class ComposerComponent: BridgeComponent {
                 return
             }
         }
+    }
+
+    /// Photo Library (no permission needed) or Take Photo (the camera; `NSCameraUsageDescription`), spec NV-19.
+    private func presentPicker(camera: Bool) {
+        guard let viewController, state.photos.remaining > 0 else { return }
+        viewController.present(camera ? picker.camera() : picker.library(limit: state.photos.remaining), animated: true)
+    }
+
+    /// Each picked photo shows as a loading thumbnail until its scaled-down JPEG is in. A library photo is read from
+    /// its file and scaled by ImageIO, so a 48 MP photo is never decoded at full size.
+    private func addLibrary(_ providers: [NSItemProvider]) {
+        for provider in providers {
+            guard let id = state.photos.add() else { break }
+            provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] url, _ in
+                let photo = url.flatMap(Self.prepare(file:))  // the file is gone once this returns
+                Task { @MainActor in self?.loaded(id, photo) }
+            }
+        }
+    }
+
+    private func addCamera(_ image: UIImage) {
+        guard let id = state.photos.add() else { return }
+        Task.detached { [weak self] in
+            let photo = Self.prepare(image)
+            await self?.loaded(id, photo)
+        }
+    }
+
+    private func loaded(_ id: UUID, _ photo: (jpeg: Data, thumbnail: UIImage)?) {
+        if photo == nil { log.error("composer: photo not loaded") }
+        bar?.thumbnails[id] = photo?.thumbnail
+        state.photos.loaded(id, jpeg: photo?.jpeg)
+    }
+
+    /// A library photo, its long side at most 2048 px and upright (the EXIF orientation applied).
+    nonisolated private static func prepare(file: URL) -> (jpeg: Data, thumbnail: UIImage)? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: ComposerImage.maxSide,
+              ] as CFDictionary) else { return nil }
+        return encode(UIImage(cgImage: image))
+    }
+
+    /// A camera photo, scaled to its long side at most 2048 px; drawing it applies its orientation.
+    nonisolated private static func prepare(_ image: UIImage) -> (jpeg: Data, thumbnail: UIImage)? {
+        let pixels = ComposerImage.scaledSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+        let size = CGSize(width: pixels.width, height: pixels.height)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return encode(UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) })
+    }
+
+    /// The JPEG sent, so a HEIC never reaches the server and the bridge reply stays small; and a thumbnail whose short
+    /// side is 128 px (the tile fills with it).
+    nonisolated private static func encode(_ scaled: UIImage) -> (jpeg: Data, thumbnail: UIImage)? {
+        guard let jpeg = scaled.jpegData(compressionQuality: 0.8) else { return nil }
+        let factor = min(1, 128 / min(scaled.size.width, scaled.size.height))
+        let thumbnail = scaled.preparingThumbnail(of: CGSize(width: scaled.size.width * factor, height: scaled.size.height * factor))
+        return (jpeg, thumbnail ?? scaled)
     }
 
     /// The bar on the keyboard layout guide, and Hotwire's visitable view (which holds the web view) ending above it.
@@ -96,44 +167,59 @@ final class ComposerComponent: BridgeComponent {
             self?.drafts[sessionId] = text
         }
         bar.onSend = { [weak self] in self?.send() }
+        bar.onPick = { [weak self] camera in self?.presentPicker(camera: camera) }
+        bar.onRemovePhoto = { [weak self] id in self?.state.photos.remove(id) }
+        bar.photos = { [weak self] in self?.state.photos ?? ComposerPhotos() }
         view.addSubview(bar)
         view.constraints.filter { $0.firstItem === visitableView && $0.firstAttribute == .bottom }.forEach { $0.isActive = false }
+        // In landscape with the keyboard open the text box gives way down to one line, so some of the conversation
+        // stays visible; only the photos' row may take from those 80 pt.
+        let pageRoom = bar.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 80)
+        pageRoom.priority = .required - 1
         NSLayoutConstraint.activate([
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             bar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
             bar.background.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             visitableView.bottomAnchor.constraint(equalTo: bar.topAnchor),
-            // In landscape with the keyboard open the text box gives way, so some of the conversation stays visible.
-            bar.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 80),
+            pageRoom,
         ])
         self.bar = bar
         return bar
     }
 }
 
-/// The Composer's view: a 17 pt text box that grows to six lines and then scrolls, and Send. Return is a new line;
-/// Cmd+Return (a hardware keyboard) sends.
+/// The Composer's view: the photo button, a 17 pt text box that grows to six lines and then scrolls, and Send; the
+/// photos attached show as thumbnails above the text box. Return is a new line; Cmd+Return (a hardware keyboard) sends.
 final class ComposerBar: UIView, UITextViewDelegate {
     var onChange: (String) -> Void = { _ in }
     var onSend: () -> Void = {}
+    /// true: Take Photo, false: Photo Library.
+    var onPick: (Bool) -> Void = { _ in }
+    var onRemovePhoto: (UUID) -> Void = { _ in }
 
     /// Reaches from the bar's top to the screen's bottom, behind the home indicator and the keyboard's edge.
     let background = UIView()
     private let textView = ComposerTextView()
     private let placeholderLabel = UILabel()
     private let sendButton = UIButton(configuration: .filled())
+    private let photoButton = UIButton(configuration: .plain())
+    private let photoRow = UIStackView()
+    private static let thumbnailSide: CGFloat = 64
+    private lazy var textTop = textView.topAnchor.constraint(equalTo: topAnchor, constant: 8)
     private lazy var maxTextHeight = textView.font!.lineHeight * 6 + textView.textContainerInset.top + textView.textContainerInset.bottom
-    /// The text's height up to six lines; below required, so the web view's room wins (landscape).
+    /// The text's height up to six lines; below the web view's room, which wins (landscape).
     private lazy var textHeight: NSLayoutConstraint = {
         let height = textView.heightAnchor.constraint(equalToConstant: 36)
-        height.priority = .required - 1
+        height.priority = .required - 2
         return height
     }()
 
     var isEditing: Bool { textView.isFirstResponder }
 
-    var hasText: Bool { !textView.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// The photos attached, read from the component; a loaded one shows its thumbnail, one still loading a spinner.
+    var photos: () -> ComposerPhotos = { ComposerPhotos() }
+    var thumbnails: [UUID: UIImage] = [:]
 
     /// After an `edit`: the text box has the keyboard, the cursor at the end (as the web text box does).
     func edit() {
@@ -194,6 +280,27 @@ final class ComposerBar: UIView, UITextViewDelegate {
         sendButton.addAction(UIAction { [weak self] _ in self?.onSend() }, for: .primaryActionTriggered)
         addSubview(sendButton)
 
+        photoButton.translatesAutoresizingMaskIntoConstraints = false
+        photoButton.configuration?.image = UIImage(systemName: "photo.on.rectangle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20))
+        photoButton.accessibilityLabel = String(localized: "composer.photo", defaultValue: "Add Photo")
+        photoButton.showsMenuAsPrimaryAction = true
+        // Built at each tap: whether there is a camera is asked then.
+        photoButton.menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
+            var items = [UIAction(title: String(localized: "composer.photoLibrary", defaultValue: "Photo Library"),
+                                  image: UIImage(systemName: "photo.on.rectangle")) { _ in self?.onPick(false) }]
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                items.append(UIAction(title: String(localized: "composer.takePhoto", defaultValue: "Take Photo"),
+                                      image: UIImage(systemName: "camera")) { _ in self?.onPick(true) })
+            }
+            completion(items)
+        }])
+        addSubview(photoButton)
+
+        photoRow.translatesAutoresizingMaskIntoConstraints = false
+        photoRow.spacing = 8
+        photoRow.isHidden = true
+        addSubview(photoRow)
+
         let margins = safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             background.topAnchor.constraint(equalTo: topAnchor),
@@ -204,10 +311,20 @@ final class ComposerBar: UIView, UITextViewDelegate {
             separator.trailingAnchor.constraint(equalTo: background.trailingAnchor),
             separator.heightAnchor.constraint(equalToConstant: 0.5),
 
-            textView.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            photoButton.leadingAnchor.constraint(equalTo: margins.leadingAnchor, constant: 4),
+            photoButton.bottomAnchor.constraint(equalTo: textView.bottomAnchor),
+            photoButton.widthAnchor.constraint(equalToConstant: 44),
+            photoButton.heightAnchor.constraint(equalToConstant: 36),
+
+            photoRow.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            photoRow.leadingAnchor.constraint(equalTo: textView.leadingAnchor),
+            photoRow.heightAnchor.constraint(equalToConstant: Self.thumbnailSide),
+
+            textTop,
             textView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
-            textView.leadingAnchor.constraint(equalTo: margins.leadingAnchor, constant: 12),
+            textView.leadingAnchor.constraint(equalTo: photoButton.trailingAnchor, constant: 4),
             textHeight,
+            textView.heightAnchor.constraint(greaterThanOrEqualToConstant: 24),  // one line, always
 
             sendButton.leadingAnchor.constraint(equalTo: textView.trailingAnchor, constant: 8),
             sendButton.trailingAnchor.constraint(equalTo: margins.trailingAnchor, constant: -12),
@@ -245,7 +362,65 @@ final class ComposerBar: UIView, UITextViewDelegate {
     }
 
     private func updateSend() {
-        sendButton.isEnabled = !isSending && hasText
+        let photos = photos()
+        sendButton.isEnabled = !isSending && photos.canSend(text: textView.text)
+        photoButton.isEnabled = photos.remaining > 0
+    }
+
+    func photosChanged() {
+        let photos = photos()
+        thumbnails = thumbnails.filter { photos.ids.contains($0.key) }
+        photoRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for id in photos.ids { photoRow.addArrangedSubview(thumbnail(id)) }
+        photoRow.isHidden = photos.isEmpty
+        textTop.constant = photos.isEmpty ? 8 : 8 + Self.thumbnailSide + 8
+        updateSend()
+    }
+
+    /// A photo's thumbnail (a spinner while it loads) with ✕ in its corner, which drops it.
+    private func thumbnail(_ id: UUID) -> UIView {
+        let side = Self.thumbnailSide
+        let view = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = .secondarySystemBackground
+        view.layer.cornerRadius = 10
+        view.layer.cornerCurve = .continuous
+        view.clipsToBounds = true
+        let content: UIView
+        if let image = thumbnails[id] {
+            let imageView = UIImageView(image: image)
+            imageView.contentMode = .scaleAspectFill
+            content = imageView
+        } else {
+            let spinner = UIActivityIndicatorView(style: .medium)
+            spinner.startAnimating()
+            content = spinner
+        }
+        content.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(content)
+
+        let remove = UIButton(configuration: .plain())
+        remove.translatesAutoresizingMaskIntoConstraints = false
+        remove.configuration?.image = UIImage(systemName: "xmark.circle.fill")
+        remove.configuration?.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(paletteColors: [.white, .black.withAlphaComponent(0.6)])
+        remove.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 12, bottom: 12, trailing: 4)
+        remove.accessibilityLabel = String(localized: "composer.removePhoto", defaultValue: "Remove Photo")
+        remove.addAction(UIAction { [weak self] _ in self?.onRemovePhoto(id) }, for: .primaryActionTriggered)
+        view.addSubview(remove)
+
+        NSLayoutConstraint.activate([
+            view.widthAnchor.constraint(equalToConstant: side),
+            view.heightAnchor.constraint(equalToConstant: side),
+            content.topAnchor.constraint(equalTo: view.topAnchor),
+            content.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            remove.topAnchor.constraint(equalTo: view.topAnchor),
+            remove.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            remove.widthAnchor.constraint(equalToConstant: 40),
+            remove.heightAnchor.constraint(equalToConstant: 40),
+        ])
+        return view
     }
 }
 
@@ -261,4 +436,43 @@ final class ComposerTextView: UITextView {
     }
 
     @objc private func commandReturn() { onCommandReturn() }
+}
+
+/// The pickers behind the photo button (spec NV-19): the library hands over item providers, the camera its image.
+@MainActor
+final class ComposerPhotoPicker: NSObject, PHPickerViewControllerDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    private let onLibrary: ([NSItemProvider]) -> Void
+    private let onCamera: (UIImage) -> Void
+
+    init(onLibrary: @escaping ([NSItemProvider]) -> Void, onCamera: @escaping (UIImage) -> Void) {
+        (self.onLibrary, self.onCamera) = (onLibrary, onCamera)
+    }
+
+    func library(limit: Int) -> UIViewController {
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = limit
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = self
+        return picker
+    }
+
+    func camera() -> UIViewController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = self
+        return picker
+    }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        onLibrary(results.map(\.itemProvider))
+    }
+
+    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        picker.dismiss(animated: true)
+        if let image = info[.originalImage] as? UIImage { onCamera(image) }
+    }
+
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { picker.dismiss(animated: true) }
 }
