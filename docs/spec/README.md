@@ -31,7 +31,7 @@ How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
 ### Bridge Components
 
-`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages the Command Center's `docs/plans/native-session-chat.md`, "The Composer contract", defines: `connect` `{sessionId, placeholder}`, the reply `{text, images: []}`, `sent` `{ok}` (`ok: true` also for a send the Send Queue holds), and `edit` `{text}` from the page when the Send Queue's Edit takes a queued send back (NV-17; agreed with the Command Center via Handoff, 2026-11-27, after the plan). A change to their names or data is agreed with the Command Center first.
+`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages the Command Center's `docs/plans/native-session-chat.md`, "The Composer contract", defines: `connect` `{sessionId, placeholder, commands}` (`commands`: `[{name, hint, description}]`, `hint` and `description` may be null, empty for a Codex or agy Session; proposed to the Command Center by Handoff, 2026-11-29; optional until it ships, the app reads a missing one as none; NV-21), the reply `{text, images: []}`, `sent` `{ok}` (`ok: true` also for a send the Send Queue holds), and `edit` `{text}` from the page when the Send Queue's Edit takes a queued send back (NV-17; agreed with the Command Center via Handoff, 2026-11-27, after the plan). A change to their names or data is agreed with the Command Center first.
 
 ### Auth
 
@@ -96,6 +96,7 @@ Recorded defaults.
 | `NSCameraUsageDescription` | CC uses the camera when you take a photo to send to a Session. | iOS's camera permission prompt, on Take Photo in the Session Chat (added 2026-11-27, awaiting approval) |
 | `composer.photo` | Add Photo | The Composer's photo button, for VoiceOver (added 2026-11-28, awaiting approval) |
 | `composer.photoLibrary`, `composer.takePhoto` | Photo Library, Take Photo | The photo button's menu in the Composer (added 2026-11-28, awaiting approval) |
+| `composer.commands` | Commands | The slash command list above the Composer's bar, its name for VoiceOver (added 2026-11-29, awaiting approval) |
 | `composer.removePhoto` | Remove Photo | The ✕ on a photo's thumbnail in the Composer, for VoiceOver (added 2026-11-28, awaiting approval) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |

@@ -6,6 +6,10 @@ Terms of the Command Center iOS app. Terms of the Command Center itself (Main Op
 The Main Operator's iPhone app for the Command Center: the whole web UI, plus App Pushes for system alerts and the Needs-you Card. Used by the Main Operator alone, installed through TestFlight.
 _Avoid_: iOS client, wrapper
 
+**Slash Command List**:
+The list of a Session's skills and Claude Code commands above the Composer's bar while its text is `/` and part of a name; a tap fills in `/name `. The web Session Chat has the same list; the Composer shows it from the `commands` its `connect` message carries.
+_Avoid_: command palette, autocomplete
+
 **Needs-you Card**:
 The Companion App's Live Activity on the Lock Screen, also shown in the paired Apple Watch's Smart Stack: how many Needs you entries are open and the top one. Tapping it opens that entry (on the watch: offers to open it on the iPhone).
 _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)

@@ -93,10 +93,48 @@ public struct MenuSelection: Encodable, Sendable {
 public struct ComposerConnect: Decodable, Equatable, Sendable {
     public let sessionId: String
     public let placeholder: String
+    /// The Session's slash commands; none when the Command Center doesn't send them yet, or for a Codex or agy Session.
+    public let commands: [ComposerCommand]
 
-    public init(sessionId: String, placeholder: String) {
-        (self.sessionId, self.placeholder) = (sessionId, placeholder)
+    public init(sessionId: String, placeholder: String, commands: [ComposerCommand] = []) {
+        (self.sessionId, self.placeholder, self.commands) = (sessionId, placeholder, commands)
     }
+
+    private enum CodingKeys: String, CodingKey { case sessionId, placeholder, commands }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        (sessionId, placeholder) = (try c.decode(String.self, forKey: .sessionId), try c.decode(String.self, forKey: .placeholder))
+        // Lenient: one malformed entry must not take the whole Composer down with it, so the list is simply none.
+        commands = (try? c.decodeIfPresent([ComposerCommand].self, forKey: .commands)) ?? []
+    }
+}
+
+/// One skill or Claude Code command of the slash command list (the Command Center's `SlashCommands.for`).
+public struct ComposerCommand: Decodable, Equatable, Sendable {
+    public let name: String
+    public let hint: String?
+    public let description: String?
+
+    public init(name: String, hint: String? = nil, description: String? = nil) {
+        (self.name, self.hint, self.description) = (name, hint, description)
+    }
+
+    /// The most rows the list shows.
+    public static let maxRows = 8
+
+    /// The rows for the text box's `text`, as the web's `slash_commands_controller.js` picks them: only `/` and part of
+    /// a name (`^/([\w:-]*)$`), compared in lower case; names that start with it first, then names that contain it.
+    public static func matching(_ text: String, in commands: [ComposerCommand]) -> [ComposerCommand] {
+        guard text.wholeMatch(of: /\/([\w:-]*)/) != nil else { return [] }
+        let typed = text.dropFirst().lowercased()
+        let starts = commands.filter { $0.name.lowercased().hasPrefix(typed) }
+        let contains = commands.filter { !$0.name.lowercased().hasPrefix(typed) && $0.name.lowercased().contains(typed) }
+        return Array((starts + contains).prefix(maxRows))
+    }
+
+    /// The text box after a tap: the name and a space for its arguments, which closes the list.
+    public var filled: String { "/\(name) " }
 }
 
 /// `sent`, when the page's POST ends (or at once, when its validity check fails).
@@ -214,6 +252,7 @@ public struct ComposerEdit: Decodable, Sendable {
 /// The Composer across page loads: the Session it shows, its photos and its send.
 public struct ComposerState: Sendable {
     public private(set) var sessionId: String?
+    public private(set) var commands: [ComposerCommand] = []
     public var sending = ComposerSending()
     public var photos = ComposerPhotos()
 
@@ -223,6 +262,7 @@ public struct ComposerState: Sendable {
     /// Session, the box's `current` text on a reload of the same one. Another Session drops the photos.
     public mutating func connect(_ data: ComposerConnect, current: String, drafts: ComposerDrafts) -> String {
         sending = ComposerSending()
+        commands = data.commands
         guard sessionId != data.sessionId else { return current }
         sessionId = data.sessionId
         photos = ComposerPhotos()
