@@ -81,10 +81,10 @@ app.register("bridge--menu", MenuController)
 // The Command Center's controllers/bridge/composer_controller.js (docs/plans/native-session-chat.md).
 class ComposerController extends BridgeComponent {
   static component = "composer"
-  static values = { sessionId: String }
+  static values = { sessionId: String, commands: Array }  // commands: proposed to the Command Center (spec NV-21)
   connect() {
     super.connect()
-    this.send("connect", { sessionId: this.sessionIdValue, placeholder: this.element.elements.text.placeholder }, (message) => this.compose(message))
+    this.send("connect", { sessionId: this.sessionIdValue, placeholder: this.element.elements.text.placeholder, commands: this.commandsValue }, (message) => this.compose(message))
   }
   compose({ data: { text, images = [] } }) {
     this.element.elements.text.value = text || ""
@@ -172,6 +172,7 @@ def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #c
                 f'<div id="chat-error" style="color:#b91c1c">{shown}</div>'
                 f'<form id="composer" method="post" action="{path}" enctype="multipart/form-data" data-controller="bridge--composer"'
                 f' data-bridge--composer-session-id-value="{sid}"'
+                f' data-bridge--composer-commands-value="{html.escape(json.dumps(SLASH_COMMANDS))}"'
                 ' data-action="turbo:submit-end->bridge--composer#sent send-queue:edit->bridge--composer#edit">'
                 '<textarea name="text" rows="1" aria-label="Message" placeholder="Message the Orchestrator" style="width:100%;font-size:16px"></textarea>'
                 '<label style="display:inline-block;min-width:44px;min-height:44px;border:1px solid #ccc">📷'
@@ -196,6 +197,20 @@ def session_row(title, action, confirm):  # _session.html.erb: a row whose swipe
             f'<button data-bridge--menu-target="item" data-bridge-title="{action.title()}" data-bridge-destructive="true">{action.title()}</button>'
             '</form></span></div>')
 
+
+# The Session's slash commands as the Command Center's SlashCommands.for sends them (sorted by name; hint and description may be null).
+SLASH_COMMANDS = [
+    {"name": "clear", "hint": None, "description": "Clear conversation history and free up context"},
+    {"name": "commit", "hint": "[message]", "description": "Commit the changes on this branch"},
+    {"name": "compact", "hint": "[instructions]", "description": "Clear history but keep a summary in context. Optional: tell it what to focus on in the summary"},
+    {"name": "config", "hint": None, "description": None},
+    {"name": "context", "hint": None, "description": "Show what fills the context window"},
+    {"name": "help", "hint": None, "description": None},
+    {"name": "ponytail:ponytail-review", "hint": "[path]", "description": "Review for over-engineering"},
+    {"name": "record", "hint": "<topic>", "description": "Write a Session Note"},
+    {"name": "review", "hint": "[PR number]", "description": "Review a pull request"},
+    {"name": "simplify", "hint": None, "description": "Simplify the changed code"},
+]
 
 WORKER_CARD = (session_row("Worker bridge-components-a4b2", "end", "End Worker bridge-components-a4b2? Its pane closes; the worktree stays.")
                + session_row("Stray Session", "stop", "Stop this Stray Session? Only works while it is idle; its pane stays at the shell."))

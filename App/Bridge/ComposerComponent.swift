@@ -33,6 +33,7 @@ final class ComposerComponent: BridgeComponent {
             guard let data: ComposerConnect = message.data(), let bar = bar ?? installBar() else { return }
             bar.text = state.connect(data, current: bar.text, drafts: drafts)
             bar.placeholder = data.placeholder
+            bar.updateCommandList()
             bar.isSending = false
             followKeyboardSwipe(true)
             resignWebEditing()
@@ -170,6 +171,13 @@ final class ComposerComponent: BridgeComponent {
         bar.onPick = { [weak self] camera in self?.presentPicker(camera: camera) }
         bar.onRemovePhoto = { [weak self] id in self?.state.photos.remove(id) }
         bar.photos = { [weak self] in self?.state.photos ?? ComposerPhotos() }
+        bar.commands = { [weak self] in self?.state.commands ?? [] }
+        bar.onPickCommand = { [weak self] command in
+            guard let bar = self?.bar, let sessionId = self?.state.sessionId else { return }
+            bar.text = command.filled
+            self?.drafts[sessionId] = bar.text
+            bar.edit()
+        }
         view.addSubview(bar)
         view.constraints.filter { $0.firstItem === visitableView && $0.firstAttribute == .bottom }.forEach { $0.isActive = false }
         // In landscape with the keyboard open the text box gives way down to one line, so some of the conversation
@@ -197,6 +205,14 @@ final class ComposerBar: UIView, UITextViewDelegate {
     /// true: Take Photo, false: Photo Library.
     var onPick: (Bool) -> Void = { _ in }
     var onRemovePhoto: (UUID) -> Void = { _ in }
+    var onPickCommand: (ComposerCommand) -> Void = { _ in }
+
+    /// The Session's slash commands, read from the component; the list above the bar shows the rows the text matches (NV-21).
+    var commands: () -> [ComposerCommand] = { [] }
+    private let commandScroll = UIScrollView()
+    private let commandStack = UIStackView()
+    private var shownCommands: [ComposerCommand] = []
+    private lazy var commandHeight = commandScroll.heightAnchor.constraint(equalToConstant: 0)
 
     /// Reaches from the bar's top to the screen's bottom, behind the home indicator and the keyboard's edge.
     let background = UIView()
@@ -207,6 +223,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
     private let photoRow = UIStackView()
     private static let thumbnailSide: CGFloat = 64
     private lazy var textTop = textView.topAnchor.constraint(equalTo: topAnchor, constant: 8)
+    private lazy var photoTop = photoRow.topAnchor.constraint(equalTo: topAnchor, constant: 8)
     private lazy var maxTextHeight = textView.font!.lineHeight * 6 + textView.textContainerInset.top + textView.textContainerInset.bottom
     /// The text's height up to six lines; below the web view's room, which wins (landscape).
     private lazy var textHeight: NSLayoutConstraint = {
@@ -301,6 +318,16 @@ final class ComposerBar: UIView, UITextViewDelegate {
         photoRow.isHidden = true
         addSubview(photoRow)
 
+        commandStack.translatesAutoresizingMaskIntoConstraints = false
+        commandStack.axis = .vertical
+        commandStack.isAccessibilityElement = false
+        commandStack.accessibilityContainerType = .list
+        commandStack.accessibilityLabel = String(localized: "composer.commands", defaultValue: "Commands")
+        commandScroll.translatesAutoresizingMaskIntoConstraints = false
+        commandScroll.isHidden = true
+        commandScroll.addSubview(commandStack)
+        addSubview(commandScroll)
+
         let margins = safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             background.topAnchor.constraint(equalTo: topAnchor),
@@ -316,7 +343,15 @@ final class ComposerBar: UIView, UITextViewDelegate {
             photoButton.widthAnchor.constraint(equalToConstant: 44),
             photoButton.heightAnchor.constraint(equalToConstant: 36),
 
-            photoRow.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            commandScroll.topAnchor.constraint(equalTo: topAnchor),
+            commandScroll.leadingAnchor.constraint(equalTo: leadingAnchor),
+            commandScroll.trailingAnchor.constraint(equalTo: trailingAnchor),
+            commandHeight,
+            commandStack.topAnchor.constraint(equalTo: commandScroll.contentLayoutGuide.topAnchor),
+            commandStack.bottomAnchor.constraint(equalTo: commandScroll.contentLayoutGuide.bottomAnchor),
+            commandStack.leadingAnchor.constraint(equalTo: commandScroll.frameLayoutGuide.leadingAnchor),
+            commandStack.trailingAnchor.constraint(equalTo: commandScroll.frameLayoutGuide.trailingAnchor),
+            photoTop,
             photoRow.leadingAnchor.constraint(equalTo: textView.leadingAnchor),
             photoRow.heightAnchor.constraint(equalToConstant: Self.thumbnailSide),
 
@@ -343,6 +378,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        sizeCommandList()
         textChanged()  // the width changed (a rotation, iPad split view): the six lines may now fit, or not
     }
 
@@ -359,6 +395,92 @@ final class ComposerBar: UIView, UITextViewDelegate {
         let height = max(36, min(fits.rounded(.up), maxTextHeight))
         if textHeight.constant != height { textHeight.constant = height }
         updateSend()
+        updateCommandList()
+    }
+
+    /// The rows for the text now, rebuilt only when they differ (layout calls this too).
+    func updateCommandList() {
+        let rows = ComposerCommand.matching(textView.text, in: commands())
+        guard rows != shownCommands else { return }
+        shownCommands = rows
+        commandStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for command in rows { commandStack.addArrangedSubview(commandRow(command)) }
+        commandScroll.isHidden = rows.isEmpty
+        commandScroll.contentOffset = .zero
+        sizeCommandList()
+        offsetForTopViews()
+    }
+
+    /// The list's height: its rows, at most half the room between the navigation bar and the bar without the list
+    /// (the keyboard's top or the screen's bottom, less the text box and the photos).
+    private func sizeCommandList() {
+        guard let superview, !shownCommands.isEmpty else { return setCommandHeight(0) }
+        let photosRow = photos().isEmpty ? 0 : Self.thumbnailSide + 8
+        let barWithoutList = textHeight.constant + 16 + photosRow
+        let room = superview.keyboardLayoutGuide.layoutFrame.minY - superview.safeAreaInsets.top - barWithoutList
+        setCommandHeight(min(commandStack.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height, max(0, room / 2)))
+    }
+
+    private func setCommandHeight(_ height: CGFloat) {
+        guard commandHeight.constant != height else { return }
+        commandHeight.constant = height
+        offsetForTopViews()
+    }
+
+    /// The photos and the text box sit under the list.
+    private func offsetForTopViews() {
+        photoTop.constant = commandHeight.constant + 8
+        textTop.constant = commandHeight.constant + (photos().isEmpty ? 8 : 8 + Self.thumbnailSide + 8)
+    }
+
+    /// One row, at least 44 pt: `/name` monospaced and its hint in secondary colour, the description below.
+    private func commandRow(_ command: ComposerCommand) -> UIView {
+        let name = UILabel()
+        name.font = .monospacedSystemFont(ofSize: 16, weight: .semibold)
+        name.text = "/" + command.name
+        name.setContentHuggingPriority(.required, for: .horizontal)
+        let hint = UILabel()
+        hint.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
+        hint.textColor = .secondaryLabel
+        hint.text = command.hint
+        hint.lineBreakMode = .byTruncatingTail
+        let top = UIStackView(arrangedSubviews: [name, hint])
+        top.spacing = 8
+        let rows = UIStackView(arrangedSubviews: [top])
+        rows.axis = .vertical
+        rows.spacing = 2
+        rows.isUserInteractionEnabled = false
+        if let description = command.description {
+            let label = UILabel()
+            label.font = .systemFont(ofSize: 13)
+            label.textColor = .secondaryLabel
+            label.numberOfLines = 2
+            label.text = description
+            rows.addArrangedSubview(label)
+        }
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        let row = UIControl()
+        row.addSubview(rows)
+        let separator = UIView()
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        separator.backgroundColor = .separator
+        row.addSubview(separator)
+        NSLayoutConstraint.activate([
+            rows.topAnchor.constraint(equalTo: row.topAnchor, constant: 6),
+            rows.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -6),
+            rows.leadingAnchor.constraint(equalTo: row.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            rows.trailingAnchor.constraint(equalTo: row.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            row.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            separator.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 16),
+            separator.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+            separator.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+            separator.heightAnchor.constraint(equalToConstant: 0.5),
+        ])
+        row.isAccessibilityElement = true
+        row.accessibilityTraits = .button
+        row.accessibilityLabel = [name.text, command.hint, command.description].compactMap { $0 }.joined(separator: ", ")
+        row.addAction(UIAction { [weak self] _ in self?.onPickCommand(command) }, for: .touchUpInside)
+        return row
     }
 
     private func updateSend() {
@@ -373,7 +495,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         photoRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for id in photos.ids { photoRow.addArrangedSubview(thumbnail(id)) }
         photoRow.isHidden = photos.isEmpty
-        textTop.constant = photos.isEmpty ? 8 : 8 + Self.thumbnailSide + 8
+        offsetForTopViews()
         updateSend()
     }
 

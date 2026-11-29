@@ -6,6 +6,7 @@
     "error.retry" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } } } },
     "lock.reason" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock CC" } } } },
     "lock.unlock" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock CC" } } } },
+    "composer.commands" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Commands" } } } },
     "composer.message" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Message" } } } },
     "composer.photo" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Photo" } } } },
     "composer.photoLibrary" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Photo Library" } } } },

@@ -266,4 +266,61 @@ struct ComposerBridgeTests {
         #expect(edit.appended(to: "mine") == "mine\nqueued one")
         #expect(ComposerEdit(text: "").appended(to: "mine") == "mine")
     }
+
+    // The slash command list (NV-21).
+
+    @Test func connectCarriesTheCommandsAndMissingMeansNone() throws {
+        let with: ComposerConnect = try decode(#"{"sessionId":"a","placeholder":"","commands":[{"name":"compact","hint":"[focus]","description":"Compact"},{"name":"clear","hint":null,"description":null},{"name":"bare"}]}"#)
+        #expect(with.commands == [
+            ComposerCommand(name: "compact", hint: "[focus]", description: "Compact"),
+            ComposerCommand(name: "clear", hint: nil, description: nil),
+            ComposerCommand(name: "bare", hint: nil, description: nil),
+        ])
+        let without: ComposerConnect = try decode(#"{"sessionId":"a","placeholder":""}"#)
+        #expect(without.commands.isEmpty)
+    }
+
+    private static func commands(_ names: String...) -> [ComposerCommand] { names.map { ComposerCommand(name: $0) } }
+
+    @Test func listShowsForASlashAndPartOfANameOnly() {
+        let all = Self.commands("clear", "compact", "review")
+        func names(_ text: String) -> [String] { ComposerCommand.matching(text, in: all).map(\.name) }
+        #expect(names("/") == ["clear", "compact", "review"])
+        #expect(names("/CO") == ["compact"])
+        #expect(names("/zzz").isEmpty)  // no match
+        #expect(names("/compact ").isEmpty)  // a space closes it
+        #expect(names("/co\nx").isEmpty)  // a second line
+        #expect(names("co").isEmpty)  // no leading slash
+        #expect(names("").isEmpty)
+        #expect(names("/a:b-c_1").isEmpty)  // allowed characters, no such name
+    }
+
+    @Test func namesStartingWithComeBeforeNamesContaining() {
+        let all = Self.commands("recompact", "compact", "x-co", "co")
+        #expect(ComposerCommand.matching("/co", in: all).map(\.name) == ["compact", "co", "recompact", "x-co"])
+    }
+
+    @Test func listHoldsAtMostEight() {
+        let all = (1...12).map { ComposerCommand(name: "c\($0 < 10 ? "0" : "")\($0)") }
+        #expect(ComposerCommand.matching("/", in: all).map(\.name) == (1...8).map { "c0\($0)" })
+    }
+
+    @Test func pickingFillsNameAndSpace() {
+        #expect(ComposerCommand(name: "review").filled == "/review ")
+        #expect(ComposerCommand.matching(ComposerCommand(name: "review").filled, in: Self.commands("review")).isEmpty)
+    }
+
+    @Test func connectKeepsTheCommandsOfTheCurrentSession() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ComposerCommandsTests"))
+        defaults.removePersistentDomain(forName: "ComposerCommandsTests")
+        let drafts = ComposerDrafts(defaults)
+        var state = ComposerState()
+        let a = Self.commands("one")
+        _ = state.connect(ComposerConnect(sessionId: "a", placeholder: "", commands: a), current: "", drafts: drafts)
+        #expect(state.commands == a)
+        _ = state.connect(ComposerConnect(sessionId: "a", placeholder: "", commands: Self.commands("one", "two")), current: "", drafts: drafts)
+        #expect(state.commands.count == 2)  // a reload refreshes them
+        _ = state.connect(ComposerConnect(sessionId: "b", placeholder: ""), current: "", drafts: drafts)
+        #expect(state.commands.isEmpty)  // another Session replaces them
+    }
 }
