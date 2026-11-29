@@ -105,7 +105,8 @@ public struct ComposerConnect: Decodable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         (sessionId, placeholder) = (try c.decode(String.self, forKey: .sessionId), try c.decode(String.self, forKey: .placeholder))
-        commands = try c.decodeIfPresent([ComposerCommand].self, forKey: .commands) ?? []
+        // Lenient: one malformed entry must not take the whole Composer down with it, so the list is simply none.
+        commands = (try? c.decodeIfPresent([ComposerCommand].self, forKey: .commands)) ?? []
     }
 }
 

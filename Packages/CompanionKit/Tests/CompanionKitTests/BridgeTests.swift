@@ -280,6 +280,18 @@ struct ComposerBridgeTests {
         #expect(without.commands.isEmpty)
     }
 
+    /// A malformed `commands` must not take the Composer down: connect still decodes, with no list.
+    @Test func malformedCommandsDecodeAsNone() throws {
+        for commands in [#"[{"name":"a","hint":5}]"#, #"[{"hint":"x"}]"#, #"{"name":"a"}"#, "null"] {
+            let data: ComposerConnect = try decode(#"{"sessionId":"a","placeholder":"Message","commands":\#(commands)}"#)
+            #expect(data == ComposerConnect(sessionId: "a", placeholder: "Message"))
+        }
+    }
+
+    @Test func listMatchesInLowerCase() {
+        #expect(ComposerCommand.matching("/rev", in: Self.commands("Review")).map(\.name) == ["Review"])
+    }
+
     private static func commands(_ names: String...) -> [ComposerCommand] { names.map { ComposerCommand(name: $0) } }
 
     @Test func listShowsForASlashAndPartOfANameOnly() {

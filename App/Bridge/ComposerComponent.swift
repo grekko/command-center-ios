@@ -33,7 +33,6 @@ final class ComposerComponent: BridgeComponent {
             guard let data: ComposerConnect = message.data(), let bar = bar ?? installBar() else { return }
             bar.text = state.connect(data, current: bar.text, drafts: drafts)
             bar.placeholder = data.placeholder
-            bar.updateCommandList()
             bar.isSending = false
             followKeyboardSwipe(true)
             resignWebEditing()
@@ -181,7 +180,7 @@ final class ComposerComponent: BridgeComponent {
         view.addSubview(bar)
         view.constraints.filter { $0.firstItem === visitableView && $0.firstAttribute == .bottom }.forEach { $0.isActive = false }
         // In landscape with the keyboard open the text box gives way down to one line, so some of the conversation
-        // stays visible; only the photos' row may take from those 80 pt.
+        // stays visible; only the photos' row and the slash command list (one row at least) may take from those 80 pt.
         let pageRoom = bar.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 80)
         pageRoom.priority = .required - 1
         NSLayoutConstraint.activate([
@@ -399,7 +398,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
     }
 
     /// The rows for the text now, rebuilt only when they differ (layout calls this too).
-    func updateCommandList() {
+    private func updateCommandList() {
         let rows = ComposerCommand.matching(textView.text, in: commands())
         guard rows != shownCommands else { return }
         shownCommands = rows
@@ -408,17 +407,19 @@ final class ComposerBar: UIView, UITextViewDelegate {
         commandScroll.isHidden = rows.isEmpty
         commandScroll.contentOffset = .zero
         sizeCommandList()
-        offsetForTopViews()
     }
 
+    private static let rowHeight: CGFloat = 44
+
     /// The list's height: its rows, at most half the room between the navigation bar and the bar without the list
-    /// (the keyboard's top or the screen's bottom, less the text box and the photos).
+    /// (the keyboard's top or the screen's bottom, less the text box and the photos), but at least one whole row: in
+    /// landscape with the keyboard open it takes from the page's 80 pt (`pageRoom`), as the photos' row does.
     private func sizeCommandList() {
         guard let superview, !shownCommands.isEmpty else { return setCommandHeight(0) }
         let photosRow = photos().isEmpty ? 0 : Self.thumbnailSide + 8
         let barWithoutList = textHeight.constant + 16 + photosRow
         let room = superview.keyboardLayoutGuide.layoutFrame.minY - superview.safeAreaInsets.top - barWithoutList
-        setCommandHeight(min(commandStack.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height, max(0, room / 2)))
+        setCommandHeight(min(commandStack.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height, max(Self.rowHeight, room / 2)))
     }
 
     private func setCommandHeight(_ height: CGFloat) {
@@ -438,6 +439,8 @@ final class ComposerBar: UIView, UITextViewDelegate {
         let name = UILabel()
         name.font = .monospacedSystemFont(ofSize: 16, weight: .semibold)
         name.text = "/" + command.name
+        name.lineBreakMode = .byTruncatingMiddle
+        name.setContentCompressionResistancePriority(.required, for: .horizontal)  // the hint gives way first
         name.setContentHuggingPriority(.required, for: .horizontal)
         let hint = UILabel()
         hint.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
@@ -459,7 +462,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
             rows.addArrangedSubview(label)
         }
         rows.translatesAutoresizingMaskIntoConstraints = false
-        let row = UIControl()
+        let row = CommandRowControl()
         row.addSubview(rows)
         let separator = UIView()
         separator.translatesAutoresizingMaskIntoConstraints = false
@@ -470,7 +473,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
             rows.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -6),
             rows.leadingAnchor.constraint(equalTo: row.safeAreaLayoutGuide.leadingAnchor, constant: 16),
             rows.trailingAnchor.constraint(equalTo: row.safeAreaLayoutGuide.trailingAnchor, constant: -16),
-            row.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            row.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.rowHeight),
             separator.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 16),
             separator.trailingAnchor.constraint(equalTo: row.trailingAnchor),
             separator.bottomAnchor.constraint(equalTo: row.bottomAnchor),
@@ -543,6 +546,13 @@ final class ComposerBar: UIView, UITextViewDelegate {
             remove.heightAnchor.constraint(equalToConstant: 40),
         ])
         return view
+    }
+}
+
+/// A row of the slash command list: grey while pressed.
+final class CommandRowControl: UIControl {
+    override var isHighlighted: Bool {
+        didSet { backgroundColor = isHighlighted ? .systemGray5 : nil }
     }
 }
 
