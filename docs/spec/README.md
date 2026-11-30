@@ -93,11 +93,11 @@ Recorded defaults.
 | `error.retry` | Try again | Connection error screen |
 | `lock.unlock`, `lock.reason` | Unlock CC | The App Lock's button and the Face ID prompt's reason (approved 2026-11-08) |
 | `NSFaceIDUsageDescription` | CC asks for Face ID after five minutes away, before it shows the Command Center again. | iOS's Face ID permission prompt (approved 2026-11-08) |
-| `NSCameraUsageDescription` | CC uses the camera when you take a photo to send to a Session. | iOS's camera permission prompt, on Take Photo in the Session Chat (added 2026-11-27, awaiting approval) |
-| `composer.photo` | Add Photo | The Composer's photo button, for VoiceOver (added 2026-11-28, awaiting approval) |
-| `composer.photoLibrary`, `composer.takePhoto` | Photo Library, Take Photo | The photo button's menu in the Composer (added 2026-11-28, awaiting approval) |
+| `NSCameraUsageDescription` | CC uses the camera when you take a photo to send to a Session. | iOS's camera permission prompt, on Take Photo in the Session Chat (added 2026-11-27, approved 2026-11-30) |
+| `composer.photo` | Add Photo | The Composer's photo button, for VoiceOver (added 2026-11-28, approved 2026-11-30) |
+| `composer.photoLibrary`, `composer.takePhoto` | Photo Library, Take Photo | The photo button's menu in the Composer (added 2026-11-28, approved 2026-11-30) |
 | `composer.commands` | Commands | The slash command list above the Composer's bar, its name for VoiceOver (added 2026-11-29, awaiting approval) |
-| `composer.removePhoto` | Remove Photo | The ✕ on a photo's thumbnail in the Composer, for VoiceOver (added 2026-11-28, awaiting approval) |
+| `composer.removePhoto` | Remove Photo | The ✕ on a photo's thumbnail in the Composer, for VoiceOver (added 2026-11-28, approved 2026-11-30) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
@@ -118,4 +118,6 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 
 2026-11-27: the Command Center's Session Chat (its ADR 0040). A managed Session's Needs-you Card entry and API error App Push open its Session Chat in the app; Remote Control links remain only on a Stray Session's row and push (decision 8, `SB-5`, `NC-6`, `app-push.md`; payloads `api-error.apns` with the chat's `path`, `api-error-stray.apns` with `url`). New: `SB-29` (the chat is pushed), `SB-30` (its photo button; the camera permission text `NSCameraUsageDescription`), `SB-31` (Discuss from a Proposal's sheet). An Improvement approved by the Main Operator, relayed by the Orchestrator.
 
-2026-11-28: photos from the Composer (the Command Center's native Session Chat plan, stage 3). New: `NV-19` (the photo button, Photo Library and Take Photo, up to 5 photos as scaled-down JPEGs), `NV-20` (its manual check); `NV-11` covers photos; `SB-30` now points at `NV-19`. Its four strings await approval. An Improvement approved by the Main Operator, relayed by the Orchestrator.
+2026-11-28: photos from the Composer (the Command Center's native Session Chat plan, stage 3). New: `NV-19` (the photo button, Photo Library and Take Photo, up to 5 photos as scaled-down JPEGs), `NV-20` (its manual check); `NV-11` covers photos; `SB-30` now points at `NV-19`. Its four strings await approval (approved 2026-11-30, below). An Improvement approved by the Main Operator, relayed by the Orchestrator.
+
+2026-11-30: the camera permission text (`NSCameraUsageDescription`) and the photo button's four strings (`composer.photo`, `composer.photoLibrary`, `composer.takePhoto`, `composer.removePhoto`) approved by the Main Operator ("I approve the camera text and the photo strings"), relayed by the Orchestrator. `composer.commands` still awaits approval.

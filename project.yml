@@ -54,7 +54,7 @@ targets:
           NSAllowsLocalNetworking: true
         # App Lock (spec SB-23).
         NSFaceIDUsageDescription: CC asks for Face ID after five minutes away, before it shows the Command Center again.
-        # The Session Chat's photo button offers Take Photo; without this text iOS ends the app (spec SB-30); copy awaiting approval.
+        # The Session Chat's photo button offers Take Photo; without this text iOS ends the app (spec SB-30); copy approved 2026-11-30.
         # No photo library key: the system picker needs none.
         NSCameraUsageDescription: CC uses the camera when you take a photo to send to a Session.
         # Home Screen Actions (spec SB-24): "Needs you" is static, ＋ Change Request is added at launch (App/HomeScreenActions.swift).

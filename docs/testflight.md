@@ -7,7 +7,7 @@ Internal TestFlight only, for the Main Operator (standing permission for interna
 - Version 1.0, build number `git rev-list --count HEAD` (set by `bin/testflight`).
 - `ITSAppUsesNonExemptEncryption` NO (Info.plist via `project.yml`).
 - `App/PrivacyInfo.xcprivacy`: no tracking, no collected data, no required-reason APIs.
-- Usage strings (`project.yml`, App target `info.properties`): `NSFaceIDUsageDescription` (App Lock) and `NSCameraUsageDescription` (Take Photo in the Session Chat; copy awaiting approval). Notifications and Live Activities need none.
+- Usage strings (`project.yml`, App target `info.properties`): `NSFaceIDUsageDescription` (App Lock) and `NSCameraUsageDescription` (Take Photo in the Session Chat; copy approved 2026-11-30). Notifications and Live Activities need none.
 - Icon: the Command Center's worker robot (spec decision 12), an Icon Composer document `App/AppIcon.icon`, plus one Theme Icon per Theme (ADR 0007).
 - Release binary without Debug code: `bin/check` scans the Release build, `bin/testflight` the archive before export or upload; what it checks is in `bin/check`'s header.
 
