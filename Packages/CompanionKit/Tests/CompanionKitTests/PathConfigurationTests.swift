@@ -66,4 +66,12 @@ struct PathConfigurationTests {
         #expect(try properties(for: "/popovers/popover_proposal_1")["modal_style"] == nil)
         #expect(try properties(for: "/projects/1/tasks/new?from=card")["modal_style"] as? String == "medium")
     }
+
+    /// SB-28, SB-32, SB-33: a Popover off the dashboard is a pushed page. A Change Request's stays in the Change
+    /// Requests sheet (its `/history` rule); the Backlog's and the Proposal Page match only `.*`, so they sit on the main stack.
+    @Test func popoverPagesAreWhereTheSpecSaysTheyAre() throws {
+        #expect(try properties(for: "/projects/1/history?popover=popover_change_request_5")["context"] as? String == "modal")
+        #expect(try properties(for: "/projects/1/backlog?popover=popover_work_item_3")["context"] as? String == "default")
+        #expect(try properties(for: "/proposals/7?from=abc")["context"] as? String == "default")
+    }
 }
