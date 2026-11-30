@@ -3,7 +3,7 @@
 
     bin/stub-server [port]          # no port: a free one; its first line names it. Then point the app at http://localhost:<port>
 
-- http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged), a Proposal's Discuss, the Change Requests view (a row's details in a <dialog>), Popovers, the ＋ Change Request
+- http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged), a Proposal's Discuss, the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), Popovers, the ＋ Change Request
   sheet, Session rows with bridge components, Dashboard Settings' Theme buttons (a `theme`
   cookie, spec SB-27), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body.
@@ -164,7 +164,8 @@ def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #c
     messages = "".join(f'<p id="m{i}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{html.escape(m)}</p>' for i, m in enumerate(chat))
     sid = path.split("/")[2]
     # The Command Center's <title> in the app: the Session's name alone.
-    return page("Orchestrator", f'<div id="messages">{messages}</div>'
+    chip = f'<p><a href="/proposals/459?from={sid}">Proposal #459</a></p>'  # a Proposal Link in an Orchestrator's message
+    return page("Orchestrator", f'<div id="messages">{messages}{chip}</div>'
                 # the Command Center's sticky bottom bar: a Send Queue item, #chat-error and the form
                 '<div style="position:sticky;bottom:0;background:#fff;border-top:1px solid #ccc">'
                 '<p>Queued: Run the tests again <button onclick="document.getElementById(\'composer\').dispatchEvent('
@@ -216,19 +217,50 @@ WORKER_CARD = (session_row("Worker bridge-components-a4b2", "end", "End Worker b
                + session_row("Stray Session", "stop", "Stop this Stray Session? Only works while it is idle; its pane stays at the shell."))
 
 
-# projects/history.html.erb's row: dashboard/_info's button and <dialog>, rendered with variants: [] (no native sheet), and
-# dialog_controller.js: showModal on the tap, any click in the dialog closes it. Its body is _change_request_details: links first.
+# projects/history.html.erb's row: a link to the Change Request's own page, /projects/1/history?popover=<id> (SB-28).
 CHANGE_REQUEST_ROW = (
-    '<ul style="list-style:none;padding:0"><li><button type="button" onclick="const d = this.nextElementSibling; d.showModal(); d.focus(); d.scrollTop = 0"'
-    ' style="display:block;width:100%;min-height:44px;text-align:left;padding:8px 12px">Change Request 1: Add the Change Requests view<br>'
-    '<small>14:11 · done · branch worktree-change-requests-view</small></button>'
-    '<dialog tabindex="-1" onclick="if (getSelection().isCollapsed) this.close()" style="max-height:85dvh;width:min(40rem,calc(100vw - 2rem));'
-    'overflow-y:auto;overscroll-behavior:contain;padding:20px;box-sizing:border-box">'
-    '<p style="font-size:12px">Change Request · done</p><p><b>Add the Change Requests view</b></p>'
-    '<p><a href="https://github.com/grekko/command-center-ios/pull/1" target="_blank" rel="noopener">#1 Pull request</a></p>'
-    '<p><a href="https://claude.ai/code" target="_blank" rel="noopener">Open its Session in Claude</a></p>'
-    '<p style="font-size:12px">Brief</p>' + "".join(f"<p>Brief line {i}: filler text so the dialog scrolls.</p>" for i in range(1, 41))
-    + '</dialog></li></ul>')
+    '<ul style="list-style:none;padding:0"><li><a href="/projects/1/history?popover=popover_change_request_1"'
+    ' style="display:block;min-height:44px;padding:8px 12px">Change Request 1: Add the Change Requests view<br>'
+    '<small>14:11 · done · branch worktree-change-requests-view</small></a></li></ul>')
+
+# projects/backlog: two Work Items with sort handles; a drag saves the order (SB-32).
+WORK_ITEMS = {"1": "Idea: dark mode for the Backlog", "2": "Ready: sort by drag"}
+BACKLOG_SORT_JS = """<script>let drag; const rows = () => document.getElementById("rows")
+document.addEventListener("pointerdown", e => { const h = e.target.closest(".handle"); if (h) { drag = h.closest("li"); h.setPointerCapture(e.pointerId) } })
+document.addEventListener("pointermove", e => { if (!drag) return; const over = document.elementFromPoint(e.clientX, e.clientY)?.closest("#rows li")
+  if (over && over != drag) over.compareDocumentPosition(drag) & 4 ? over.before(drag) : over.after(drag) })
+document.addEventListener("pointerup", () => { if (!drag) return; drag = null
+  fetch("/projects/1/backlog/sort", { method: "POST", body: [...rows().children].map(l => "id[]=" + l.dataset.id).join("&"), headers: { "Content-Type": "application/x-www-form-urlencoded" } }) })</script>"""
+
+
+def backlog_page(shown):
+    lis = "".join(f'<li data-id="{i}" style="border:1px solid #ccc;border-radius:8px;margin:8px 0;display:flex;align-items:center">'
+                  f'<span class="handle" style="touch-action:none;padding:12px;font-size:24px">≡</span>'
+                  f'<a href="/projects/1/backlog?popover=popover_work_item_{i}" style="flex:1;padding:12px">{html.escape(t)}</a></li>'
+                  for i, t in WORK_ITEMS.items())
+    return page("Backlog · Command Center iOS", shown + f'<ul id="rows" style="list-style:none;padding:0">{lis}</ul>' + BACKLOG_SORT_JS)
+
+
+def work_item_page(wid):  # the Work Item's Popover as a pushed page: Ready, Back to Idea, edit, delete
+    f = lambda act, label, extra="": (f'<form method="post" action="/projects/1/backlog/{wid}/{act}">{extra}<button>{label}</button></form>')
+    return page(f"Work Item {wid}", f'<p style="margin:0;font-size:12px">Work Item {wid}</p><p>{html.escape(WORK_ITEMS.get(wid, "?"))}</p>'
+                + f("ready", "Ready") + f("idea", "Back to Idea")
+                + f("edit", "Save", '<textarea name="text" rows="3" style="width:100%;font-size:16px"></textarea>') + f("delete", "Delete"), heading=False)
+
+
+def change_request_page(popover_id):
+    cid = popover_id.rsplit("_", 1)[-1]  # _change_request_details as a pushed page; its links leave the app
+    return page(f"Change Request {cid}", '<p style="margin:0;font-size:12px">Change Request · done</p><p><b>Add the Change Requests view</b></p>'
+                '<p><a href="https://github.com/grekko/command-center-ios/pull/1" target="_blank" rel="noopener">#1 Pull request</a></p>'
+                '<p><a href="https://claude.ai/code" target="_blank" rel="noopener">Open its Session in Claude</a></p>'
+                '<p style="font-size:12px">Brief</p>' + "".join(f"<p>Brief line {i}: filler text so the page scrolls.</p>" for i in range(1, 41)), heading=False)
+
+
+def proposal_page(pid, back, shown):  # proposals/show.html.erb: Approve, Dismiss and Discuss carry page=1 and from=
+    hidden = f'<input type="hidden" name="page" value="1"><input type="hidden" name="from" value="{html.escape(back)}">'
+    f = lambda act, label, extra="": f'<form method="post" action="/proposals/{pid}/{act}">{hidden}{extra}<button>{label}</button></form>'
+    return page(f"Proposal {pid}", shown + f'<p style="margin:0;font-size:12px">Proposal {pid}</p><p>Its text.</p>' + f("approve", "Approve") + f("dismiss", "Dismiss")
+                + f("discuss", "Discuss", '<textarea name="text" rows="2" style="width:100%;font-size:16px"></textarea>'), heading=False)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -305,7 +337,7 @@ class Handler(BaseHTTPRequestHandler):
             task = ('<p><a href="/projects/1/tasks/new">＋ Change Request</a></p>' if self.native else
                     '<details><summary>＋ Change Request</summary><form method="post" action="/projects/1/tasks">'
                     '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>')
-            body = (shown + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Change Requests</a></p>'
+            body = (shown + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Change Requests</a> · <a href="/projects/1/backlog">Backlog</a></p>'
                     '<p><a href="/popovers/popover_proposal_1">Proposal 1 (Popover)</a> · <a href="/popovers/dashboard-settings">Dashboard Settings</a></p>'
                     '<p><a href="/sessions/1/chat">Session Chat</a> · <a href="https://claude.ai/code" target="_blank">Remote Control link (a Stray)</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
@@ -322,6 +354,20 @@ class Handler(BaseHTTPRequestHandler):
                                        '<textarea name="brief" required rows="4" style="width:100%"></textarea>'
                                        '<button type="submit" data-bridge--form-target="submit" data-bridge-title="Start"'
                                        ' data-turbo-submits-with="Starting…">Start</button></form>').encode())
+        if url.path == "/projects/1/history" and query.get("popover"):
+            if query["popover"][0] != "popover_change_request_1":  # a Popover whose entry is gone
+                return self.send(200, page("Change Requests · Command Center iOS", "<p>This is no longer here.</p>").encode())
+            return self.send(200, change_request_page(query["popover"][0]).encode())
+        if url.path == "/projects/1/backlog":
+            shown = notices()
+            flash.clear()
+            if query.get("popover"):
+                return self.send(200, work_item_page(query["popover"][0].rsplit("_", 1)[-1]).encode())
+            return self.send(200, backlog_page(shown).encode())
+        if (m := re.fullmatch(r"/proposals/(\d+)", url.path)):
+            shown = notices()
+            flash.clear()
+            return self.send(200, proposal_page(m[1], query.get("from", [""])[0], shown).encode())
         if url.path == "/projects/1/history":
             return self.send(200, page("Change Requests · Command Center iOS", '<form method="get"><input name="q"><button>Search</button></form>'
                                        f'<p>Results for: {query.get("q", [""])[0]}</p>' + CHANGE_REQUEST_ROW).encode())
@@ -403,9 +449,18 @@ class Handler(BaseHTTPRequestHandler):
                 chat.append(text)
             flash.append(f"Sent {len(files)} image(s)")
             return self.send(303, headers=[("Location", url.path)])
+        if url.path == "/projects/1/backlog/sort":
+            print("backlog sort:", parse_qs(body.decode()).get("id[]"), flush=True)
+            return self.send(204)
+        if (m := re.fullmatch(r"/projects/1/backlog/(\d+)/(ready|idea|edit|delete)", url.path)):  # recede_or_redirect_to the Backlog page
+            flash.append({"ready": "Ready", "idea": "Back to Idea", "edit": "Saved", "delete": "Deleted"}[m[2]] + f": Work Item {m[1]}")
+            return self.send(303, headers=[("Location", "/recede_historical_location" if self.native else "/projects/1/backlog")])
         if url.path.endswith("/discuss"):  # ProposalsController#discuss: 303 to the Orchestrator's Session Chat, with the notice
             flash.append(f"Asked Command Center iOS's Orchestrator about #{url.path.split('/')[2]}; its answer shows here.")
-            return self.send(303, headers=[("Location", "/sessions/1/chat")])
+            return self.send(303, headers=[("Location", "/sessions/1/chat")])  # also with page=1&from=: the Command Center ignores them
+        if url.path.endswith("/approve"):
+            flash.append(f"Approved Proposal {url.path.split('/')[2]}")
+            return self.send(303, headers=[("Location", f"/proposals/{url.path.split('/')[2]}?from={parse_qs(body.decode()).get('from', [''])[0]}")])
         if url.path.startswith("/sessions/1/"):  # a Session row's drawer action
             flash.append(f"{url.path.split('/')[3].title()}: Session 1")
             return self.send(303, headers=[("Location", "/")])
@@ -419,6 +474,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.endswith("/dismiss"):
             decided.add(url.path.split("/")[2])
             flash.append(f"Dismissed Proposal {url.path.split('/')[2]}")
+            fields = parse_qs(body.decode())
+            if "page" in fields:  # the Proposal Page: stay on it, with the notice
+                return self.send(303, headers=[("Location", f"/proposals/{url.path.split('/')[2]}?from={fields.get('from', [''])[0]}")])
             return self.redirect("/refresh_historical_location" if self.native and "/popovers/" in self.headers.get("Referer", "") else "/")
         self.send(404)
 
