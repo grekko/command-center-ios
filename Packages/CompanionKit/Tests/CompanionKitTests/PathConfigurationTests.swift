@@ -71,6 +71,7 @@ struct PathConfigurationTests {
     /// Requests sheet (its `/history` rule); the Backlog's and the Proposal Page match only `.*`, so they sit on the main stack.
     @Test func popoverPagesAreWhereTheSpecSaysTheyAre() throws {
         #expect(try properties(for: "/projects/1/history?popover=popover_change_request_5")["context"] as? String == "modal")
+        #expect(try properties(for: "/projects/1/backlog")["context"] as? String == "default")
         #expect(try properties(for: "/projects/1/backlog?popover=popover_work_item_3")["context"] as? String == "default")
         #expect(try properties(for: "/proposals/7?from=abc")["context"] as? String == "default")
     }

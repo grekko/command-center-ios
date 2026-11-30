@@ -355,6 +355,8 @@ class Handler(BaseHTTPRequestHandler):
                                        '<button type="submit" data-bridge--form-target="submit" data-bridge-title="Start"'
                                        ' data-turbo-submits-with="Starting…">Start</button></form>').encode())
         if url.path == "/projects/1/history" and query.get("popover"):
+            if query["popover"][0] != "popover_change_request_1":  # a Popover whose entry is gone
+                return self.send(200, page("Change Requests · Command Center iOS", "<p>This is no longer here.</p>").encode())
             return self.send(200, change_request_page(query["popover"][0]).encode())
         if url.path == "/projects/1/backlog":
             shown = notices()
@@ -455,8 +457,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(303, headers=[("Location", "/recede_historical_location" if self.native else "/projects/1/backlog")])
         if url.path.endswith("/discuss"):  # ProposalsController#discuss: 303 to the Orchestrator's Session Chat, with the notice
             flash.append(f"Asked Command Center iOS's Orchestrator about #{url.path.split('/')[2]}; its answer shows here.")
-            from_page = "from" in parse_qs(body.decode())  # the Proposal Page: back to the chat it came from
-            return self.send(303, headers=[("Location", "/recede_historical_location" if from_page and self.native else "/sessions/1/chat")])
+            return self.send(303, headers=[("Location", "/sessions/1/chat")])  # also with page=1&from=: the Command Center ignores them
         if url.path.endswith("/approve"):
             flash.append(f"Approved Proposal {url.path.split('/')[2]}")
             return self.send(303, headers=[("Location", f"/proposals/{url.path.split('/')[2]}?from={parse_qs(body.decode()).get('from', [''])[0]}")])
