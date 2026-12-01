@@ -13,6 +13,7 @@ final class Registrar {
     private var queue = RegistrationQueue()
     private var observedCards: Set<String> = []
     private var draining = false
+    private var drainRequested = false
     private var cookieWrite: Task<Void, Never>?
 
     func start() {
@@ -86,14 +87,18 @@ final class Registrar {
     private func scheduleDrain() { Task { await drain() } }
 
     private func drain() async {
+        // A trigger that arrives while the running drain awaits its cookie snapshot asks it to look again.
+        drainRequested = true
         guard !draining else { return }
         draining = true
         defer { draining = false }
-        while true {
+        while drainRequested {
+            drainRequested = false
             refreshRunningCards() // The device report's Card IDs are current at dispatch.
             let cookies = await NativeClient.cookies(for: AppConfig.base)
             let identity = deviceCookieValue(in: cookies, for: AppConfig.base)
-            guard let report = queue.next(deviceCookie: identity) else { return }
+            guard let report = queue.next(deviceCookie: identity) else { continue }
+            drainRequested = true
             let request: URLRequest
             if let device = report.device {
                 request = AppConfig.api.registerDevice(apnsToken: device.apnsToken,
