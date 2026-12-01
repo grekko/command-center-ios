@@ -81,10 +81,10 @@ const app = Application.start()
 app.register("bridge--form", FormController)
 app.register("bridge--menu", MenuController)
 
-// The Command Center's controllers/bridge/composer_controller.js (docs/plans/native-session-chat.md).
+// The Command Center's app/javascript/controllers/bridge/composer_controller.js (the contract in its header comment).
 class ComposerController extends BridgeComponent {
   static component = "composer"
-  static values = { sessionId: String, commands: Array }  // commands: proposed to the Command Center (spec NV-21)
+  static values = { sessionId: String, commands: Array }  // commands: spec NV-21
   connect() {
     super.connect()
     this.send("connect", { sessionId: this.sessionIdValue, placeholder: this.element.elements.text.placeholder, commands: this.commandsValue }, (message) => this.compose(message))
