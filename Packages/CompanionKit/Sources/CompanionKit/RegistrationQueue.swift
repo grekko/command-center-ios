@@ -25,6 +25,8 @@ public struct RegistrationQueue {
         var revision: Int
         var delivered: Int?
         var failed: (revision: Int, pageLoad: Int)?
+        /// The `cc_device` a Card report was last sent under.
+        var sentUnder: String?
     }
 
     private var device: Pending<Device>?
@@ -40,8 +42,8 @@ public struct RegistrationQueue {
     public mutating func setAPNsToken(_ token: Data) {
         guard device?.value.apnsToken != token else { return }
         updateDevice(apnsToken: token, pushToStartToken: pushToStartToken)
-        // A report sent under the old device identity cannot settle a Card on the new device.
-        for id in cards.keys { reviseCard(id) }
+        // A Card sent under another device identity must be sent again under this one.
+        for (id, card) in cards where card.sentUnder.map({ $0 != token.hex }) ?? false { reviseCard(id) }
     }
 
     public mutating func setPushToStartToken(_ token: Data) {
@@ -53,7 +55,6 @@ public struct RegistrationQueue {
     public mutating func setRunningCardIDs(_ ids: Set<String>) {
         guard ids != runningCardIDs else { return }
         runningCardIDs = ids
-        cards = cards.filter { ids.contains($0.key) }
         if let device { updateDevice(apnsToken: device.value.apnsToken, pushToStartToken: device.value.pushToStartToken) }
     }
 
@@ -71,14 +72,16 @@ public struct RegistrationQueue {
     public mutating func next(deviceCookie: String?) -> Report? {
         guard inFlight == nil, let deviceCookie,
               device?.value.apnsToken.hex == deviceCookie || device == nil else { return nil }
-        if let device, eligible(device) {
-            let report = Report(device: device.value, card: nil, revision: device.revision)
-            inFlight = report
-            return report
-        }
+        // Cards first: a cold background wakeup may not last through a slow device POST.
         for id in cards.keys.sorted() {
             guard runningCardIDs.contains(id), let card = cards[id], eligible(card) else { continue }
             let report = Report(device: nil, card: Card(id: id, token: card.value), revision: card.revision)
+            cards[id]?.sentUnder = deviceCookie
+            inFlight = report
+            return report
+        }
+        if let device, eligible(device) {
+            let report = Report(device: device.value, card: nil, revision: device.revision)
             inFlight = report
             return report
         }
@@ -103,7 +106,6 @@ public struct RegistrationQueue {
     }
 
     private mutating func settle<Value>(_ pending: inout Pending<Value>, revision: Int, result: NativeAPI.Result) {
-        guard pending.revision == revision else { return }
         if result == .ok { pending.delivered = revision }
         else { pending.failed = (revision, pageLoad) }
     }

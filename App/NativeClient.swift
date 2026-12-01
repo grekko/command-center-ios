@@ -11,9 +11,7 @@ enum NativeClient {
     static func send(_ request: URLRequest, isDecision: Bool = false, cookies snapshot: [HTTPCookie]? = nil) async -> NativeAPI.Result {
         var request = request
         if let url = request.url {
-            let matching: [HTTPCookie]
-            if let snapshot { matching = snapshot }
-            else { matching = await cookies(for: url) }
+            let matching = if let snapshot { snapshot } else { await cookies(for: url) }
             HTTPCookie.requestHeaderFields(with: matching).forEach { request.setValue($1, forHTTPHeaderField: $0) }
         }
         request.httpShouldHandleCookies = false

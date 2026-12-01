@@ -118,4 +118,82 @@ struct RegistrationQueueTests {
         queue.setAPNsToken(Data([0xa1]))
         #expect(queue.next(deviceCookie: cookie)?.device?.pushToStartToken == Data([1]))
     }
+
+    @Test func cardResentAfterAPNsChange() {
+        var queue = RegistrationQueue()
+        queue.setAPNsToken(Data([0xa1]))
+        queue.setRunningCardIDs(["card"])
+        queue.setCardToken(Data([1]), for: "card")
+        drain(&queue, cookie: cookie)
+        queue.setAPNsToken(Data([0xb2]))
+        #expect(queue.next(deviceCookie: "b2")?.card?.token == Data([1]))
+    }
+
+    @Test func inFlightCardUnderOldAPNsIsResent() {
+        var queue = RegistrationQueue()
+        queue.setAPNsToken(Data([0xa1]))
+        queue.setRunningCardIDs(["card"])
+        queue.setCardToken(Data([1]), for: "card")
+        let card = queue.next(deviceCookie: cookie)!
+        #expect(card.card != nil)
+        queue.setAPNsToken(Data([0xb2]))
+        queue.complete(card, result: .ok)
+        #expect(queue.next(deviceCookie: "b2")?.card?.token == Data([1]))
+    }
+
+    @Test func unchangedValuesQueueNothing() {
+        var queue = RegistrationQueue()
+        queue.setAPNsToken(Data([0xa1]))
+        queue.setPushToStartToken(Data([1]))
+        queue.setRunningCardIDs(["card"])
+        queue.setCardToken(Data([2]), for: "card")
+        drain(&queue, cookie: cookie)
+        queue.setAPNsToken(Data([0xa1]))
+        queue.setPushToStartToken(Data([1]))
+        queue.setCardToken(Data([2]), for: "card")
+        #expect(queue.next(deviceCookie: cookie) == nil)
+    }
+
+    @Test func cardEndingInFlightIsNotRequeued() {
+        var queue = RegistrationQueue()
+        queue.setRunningCardIDs(["card"])
+        queue.setCardToken(Data([1]), for: "card")
+        let card = queue.next(deviceCookie: cookie)!
+        queue.setRunningCardIDs([])
+        queue.complete(card, result: .failed(500))
+        queue.signedInPageLoaded()
+        #expect(queue.next(deviceCookie: cookie) == nil)
+    }
+
+    @Test func firstAPNsCallbackMatchingSavedCookieKeepsCard() {
+        var queue = RegistrationQueue()
+        queue.setRunningCardIDs(["card"])
+        queue.setCardToken(Data([1]), for: "card")
+        let card = queue.next(deviceCookie: cookie)!
+        queue.setAPNsToken(Data([0xa1])) // the callback arrives while the Card report is in flight
+        queue.complete(card, result: .ok)
+        let rest = drain(&queue, cookie: cookie)
+        #expect(rest.count == 1 && rest.first?.device != nil)
+    }
+
+    @Test func cardsBeforeDevice() {
+        var queue = RegistrationQueue()
+        queue.setAPNsToken(Data([0xa1]))
+        queue.setRunningCardIDs(["card"])
+        queue.setCardToken(Data([1]), for: "card")
+        let first = queue.next(deviceCookie: cookie)!
+        #expect(first.card?.id == "card")
+        queue.complete(first, result: .ok)
+        #expect(queue.next(deviceCookie: cookie)?.device != nil)
+    }
+
+    @discardableResult
+    private func drain(_ queue: inout RegistrationQueue, cookie: String) -> [RegistrationQueue.Report] {
+        var sent: [RegistrationQueue.Report] = []
+        while let report = queue.next(deviceCookie: cookie) {
+            sent.append(report)
+            queue.complete(report, result: .ok)
+        }
+        return sent
+    }
 }
