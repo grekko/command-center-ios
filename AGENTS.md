@@ -13,7 +13,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Where code goes
 
-- Logic without UIKit, WebKit or ActivityKit goes in `Packages/CompanionKit`, test-first: `cd Packages/CompanionKit && swift test --scratch-path ../../build/kit`.
+- Logic without UIKit, WebKit or ActivityKit goes in `Packages/CompanionKit`, test-first: `cd Packages/CompanionKit && swift test --disable-sandbox --scratch-path ../../build/kit`.
 - `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts.
 - Build with `-derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages`.
 
