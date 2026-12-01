@@ -36,7 +36,7 @@ How the app reads the approves' answers: `needs-you-card.md` NC-19.
 ### Auth
 
 - **Access cookie.** The app logs in through Cloudflare Access in its web view (ADR 0002) and `NativeClient` sends that store's cookies with every native request, so each carries `CF_Authorization` (Decision 7). Cloudflare Access turns it into the `Cf-Access-Jwt-Assertion` header, and since the Command Center's commit `a0090d5b` (2026-11-17, its architecture W3, `MainOperatorWrites`) every non-GET without a valid one answers 403, also from localhost. The Card's two approves check the same JWT themselves. The Access session lasts 730 h, Cloudflare's maximum (set 2026-11-07 in Cloudflare, not in the server code).
-- **`cc_device` cookie** (NC-22, ADR 0008): the device's APNs token as lowercase hex, set in the web views' cookie store at every launch, so every page and `/native/*` request names the device. Dashboard Settings reads it to pick the Card Device; `/native/live_activities` reads it to ignore a Card that isn't on the Card Device.
+- **`cc_device` cookie** (NC-22, ADR 0008): the device's APNs token as lowercase hex, set in the web views' cookie store at every launch, so every page and `/native/*` request names the device. Dashboard Settings reads it to pick the Card Device; `/native/live_activities` reads it to ignore a Card that isn't on the Card Device. The app queues Card reports until the cookie snapshot for the request contains this identity; before the APNs callback, a saved cookie is sufficient.
 - No CSRF token: the JSON-only rule stands in for it (a cross-site form can't send JSON without a preflight the server never answers).
 
 ### APNs
@@ -48,7 +48,7 @@ How the app reads the approves' answers: `needs-you-card.md` NC-19.
   - An App Push answered gone deletes the device (`app_push.rb:17` → `Device#delivered`, `device.rb:19`), and with it the Card Device flag. The app registers again on every launch (upsert), so a live device comes back on its next launch.
   - A push-to-start answered gone clears that device's `push_to_start_token` and its Card Device flag; the row stays (`needs_you_card.rb:58`). The next launch posts the token again, but the Card Device must be picked again in Dashboard Settings.
   - An update token answered gone ends the server's Card row, and the next sync starts a new Card (`needs_you_card.rb:63`).
-- The Card's pushes (start by push-to-start, update, end) are the server's alone (NC-7); the app posts the update token as soon as `pushTokenUpdates` yields it and on every rotation (NC-3).
+- The Card's pushes (start by push-to-start, update, end) are the server's alone (NC-7); the app queues the latest update token when `pushTokenUpdates` yields it and on every rotation, then posts it when `cc_device` is ready (NC-3, NC-22).
 
 ## Decisions
 

@@ -4,29 +4,30 @@ import UIKit
 import UserNotifications
 import WebKit
 
-/// Asks for notification permission and keeps the Command Center's copy of this iPhone's tokens current:
-/// the APNs device token, the Needs-you Card's push-to-start token and each running Card's update token
-/// (spec SB-7, NC-2, NC-3). Anything that couldn't be sent waits for the next signed-in page load.
+/// Keeps one native registration request in flight. CompanionKit owns the pending revisions;
+/// ActivityKit, the web view's cookies and HTTP stay here (SB-7, SB-8, NC-2, NC-3).
 @MainActor
 final class Registrar {
     static let shared = Registrar()
 
-    private var apnsToken: Data?
-    private var pushToStartToken: Data?
-    private var deviceSent = false
-    private var pendingCards: [String: Data] = [:]
+    private var queue = RegistrationQueue()
     private var observedCards: Set<String> = []
+    private var draining = false
+    private var cookieWrite: Task<Void, Never>?
 
-    /// From launch: observe the Card tokens, which iOS may hand over in a background launch.
     func start() {
         Task {
             for await token in Activity<NeedsYouAttributes>.pushToStartTokenUpdates {
-                pushToStartToken = token
-                if apnsToken != nil { await sendDevice() }
+                if DebugHooks.suppressPushToStart { continue }
+                queue.setPushToStartToken(token)
+                scheduleDrain()
             }
         }
         Task {
-            for await activity in Activity<NeedsYouAttributes>.activityUpdates { observe(activity) }
+            for await activity in Activity<NeedsYouAttributes>.activityUpdates {
+                observe(activity)
+                scheduleDrain()
+            }
         }
         Activity<NeedsYouAttributes>.activities.forEach(observe)
         Task {
@@ -36,30 +37,30 @@ final class Registrar {
         }
     }
 
-    /// A page of the Command Center loaded, so the Access cookie is fresh: ask for permission the first
-    /// time, and resend whatever failed before.
     func signedInPageLoaded() {
         Task {
             await NativeClient.keepAccessCookie()
+            queue.signedInPageLoaded()
+            scheduleDrain()
             let center = UNUserNotificationCenter.current()
             if await center.notificationSettings().authorizationStatus == .notDetermined {
                 let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
                 if granted { UIApplication.shared.registerForRemoteNotifications() }
-                return
             }
-            if apnsToken != nil, !deviceSent { await sendDevice() }
-            for (id, token) in pendingCards { await sendCard(id: id, token: token) }
         }
     }
 
     func didRegister(apnsToken token: Data) {
-        apnsToken = token
-        Task {
-            // NC-22: Dashboard Settings reads it to know which registered device views it.
+        // Change the expected identity before writing WebKit's cookie. Any report that starts
+        // while the write is pending sees the old cookie and stays queued.
+        queue.setAPNsToken(token)
+        let previous = cookieWrite
+        cookieWrite = Task {
+            await previous?.value
             if let cookie = deviceCookie(apnsToken: token, base: AppConfig.base) {
                 await WKWebsiteDataStore.default().httpCookieStore.setCookie(cookie)
             }
-            await sendDevice()
+            scheduleDrain()
         }
     }
 
@@ -68,19 +69,42 @@ final class Registrar {
         Task {
             for await token in activity.pushTokenUpdates {
                 log.info("Card \(activity.id, privacy: .public) update token")
-                await sendCard(id: activity.id, token: token)
+                refreshRunningCards()
+                queue.setCardToken(token, for: activity.id)
+                scheduleDrain()
             }
         }
     }
 
-    private func sendDevice() async {
-        guard let apnsToken else { return }
-        // `activities` can still list a Card that ended or was dismissed (NC-17).
-        let running = Activity<NeedsYouAttributes>.activities.filter { [.active, .stale].contains($0.activityState) }
-        let request = AppConfig.api.registerDevice(apnsToken: apnsToken, environment: AppConfig.environment,
-                                                   pushToStartToken: pushToStartToken, liveActivityIDs: running.map(\.id),
-                                                   model: Self.model)
-        deviceSent = await NativeClient.send(request) == .ok
+    private func refreshRunningCards() {
+        // ActivityKit can still list an ended or dismissed Card (NC-17).
+        let ids = Set(Activity<NeedsYouAttributes>.activities
+            .filter { [.active, .stale].contains($0.activityState) }.map(\.id))
+        queue.setRunningCardIDs(ids)
+    }
+
+    private func scheduleDrain() { Task { await drain() } }
+
+    private func drain() async {
+        guard !draining else { return }
+        draining = true
+        defer { draining = false }
+        while true {
+            refreshRunningCards() // The device report's Card IDs are current at dispatch.
+            let cookies = await NativeClient.cookies(for: AppConfig.base)
+            let identity = deviceCookieValue(in: cookies, for: AppConfig.base)
+            guard let report = queue.next(deviceCookie: identity) else { return }
+            let request: URLRequest
+            if let device = report.device {
+                request = AppConfig.api.registerDevice(apnsToken: device.apnsToken,
+                    environment: AppConfig.environment, pushToStartToken: device.pushToStartToken,
+                    liveActivityIDs: device.liveActivityIDs, model: Self.model)
+            } else if let card = report.card {
+                request = AppConfig.api.registerLiveActivity(activityID: card.id, pushToken: card.token)
+            } else { return }
+            let result = await NativeClient.send(request, cookies: cookies)
+            queue.complete(report, result: result)
+        }
     }
 
     /// iPhone or iPad (NC-21).
@@ -89,9 +113,4 @@ final class Registrar {
         uname(&info)
         return DeviceModel(machine: withUnsafeBytes(of: info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) })
     }()
-
-    private func sendCard(id: String, token: Data) async {
-        let ok = await NativeClient.send(AppConfig.api.registerLiveActivity(activityID: id, pushToken: token)) == .ok
-        pendingCards[id] = ok ? nil : token
-    }
 }

@@ -8,10 +8,13 @@ enum NativeClient {
     /// launch (the Card's Approve from the Lock Screen) no page has loaded, so `HTTPCookieStorage` may be empty.
     /// Redirects are not followed, so an expired Access session shows as a redirect, not as Access's login page.
     @MainActor
-    static func send(_ request: URLRequest, isDecision: Bool = false) async -> NativeAPI.Result {
+    static func send(_ request: URLRequest, isDecision: Bool = false, cookies snapshot: [HTTPCookie]? = nil) async -> NativeAPI.Result {
         var request = request
         if let url = request.url {
-            HTTPCookie.requestHeaderFields(with: await cookies(for: url)).forEach { request.setValue($1, forHTTPHeaderField: $0) }
+            let matching: [HTTPCookie]
+            if let snapshot { matching = snapshot }
+            else { matching = await cookies(for: url) }
+            HTTPCookie.requestHeaderFields(with: matching).forEach { request.setValue($1, forHTTPHeaderField: $0) }
         }
         request.httpShouldHandleCookies = false
         do {

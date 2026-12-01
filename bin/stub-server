@@ -10,18 +10,21 @@
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
   localhost invalidates every token.
 - Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
-  for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does); DECIDED_REDIRECT for a decided
+  for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does);
+  DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DECIDED_REDIRECT for a decided
   Proposal's Popover; TURBO_JS overrides the Turbo path.
 
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
 use. Standard library only.
 """
-import base64, email, email.policy, functools, glob, html, json, os, re, secrets, sys, time
+import base64, email, email.policy, functools, glob, html, json, os, re, secrets, sys, time, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+registration_failures = set()
+registration_lock = threading.Lock()
 # The Command Center's Ruby (Homebrew) first: its turbo-rails is the version cc.grekko.de serves.
 def gem_js(gem, file):
     return next(iter(sorted(glob.glob(f"/opt/homebrew/lib/ruby/gems/*/gems/{gem}-*/app/assets/javascripts/{file}"), reverse=True)
@@ -413,6 +416,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Content-Type") != "application/json":
                 return self.send(415, b'{"error":"json only"}', "application/json")
             if url.path in ("/native/devices", "/native/live_activities"):
+                kind = "DEVICE" if url.path == "/native/devices" else "CARD"
+                time.sleep(float(os.environ.get(f"{kind}_DELAY", 0)))
+                with registration_lock:
+                    fail = bool(os.environ.get(f"{kind}_FAIL_ONCE")) and kind not in registration_failures
+                    if fail:
+                        registration_failures.add(kind)
+                if fail:
+                    return self.send(503, b'{"error":"retry registration"}', "application/json")
                 return self.send(204)
             card = re.fullmatch(r"/native/((?:command_requests|sessions)/[^/]+)/approve", url.path)  # the Card's Approve
             if not card:  # like the Command Center since its ADR 0019: no /native/proposals/*

@@ -10,6 +10,7 @@ extension AppConfig {
 }
 
 enum DebugHooks {
+    static var suppressPushToStart: Bool { false }
     @MainActor static func run() {}
     static func serverUpdate(after approval: NeedsYouState.Approval, stamp: Date) async {}
 }
