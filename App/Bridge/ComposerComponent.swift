@@ -6,7 +6,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// The Session Chat's Composer (GLOSSARY): a native text box and Send held above the keyboard, for the Command
-/// Center's `bridge--composer` (spec NV-9…19; its `app/javascript/controllers/bridge/composer_controller.js` header, "The Composer contract"). The web
+/// Center's `bridge--composer` (spec NV-9…19; the contract in the header comment of its `app/javascript/controllers/bridge/composer_controller.js`). The web
 /// view ends above the bar, so the page never moves for the keyboard; the page hides its own form.
 final class ComposerComponent: BridgeComponent {
     override class var name: String { "composer" }
@@ -272,7 +272,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         addSubview(background)
 
         textView.translatesAutoresizingMaskIntoConstraints = false
-        textView.font = .systemFont(ofSize: 17)  // fixed 17 pt; the conversation is fixed 13 px
+        textView.font = .systemFont(ofSize: 17)  // fixed 17 pt (spec NV-9)
         textView.adjustsFontForContentSizeCategory = false
         textView.backgroundColor = .secondarySystemBackground
         textView.layer.cornerRadius = 18

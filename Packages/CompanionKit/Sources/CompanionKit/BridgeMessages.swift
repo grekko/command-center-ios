@@ -87,7 +87,7 @@ public struct MenuSelection: Encodable, Sendable {
 }
 
 // The `composer` component: the Session Chat's Composer (GLOSSARY), the Command Center's `bridge--composer`
-// (its header in app/javascript/controllers/bridge/composer_controller.js, "The Composer contract").
+// (the contract in the header comment of the Command Center's app/javascript/controllers/bridge/composer_controller.js).
 
 /// `connect`, once per page load: show the Composer for this Session.
 public struct ComposerConnect: Decodable, Equatable, Sendable {

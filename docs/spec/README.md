@@ -31,7 +31,7 @@ How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
 ### Bridge Components
 
-`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages the Command Center's `app/javascript/controllers/bridge/composer_controller.js` header, "The Composer contract", defines: `connect` `{sessionId, placeholder, commands}` (`commands`: `[{name, hint, description}]`, `hint` and `description` may be null, empty for a Codex or agy Session; proposed to the Command Center by Handoff, 2026-11-29; optional until it ships, the app reads a missing one as none; NV-21), the reply `{text, images: []}`, `sent` `{ok}` (`ok: true` also for a send the Send Queue holds), and `edit` `{text}` from the page when the Send Queue's Edit takes a queued send back (NV-17; agreed with the Command Center via Handoff, 2026-11-27, after the plan). A change to their names or data is agreed with the Command Center first.
+`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages are the contract in the header comment of the Command Center's `app/javascript/controllers/bridge/composer_controller.js`: `connect` `{sessionId, placeholder, commands}` (`commands`: `[{name, hint, description}]`, `hint` and `description` may be null, empty for a Codex or agy Session; the app reads a missing one as none; NV-21), the reply `{text, images: []}`, `sent` `{ok}` (`ok: true` also for a send the Send Queue holds), and `edit` `{text}` from the page when the Send Queue's Edit takes a queued send back (NV-17; agreed with the Command Center via Handoff, 2026-11-27). A change to their names or data is agreed with the Command Center first.
 
 ### Auth
 
@@ -119,6 +119,8 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-11-27: the Command Center's Session Chat (its ADR 0040). A managed Session's Needs-you Card entry and API error App Push open its Session Chat in the app; Remote Control links remain only on a Stray Session's row and push (decision 8, `SB-5`, `NC-6`, `app-push.md`; payloads `api-error.apns` with the chat's `path`, `api-error-stray.apns` with `url`). New: `SB-29` (the chat is pushed), `SB-30` (its photo button; the camera permission text `NSCameraUsageDescription`), `SB-31` (Discuss from a Proposal's sheet). An Improvement approved by the Main Operator, relayed by the Orchestrator.
 
 2026-11-28: photos from the Composer (the Command Center's native Session Chat plan, stage 3). New: `NV-19` (the photo button, Photo Library and Take Photo, up to 5 photos as scaled-down JPEGs), `NV-20` (its manual check); `NV-11` covers photos; `SB-30` now points at `NV-19`. Its four strings were approved on 2026-11-30 (below). An Improvement approved by the Main Operator, relayed by the Orchestrator.
+
+2026-12-01: only Dashboard Settings is a short Popover (the Command Center's rule `^/popovers/dashboard-settings(\?|$)`). Rewritten: `SB-13`, `SB-14`.
 
 2026-11-30: the camera permission text (`NSCameraUsageDescription`) and the photo button's four strings (`composer.photo`, `composer.photoLibrary`, `composer.takePhoto`, `composer.removePhoto`) approved by the Main Operator ("I approve the camera text and the photo strings"), relayed by the Orchestrator. `composer.commands` still awaits approval.
 

@@ -25,7 +25,7 @@ struct PathConfigurationTests {
         #expect(try properties(for: "/popovers/popover_lesson_12") == sheet)
     }
 
-    @Test func shortPopoversOpenHalfHeight() throws {
+    @Test func dashboardSettingsOpensHalfHeight() throws {
         #expect(try properties(for: "/popovers/dashboard-settings") == halfSheet)
     }
 
@@ -42,7 +42,7 @@ struct PathConfigurationTests {
         #expect(try properties(for: "/")["context"] == AnyHashable("default"))
     }
 
-    /// The Command Center's rule (its stage 1 of the Session Chat plan, in git history): an overscroll at the chat's top
+    /// The Command Center's rule (its comment in the Command Center's app/controllers/native/path_configurations_controller.rb): an overscroll at the chat's top
     /// would reload it, and the Composer's swipe down dismisses the keyboard there.
     @Test func sessionChatIsPushedWithoutPullToRefresh() throws {
         let chat: [String: AnyHashable] = ["context": "default", "pull_to_refresh_enabled": false]
