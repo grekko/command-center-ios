@@ -26,9 +26,7 @@ struct PathConfigurationTests {
     }
 
     @Test func shortPopoversOpenHalfHeight() throws {
-        for id in ["dashboard-settings", "quota", "improvement-numbers", "summary-0c9a7e2d-1f"] {
-            #expect(try properties(for: "/popovers/\(id)") == halfSheet)
-        }
+        #expect(try properties(for: "/popovers/dashboard-settings") == halfSheet)
     }
 
     @Test func projectSettingsChangeRequestsAndTaskOpenAsSheets() throws {
@@ -44,7 +42,7 @@ struct PathConfigurationTests {
         #expect(try properties(for: "/")["context"] == AnyHashable("default"))
     }
 
-    /// The Command Center's rule (its stage 1 of docs/plans/native-session-chat.md): an overscroll at the chat's top
+    /// The Command Center's rule (its stage 1 of the Session Chat plan, in git history): an overscroll at the chat's top
     /// would reload it, and the Composer's swipe down dismisses the keyboard there.
     @Test func sessionChatIsPushedWithoutPullToRefresh() throws {
         let chat: [String: AnyHashable] = ["context": "default", "pull_to_refresh_enabled": false]
@@ -62,7 +60,7 @@ struct PathConfigurationTests {
     @Test func queryStringsKeepEveryAnchoredRule() throws {
         #expect(try properties(for: "/")["presentation"] as? String == "clear_all")
         #expect(try properties(for: "/projects/1")["presentation"] == nil)
-        #expect(try properties(for: "/popovers/quota?x=1")["modal_style"] as? String == "medium")
+        #expect(try properties(for: "/popovers/dashboard-settings?x=1")["modal_style"] as? String == "medium")
         #expect(try properties(for: "/popovers/popover_proposal_1")["modal_style"] == nil)
         #expect(try properties(for: "/projects/1/tasks/new?from=card")["modal_style"] as? String == "medium")
     }

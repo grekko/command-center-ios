@@ -18,7 +18,7 @@
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
     {
-      "patterns": ["^/popovers/(dashboard-settings|quota|improvement-numbers|summary-.+)(\\?|$)"],
+      "patterns": ["^/popovers/dashboard-settings(\\?|$)"],
       "properties": { "modal_style": "medium" }
     },
     {
