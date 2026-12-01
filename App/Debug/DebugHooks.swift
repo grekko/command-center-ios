@@ -26,6 +26,9 @@ extension AppConfig {
 }
 
 enum DebugHooks {
+    /// `-suppressPushToStart YES`: exercise App Push registration before a push-to-start token.
+    static var suppressPushToStart: Bool { UserDefaults.standard.bool(forKey: "suppressPushToStart") }
+
     /// `-startCard YES`: start a Needs-you Card locally, so its layout and token upload (NC-3)
     /// can be checked without the Command Center; update it with `xcrun simctl push`.
     /// `-restartCard YES` with it: end the running Cards first, e.g. to tap a fresh Approve again (NC-19).

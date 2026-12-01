@@ -83,4 +83,15 @@ struct DeviceCookieTests {
         #expect(cookie.domain == "localhost")
         #expect(!cookie.isSecure)
     }
+
+    @Test func onlyScopedUnexpiredIdentity() throws {
+        let current = Date(timeIntervalSince1970: 1_000)
+        let url = URL(string: "https://cc.grekko.de/native/live_activities")!
+        let good = try #require(deviceCookie(apnsToken: Data([0xa1]), base: base, now: current))
+        #expect(deviceCookieValue(in: [good], for: url, now: current) == "a1")
+        let wrongHost = try #require(deviceCookie(apnsToken: Data([1]), base: URL(string: "https://other.grekko.de")!, now: current))
+        #expect(deviceCookieValue(in: [wrongHost], for: url, now: current) == nil)
+        #expect(deviceCookieValue(in: [good], for: url, now: current.addingTimeInterval(401 * 86_400)) == nil)
+        #expect(deviceCookieValue(in: [good], for: URL(string: "http://cc.grekko.de/native/live_activities")!, now: current) == nil)
+    }
 }

@@ -29,3 +29,13 @@ public func deviceCookie(apnsToken: Data, base: URL, now: Date = .now) -> HTTPCo
     if base.scheme == "https" { properties[.secure] = "TRUE" }
     return HTTPCookie(properties: properties)
 }
+
+/// The device identity in the cookie snapshot for a native request.
+public func deviceCookieValue(in cookies: [HTTPCookie], for url: URL, now: Date = .now) -> String? {
+    guard let host = url.host() else { return nil }
+    return cookies.first {
+        $0.name == "cc_device" && $0.domain.trimmingPrefix(".") == host &&
+        $0.path == "/" && (!$0.isSecure || url.scheme == "https") &&
+        ($0.expiresDate == nil || $0.expiresDate! > now)
+    }?.value
+}
