@@ -10,6 +10,11 @@ struct PushTargetTests {
         #expect(PushTarget(userInfo: try payload("api-error")) == .page("/sessions/1/chat"))
     }
 
+    @Test(arguments: ["blocker", "blocker-still", "blocker-cleared"])
+    func blockerPushesOpenTheDashboardPage(name: String) throws {
+        #expect(PushTarget(userInfo: try payload(name)) == .page("/"))
+    }
+
     @Test func urlOpensOutside() throws {
         #expect(PushTarget(userInfo: try payload("api-error-stray"))
             == .external(URL(string: "https://claude.ai/code/session_01AGebGUNykG9xU2q4xJJM5n")!))

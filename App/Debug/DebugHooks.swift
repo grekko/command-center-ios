@@ -73,7 +73,8 @@ enum DebugHooks {
     @MainActor private static func startCard() {
         log.info("startCard: \(Activity<NeedsYouAttributes>.activities.count) running, enabled \(ActivityAuthorizationInfo().areActivitiesEnabled)")
         guard Activity<NeedsYouAttributes>.activities.isEmpty else { return }
-        // `-cardApprove YES`: a waiting Session's permission prompt; `-cardApprove command`: a Command Approval Request (NC-11).
+        // `-cardApprove YES`: a waiting Session's permission prompt; `-cardApprove command`: a Command Approval Request (NC-11);
+        // `-cardApprove refused`: the prompt of the Session whose Approve bin/stub-server refuses (NC-13).
         var state = switch UserDefaults.standard.string(forKey: "cardApprove") {
         case "command":
             NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
@@ -87,6 +88,10 @@ enum DebugHooks {
                           topPath: "/",
                           topWhy: "Show top_why on the Needs-you Card: the why of a Command Approval Request, or the Session's title for a prompt",
                           topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
+        case "refused":
+            NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you", topBody: "Bash: git push",
+                          topPath: "/sessions/00000000-0000-4000-8000-000000000422/chat",
+                          topApprove: .init(kind: "permission_prompt", id: "00000000-0000-4000-8000-000000000422", digest: "ab12"))
         default:
             NeedsYouState(count: 2, topTitle: "Command Center iOS · needs you",
                           topBody: "Worker proposer-38d5: Propose the next Improvement", topPath: "/")

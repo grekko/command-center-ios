@@ -6,7 +6,7 @@
 - http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged), a Proposal's Discuss, the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), Popovers, the ＋ Change Request
   sheet, Session rows with bridge components, Dashboard Settings' Theme buttons (a `theme`
   cookie, spec SB-27), the historical locations and the /native/* endpoints. Every request is
-  logged, /native/* with its body.
+  logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
   localhost invalidates every token.
 - Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
@@ -116,6 +116,8 @@ BRIDGE_CSS = """<style>[data-bridge-components~=form] [data-controller~=bridge--
 [data-bridge-components~=menu] .worker-drawer, [data-bridge-components~=composer] [data-controller~=bridge--composer], html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
 tokens = set()
 decided = set()  # Proposal ids dismissed in their Popover, "<kind>/<id>" approved on the Card
+# The permission prompt whose Approve is refused (NC-13): `-cardApprove refused` starts a Card on this Session.
+REFUSED_SESSION = "00000000-0000-4000-8000-000000000422"
 flash = []  # one-shot notices, like Rails' flash: the next dashboard render shows and drops them
 
 
@@ -428,6 +430,8 @@ class Handler(BaseHTTPRequestHandler):
             card = re.fullmatch(r"/native/((?:command_requests|sessions)/[^/]+)/approve", url.path)  # the Card's Approve
             if not card:  # like the Command Center since its ADR 0019: no /native/proposals/*
                 return self.send(404)
+            if card[1] == f"sessions/{REFUSED_SESSION}":
+                return self.send(422, b'{"error":"it waits on another call than the Card showed; answer it in the Screen View"}', "application/json")
             if card[1] in decided:
                 return self.send(409, b'{"error":"not open"}', "application/json")
             decided.add(card[1])
