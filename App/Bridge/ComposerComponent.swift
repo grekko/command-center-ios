@@ -62,9 +62,9 @@ final class ComposerComponent: BridgeComponent {
     /// The web view is shared with the pages pushed after the chat, which keep their own scrolling.
     override func onViewWillDisappear() { followKeyboardSwipe(false) }
 
-    /// A web text field that had the keyboard as the chat came (Discuss in a Proposal's sheet, the Access login) stays
+    /// A web text field that had the keyboard as the chat came (the Access login, a sheet's form that led here) stays
     /// first responder and holds the keyboard layout guide, so the bar, 34 pt up. The chat has no web text field of its
-    /// own once its form is hidden. No window needed: on `connect` the chat may not be in one yet (the sheet closing).
+    /// own once its form is hidden. No window needed: on `connect` the chat may not be in one yet (a sheet closing).
     private func resignWebEditing() {
         guard bar?.isEditing == false else { return }
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
