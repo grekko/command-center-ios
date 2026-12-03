@@ -14,7 +14,7 @@ Persona: the Main Operator. Screens: the iOS Lock Screen and Notification Centre
 }
 ```
 
-One App Push per system alert, sent once when its Needs you entry appears: low disk, memory pressure (once more when it turns critical), reconcile failing, and a Session stopped on an API error or usage limit (the server's `AppPush::ALERT_KINDS`: `low_disk`, `memory_pressure`, `reconcile`, `api_error`; Command Center ADR 0019). Every other Needs you entry reaches the phone only on the Needs-you Card. No `apns-collapse-id`, no `thread-id`, no grouping. One of `path` or `url`: `path: "/"` for low disk, memory pressure and reconcile; for an API error stop of a managed Session, `path: "/sessions/<uuid>/chat"` (its Session Chat, Command Center ADR 0040, since its commit `5e17c3ed` of 2026-11-26); `url` (the claude.ai Remote Control link) only for a Stray Session that has one, `path: "/"` otherwise.
+App Pushes are for system alerts (Command Center ADR 0019, `CompanionApp::AppPush`). Low disk, memory pressure (once more when it turns critical), a failing reconcile step, and a Session stopped on an API error or usage limit each push once, when the Needs you entry appears (`ALERT_KINDS`: `low_disk`, `memory_pressure`, `reconcile`, `api_error`). A system blocker (`BLOCKERS`: reconcile stuck or not running, which count as one, and a stale Session Snapshot) pushes at once, again every 30 minutes while it lasts, the title ending " (still)", and once more when it ends, titled "<title>: cleared" with the body "Blocked from HH:MM to HH:MM; the Command Center works again". Every other Needs you entry reaches the phone only on the Needs-you Card. No `apns-collapse-id`, no `thread-id`, no grouping. One of `path` or `url`: `path: "/"` for low disk, memory pressure, reconcile and all three blocker pushes; for an API error stop of a managed Session, `path: "/sessions/<uuid>/chat"` (its Session Chat, Command Center ADR 0040, since its commit `5e17c3ed` of 2026-11-26); `url` (the claude.ai Remote Control link) only for a Stray Session that has one, `path: "/"` otherwise.
 
 ## Acceptance criteria
 
@@ -27,6 +27,8 @@ One App Push per system alert, sent once when its Needs you entry appears: low d
 
 2026-11-15: AP-5 (a later push with the same `apns-collapse-id` replaces the earlier one) and AP-6 (grouped by Project with `thread-id`) removed: since 2026-11-13 the Command Center pushes only system alerts, each once, without a collapse id or `thread-id` (its commit `195eb82`, ADR 0019). The other ids keep their numbers, because code and tests cite them. Approved by the Main Operator as an Improvement, relayed by the Orchestrator.
 
+2026-12-03: since 2026-11-29 a system blocker pushes more than once (the Command Center's `c52c5eab`, `f4675666`, `fb65dbce`); "Payload" says how. Still no collapse id or `thread-id`, so each push is its own banner and AP-5 and AP-6 stay removed. An Improvement approved by the Main Operator.
+
 ## Kit tests
 
-Parsing `userInfo` into a target (`.page(path)`, `.external(url)`, `.dashboard`) with every case of `AP-1` to `AP-4`, from the payload files in `docs/spec/payloads/` (`low-disk.apns`, `api-error.apns` for a managed Session's Session Chat, `api-error-stray.apns` for a Stray's `url`, `foreign-path.apns`), which also feed `xcrun simctl push`.
+Parsing `userInfo` into a target (`.page(path)`, `.external(url)`, `.dashboard`) with every case of `AP-1` to `AP-4`, from the payload files in `docs/spec/payloads/` (`low-disk.apns`, `api-error.apns` for a managed Session's Session Chat, `api-error-stray.apns` for a Stray's `url`, `foreign-path.apns`, and a system blocker's `blocker.apns`, `blocker-still.apns` and `blocker-cleared.apns`), which also feed `xcrun simctl push`.

@@ -9,3 +9,4 @@ xcuserdata/
 .claude/settings.local.json
 tmp/
 *.xcodeproj/
+__pycache__/
