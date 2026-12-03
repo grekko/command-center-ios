@@ -73,7 +73,7 @@ Recorded defaults.
 
 1. **Ask for notifications when?** After the first page of cc.grekko.de loads signed in (not at first launch, where the Access login is still in front). Default: yes.
 2. **The Card's Approve needs Face ID on a locked iPhone?** Yes: `.requiresAuthentication` (ADR 0006). It changes state on a system that runs commands.
-3. ~~**Clear delivered App Pushes once their entry is resolved?** Not in v1: it needs a server change (a background push per resolved entry). A later replacement with the same collapse id replaces it; opening the app does not clear the list. Revisit after the first week of App Pushes.~~ Closed 2026-11-15: since 2026-11-13 App Pushes are rare system alerts, each sent once without a collapse id (Command Center ADR 0019), so there is no stream of stale pushes to clear.
+3. ~~**Clear delivered App Pushes once their entry is resolved?** Not in v1: it needs a server change (a background push per resolved entry). A later replacement with the same collapse id replaces it; opening the app does not clear the list. Revisit after the first week of App Pushes.~~ Closed 2026-11-15: since 2026-11-13 App Pushes are rare system alerts, each sent once without a collapse id (Command Center ADR 0019), so there is no stream of stale pushes to clear. 2026-12-03: a system blocker now repeats every 30 minutes and ends with a ": cleared" push, still without a collapse id (the server sends none), so the question stays closed.
 4. **App icon badge with the Needs you count?** Not in v1: the Needs-you Card shows the count. The contract sends no `badge`.
 5. **Pull to refresh** on every page: yes (Hotwire default).
 6. **App Pushes while the app is open:** shown as banners all the same (the Main Operator may be on another page).
