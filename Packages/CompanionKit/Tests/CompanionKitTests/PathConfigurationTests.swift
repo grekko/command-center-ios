@@ -48,6 +48,7 @@ struct PathConfigurationTests {
         let chat: [String: AnyHashable] = ["context": "default", "pull_to_refresh_enabled": false]
         #expect(try properties(for: "/sessions/0c9a7e2d/chat") == chat)
         #expect(try properties(for: "/sessions/0c9a7e2d/chat?from=push") == chat)
+        #expect(try properties(for: "/sessions/0c9a7e2d/chat?popover=needs-you-list") == chat) // SB-35
         #expect(try properties(for: "/sessions/0c9a7e2d/chat/screen")["pull_to_refresh_enabled"] as? Bool == true)
     }
 
