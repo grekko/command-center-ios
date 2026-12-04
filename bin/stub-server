@@ -171,27 +171,31 @@ chat = [f"Filler message {i}: the conversation scrolls the window, as the Comman
 # link, a path made absolute as the Command Center's links are, recommendation).
 ASKS = {"k1": ("1", "Look at the Backlog page.", "Two Work Items wait there.\nSort them as you like.", "/projects/1/backlog", None),
         "k2": ("1", "Which merge first?", None, "https://github.com/grekko/command-center-ios/pull/1", "(a) the app"),
+        "k3": ("1", "Refused by its Session?", None, None, "(a) yes"),  # its Session refuses every line: 422 into the card
+        "k4": ("1", "Pane gone?", None, None, "(a) fine"),  # its Session has no pane: closes, notice in #chat-error
         "w1": ("worker7", "Check the screenshots.", None, "/proposals/459", None)}
-closed = set()  # ✓'d entry keys, "applied12" (acknowledged), "car5" (decided)
+REFUSES, NO_PANE = {"k3"}, {"k4"}
+closed = set()  # closed entry keys, "applied12" (acknowledged), "car5" (decided)
 
 
 def stream(action, target, content, extra=""):
     return f'<turbo-stream action="{action}" target="{target}"{extra}><template>{content}</template></turbo-stream>'
 
 
-def needs_you_entry(key, chat_id, prefix=""):  # _needs_you_entry: chat_id is the page's Session, which ✓ redraws
+def needs_you_entry(key, chat_id, prefix=""):  # _needs_you_entry: chat_id is the page's Session, whose list the button redraws
     sid, sentence, detail, link, recommendation = ASKS[key]
     url = f"http://localhost:{PORT}{link}" if link and link.startswith("/") else link
     f = lambda label, aria, extra="": (f'<form method="post" action="/sessions/{sid}/chat/needs_you/{key}" style="display:inline">'
                                        f'<input type="hidden" name="from" value="{chat_id}">{extra}'
                                        f'<button aria-label="{aria}" style="min-width:44px;min-height:44px">{label}</button></form> ')
     by = " · worker-a4b2" if prefix and sid != chat_id else ""
-    return (f'<section id="{prefix}ask_entry_{key}" style="border:1px solid #38bdf8;border-radius:8px;padding:8px;margin:8px 0"><b>{sentence}{by}</b>'
+    return (f'<section id="{prefix}ask_entry_{key}" style="border:1px solid #38bdf8;border-radius:8px;padding:8px;margin:8px 0"><b>{sentence}{by}</b><div data-error-for="ask_entry_{key}"></div>'
             + (f'<br>Recommended: {recommendation}' if recommendation else "")
             + (f'<details><summary style="min-height:44px">Detail</summary><div style="white-space:pre-wrap">{detail}</div></details>' if detail else "")
             + (f'<p><a href="{url}" target="_blank" rel="noopener noreferrer" style="word-break:break-all">{url}</a></p>' if url else "<br>")
-            + (f("Go with (a)", "Go with the recommendation") + f("✕", "Close this Needs you entry", '<input type="hidden" name="plain" value="1">')
-               if recommendation else f("✓", "Close this Needs you entry")) + '</section>')
+            + (f("Go with (a)", f"Go with the recommendation: {recommendation}")
+               + f("Decline", f"Decline the recommendation: {recommendation}", '<input type="hidden" name="decline" value="1">')
+               if recommendation else f("Dismiss", f"Dismiss: {sentence}")) + '</section>')
 
 
 def needs_you_entries(sid):  # under the conversation: the Session's own
@@ -537,15 +541,26 @@ class Handler(BaseHTTPRequestHandler):
                 chat.append(text)
             flash.append(f"Sent {len(files)} image(s)")
             return self.send(303, headers=[("Location", url.path)])
-        if (m := re.fullmatch(r"/sessions/([^/]+)/chat/needs_you/(\w+)", url.path)) and m[2] in ASKS:  # #close_entry: ✓, ✕ or Go with
-            fields = parse_qs(body.decode())
-            went = ASKS[m[2]][4] and "plain" not in fields and m[2] not in closed
-            closed.add(m[2])
-            said = ""
-            if went:  # "Go with (a)" types the answer into the Session
-                chat.append(f"The Main Operator goes with your recommendation for Needs you entry {m[2]} (now closed): {ASKS[m[2]][4]}")
-                said = stream("append", "messages", f'<p>{html.escape(chat[-1])}</p>')
-            return self.send(200, (stream("update", "chat-error", "") + said + needs_you_update(fields.get("from", [m[1]])[0])).encode(),
+        if (m := re.fullmatch(r"/sessions/([^/]+)/chat/needs_you/(\w+)", url.path)) and m[2] in ASKS:  # #close_entry: Dismiss, Go with or Decline
+            fields, key = parse_qs(body.decode()), m[2]
+            if key in closed:
+                return self.send(200, needs_you_update(fields.get("from", [m[1]])[0]).encode(), "text/vnd.turbo-stream.html")
+            sentence, rec = ASKS[key][1], ASKS[key][4]
+            dot = lambda t: t if t[-1] in ".!?…" else t + "."  # NeedsYou::Entry#with_period
+            line = (f"The Main Operator dismissed Needs you entry {key} (now closed) without an answer: {dot(sentence)} Don't ask it again unless it still blocks you; then ask in this chat." if not rec
+                    else f"The Main Operator declines your recommendation for Needs you entry {key} (now closed): {dot(rec)} Ask in this chat what they want instead, or wait for them." if "decline" in fields
+                    else f"The Main Operator goes with your recommendation for Needs you entry {key} (now closed): {rec}")
+            if key in REFUSES:  # refuse_send: 422, the alert in the card's [data-error-for]; the entry stays
+                alert = '<p role="alert">Not sent: the Session\'s input box holds text.</p>'
+                return self.send(422, f'<turbo-stream action="update" targets="[data-error-for=\'ask_entry_{key}\']"><template>{alert}</template></turbo-stream>'.encode(),
+                                 "text/vnd.turbo-stream.html")
+            closed.add(key)
+            update = needs_you_update(fields.get("from", [m[1]])[0])
+            if key in NO_PANE:  # NotInPane with close_without_pane: closed, nothing typed, the notice above the chat's form
+                notice = f'<p role="status">Needs you entry {key} closed without telling its Session because it no longer has a pane.</p>'
+                return self.send(200, (stream("update", "chat-error", notice) + update).encode(), "text/vnd.turbo-stream.html")
+            chat.append(line)
+            return self.send(200, (stream("update", "chat-error", "") + stream("append", "messages", f'<p>{html.escape(line)}</p>') + update).encode(),
                              "text/vnd.turbo-stream.html")
         if url.path == "/proposals/12/acknowledge":  # the applied Lesson's ✓ in a chat's list
             closed.add("applied12")
