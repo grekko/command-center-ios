@@ -1,7 +1,7 @@
 {
   "Simulator Target Bundle": "de.grekko.cc-ios",
   "aps": {
-    "alert": { "title": "Command Center · reconcile stuck: cleared", "body": "Blocked from 15:05 to 15:50; the Command Center works again" },
+    "alert": { "title": "Cleared: reconcile stuck", "body": "Blocked from 15:05 to 15:50; the Command Center works again" },
     "sound": "default"
   },
   "path": "/"
