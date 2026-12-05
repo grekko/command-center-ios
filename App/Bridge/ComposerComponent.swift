@@ -165,6 +165,10 @@ final class ComposerComponent: BridgeComponent {
         let onGuide = bar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         let onSafeArea = bar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         onSafeArea.isActive = true
+        bar.bottomEdge = { [weak view] in
+            guard let view else { return 0 }
+            return onGuide.isActive ? view.keyboardLayoutGuide.layoutFrame.minY : view.safeAreaLayoutGuide.layoutFrame.maxY
+        }
         for (name, up) in [(UIResponder.keyboardWillShowNotification, true), (UIResponder.keyboardWillHideNotification, false)] {
             keyboardObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak view] note in
                 let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
@@ -208,7 +212,8 @@ final class ComposerComponent: BridgeComponent {
         // In landscape with the keyboard open the text box gives way down to one line, so some of the conversation
         // stays visible; only the photos' row and the slash command list (one row at least) may take from those 80 pt.
         let pageRoom = bar.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 80)
-        pageRoom.priority = .required - 1
+        // Below UIKit's 999 that holds the keyboard layout guide on the keyboard, or the bar pushes the guide down.
+        pageRoom.priority = .required - 2
         NSLayoutConstraint.activate([
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -234,6 +239,9 @@ final class ComposerBar: UIView, UITextViewDelegate {
 
     /// The Session's slash commands, read from the component; the list above the bar shows the rows the text matches (NV-21).
     var commands: () -> [ComposerCommand] = { [] }
+    /// Where the bar's bottom is pinned, in the superview: the keyboard's top, or with no keyboard up the safe area's
+    /// bottom (the guide may be stale then, see `pinBar`).
+    var bottomEdge: () -> CGFloat = { 0 }
     private let commandScroll = UIScrollView()
     private let commandStack = UIStackView()
     private var shownCommands: [ComposerCommand] = []
@@ -253,7 +261,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
     /// The text's height up to six lines; below the web view's room, which wins (landscape).
     private lazy var textHeight: NSLayoutConstraint = {
         let height = textView.heightAnchor.constraint(equalToConstant: 36)
-        height.priority = .required - 2
+        height.priority = .required - 3
         return height
     }()
 
@@ -444,7 +452,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         guard let superview, !shownCommands.isEmpty else { return setCommandHeight(0) }
         let photosRow = photos().isEmpty ? 0 : Self.thumbnailSide + 8
         let barWithoutList = textHeight.constant + 16 + photosRow
-        let room = frame.maxY - superview.safeAreaInsets.top - barWithoutList  // the bottom is pinned, the list grows upward
+        let room = bottomEdge() - superview.safeAreaInsets.top - barWithoutList
         setCommandHeight(min(commandStack.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height, max(Self.rowHeight, room / 2)))
     }
 
