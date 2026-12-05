@@ -54,17 +54,14 @@ final class ComposerComponent: BridgeComponent {
         }
     }
 
-    override func onViewDidAppear() {
-        followKeyboardSwipe(bar != nil)
-        if bar != nil { resignWebEditing() }
-    }
+    override func onViewDidAppear() { followKeyboardSwipe(bar != nil) }
 
     /// The web view is shared with the pages pushed after the chat, which keep their own scrolling.
     override func onViewWillDisappear() { followKeyboardSwipe(false) }
 
-    /// A web text field that had the keyboard as the chat came (the Access login, a sheet's form that led here) stays
-    /// first responder and holds the keyboard layout guide, so the bar, 34 pt up. The chat has no web text field of its
-    /// own once its form is hidden. No window needed: on `connect` the chat may not be in one yet (a sheet closing).
+    /// A web text field that had the keyboard as the chat came (the Access login, a sheet's form that led here) would
+    /// keep it open over the chat, which has no web text field of its own once its form is hidden. No window needed:
+    /// on `connect` the chat may not be in one yet (a sheet closing).
     private func resignWebEditing() {
         guard bar?.isEditing == false else { return }
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -156,7 +153,36 @@ final class ComposerComponent: BridgeComponent {
         return (jpeg, thumbnail ?? scaled)
     }
 
-    /// The bar on the keyboard layout guide, and Hotwire's visitable view (which holds the web view) ending above it.
+    private var keyboardObservers: [NSObjectProtocol] = []
+
+    isolated deinit { keyboardObservers.forEach(NotificationCenter.default.removeObserver) }
+
+    /// While a keyboard is up the bar sits on the keyboard layout guide, which follows the swipe down (NV-12); otherwise
+    /// on the safe area. The guide alone is wrong once a web text field's keyboard closed on a pushed page: it then
+    /// reports 68 pt with no keyboard (34 pt up, iOS 26.5), until a keyboard opens again. Switched also while the chat
+    /// is off screen, so it is right on Back.
+    private func pinBar(to bar: ComposerBar, in view: UIView) {
+        let onGuide = bar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        let onSafeArea = bar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+        onSafeArea.isActive = true
+        for (name, up) in [(UIResponder.keyboardWillShowNotification, true), (UIResponder.keyboardWillHideNotification, false)] {
+            keyboardObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak view] note in
+                let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
+                let curve = note.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 7
+                MainActor.assumeIsolated {
+                    guard let view, onGuide.isActive != up else { return }
+                    (up ? onSafeArea : onGuide).isActive = false  // never both: the bottom outranks pageRoom
+                    (up ? onGuide : onSafeArea).isActive = true
+                    UIView.animate(withDuration: duration, delay: 0, options: UIView.AnimationOptions(rawValue: curve << 16)) {
+                        view.layoutIfNeeded()
+                    }
+                }
+            })
+        }
+    }
+
+    /// The bar at the bottom or on the keyboard (`pinBar`), and Hotwire's visitable view (which holds the web view)
+    /// ending above it.
     private func installBar() -> ComposerBar? {
         guard let viewController else { return nil }
         let view: UIView = viewController.view
@@ -186,11 +212,11 @@ final class ComposerComponent: BridgeComponent {
         NSLayoutConstraint.activate([
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            bar.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
             bar.background.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             visitableView.bottomAnchor.constraint(equalTo: bar.topAnchor),
             pageRoom,
         ])
+        pinBar(to: bar, in: view)
         self.bar = bar
         return bar
     }
@@ -412,13 +438,13 @@ final class ComposerBar: UIView, UITextViewDelegate {
     private static let rowHeight: CGFloat = 44
 
     /// The list's height: its rows, at most half the room between the navigation bar and the bar without the list
-    /// (the keyboard's top or the screen's bottom, less the text box and the photos), but at least one whole row: in
+    /// (the keyboard's top or the safe area's bottom, less the text box and the photos), but at least one whole row: in
     /// landscape with the keyboard open it takes from the page's 80 pt (`pageRoom`), as the photos' row does.
     private func sizeCommandList() {
         guard let superview, !shownCommands.isEmpty else { return setCommandHeight(0) }
         let photosRow = photos().isEmpty ? 0 : Self.thumbnailSide + 8
         let barWithoutList = textHeight.constant + 16 + photosRow
-        let room = superview.keyboardLayoutGuide.layoutFrame.minY - superview.safeAreaInsets.top - barWithoutList
+        let room = frame.maxY - superview.safeAreaInsets.top - barWithoutList  // the bottom is pinned, the list grows upward
         setCommandHeight(min(commandStack.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height, max(Self.rowHeight, room / 2)))
     }
 
