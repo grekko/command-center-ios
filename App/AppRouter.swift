@@ -102,8 +102,16 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// deep link's route cancels) with a Command Center URL, so it asked for notifications before sign-in.
     func pageDidRender(at url: URL) {
         log.info("Page rendered: \(url.absoluteString, privacy: .public)")
-        if pending?.isOpened(byLoadOf: url, base: AppConfig.base) == true { pending = nil }
+        targetSettled()
         Registrar.shared.signedInPageLoaded()
+    }
+
+    /// AP-8: `startTabBar` routed the waiting target. Once a page of this Tab Bar renders or fails (404, 5xx, offline), the
+    /// session is signed in and the target was tried: a later sign-in must not reopen it. Only an Access takeover before
+    /// either (`showLogin` first sets `tabBar` to nil) keeps it for the next Tab Bar. A target whose visit was cancelled
+    /// (a sheet's redirect, SB-19) goes too, with the render of the page the redirect routed to.
+    private func targetSettled() {
+        if tabBar != nil { pending = nil }
     }
 
     /// Turbo's progress bar is the browser adapter's; under Hotwire Native a slow submit (＋ Change Request starts a Worker
@@ -119,6 +127,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     }
 
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
+        targetSettled()
         ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler)
     }
 }
