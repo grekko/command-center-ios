@@ -140,4 +140,6 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 
 2026-12-10: the Jump Menu on the Projects tab (`native-controls.md` NV-23…27, Bridge Component `jump-menu` in the contract above, glossary **Jump Menu**, copy `jumpMenu.button` "Jump to Project"), grilled and approved by the Main Operator in its Worker's chat ("approve the spec"). Built after the Tab Bar; the Command Center's part goes as a Handoff.
 
+2026-12-10: the app catches up with three Command Center changes of 2026-12-05 and 06: Discuss opens the Discussion Worker's chat (`0ee56200`, `7ec366f7`, `4e650c61`), the Map linked from Settings (`6fb477d4`, `4d0835d7`, `dd7b69bc`) and the Needs you list's own notice (`fb749361`, `5e9c1c5b`, `59a06354`, `ab7963bd`). Rewritten: `SB-22`, `SB-29`, `SB-31`, `SB-33`, `SB-35`, `NV-9`; new: `SB-36`. An Improvement approved by the Main Operator.
+
 2026-12-10: the Jump Menu on the Chats tab (`native-controls.md` NV-28…31: Projects whose Orchestrator runs, a tap opens its Session Chat; copy `jumpMenu.button.chats` "Open Orchestrator Chat"), approved by the Main Operator in its Worker's chat ("approve the spec, go with Open Orchestrator Chat"). The Command Center's part goes as a Handoff.
