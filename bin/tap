@@ -8,19 +8,21 @@
 Matches that nest (a web link and the text in it) are one. --nth picks from several, counted top to bottom from 1.
 It lists the elements twice and taps only when both lists put the match at the same place (a scroll may still be
 settling; at most 3 lists).
-Exits: 0 tapped; 1 no match, several without --nth, or still moving (prints what is on screen); anything else is
-bin/mcp.py's own (4: the agent just started: relaunch the App and run again).
-Give the Bash call a timeout of 600000 ms, as for bin/mcp.py.
+Exits: 0 tapped; 1 with a `tap:` message: no match, several without --nth, or still moving (nothing was tapped).
+Anything else is bin/mcp.py's own output and exit code: follow it (4: relaunch the App and run again).
+Give the Bash call a timeout of 600000 ms: its bin/mcp.py runs share one $MCP_DEADLINE, as for bin/mcp.py.
 """
-import json, os, re, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile, time
 
 MCP = os.environ.get("MCP_PY") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "mcp.py")
 LIST = ["mobile_list_elements_on_screen", '{"format": "json"}']
+END = time.monotonic() + min(float(os.environ.get("MCP_DEADLINE") or 540), 540)
 
 
 def mcp(*calls):
     """Runs bin/mcp.py; on a failure passes its output and exit code on."""
-    r = subprocess.run([sys.executable, MCP, *calls], stdout=subprocess.PIPE, text=True)
+    env = {**os.environ, "MCP_DEADLINE": str(max(1, END - time.monotonic()))}
+    r = subprocess.run([sys.executable, MCP, *calls], stdout=subprocess.PIPE, text=True, env=env)
     if r.returncode:
         sys.stdout.write(r.stdout)
         sys.exit(r.returncode)

@@ -9,7 +9,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Layout
 
-`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `bin/` (helpers: `check`, `asc`, `testflight`, `stub-server`, `mcp.py`, `tap`, `simulator`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
+`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `bin/` (helpers: `check`, `asc`, `testflight`, `stub-server`, `mcp.py`, `simulator`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
 
 ## Where code goes
 

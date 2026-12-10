@@ -364,6 +364,7 @@ def change_request_page(popover_id):
                 '<p style="font-size:12px">Brief</p>' + "".join(f"<p>Brief line {i}: filler text so the page scrolls.</p>" for i in range(1, 41)), heading=False)
 
 
+# The text box is only for step 12's typing check (the real Discuss is a bare button); aria-label lets bin/tap name it.
 def proposal_page(pid, back, shown):  # proposals/show.html.erb: Approve, Dismiss and Discuss carry page=1 and from=
     hidden = f'<input type="hidden" name="page" value="1"><input type="hidden" name="from" value="{html.escape(back)}">'
     f = lambda act, label, extra="": f'<form method="post" action="/proposals/{pid}/{act}">{hidden}{extra}<button>{label}</button></form>'
