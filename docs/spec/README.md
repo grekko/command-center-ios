@@ -31,7 +31,7 @@ How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
 ### Bridge Components
 
-`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages are the contract in the header comment of the Command Center's `app/javascript/controllers/bridge/composer_controller.js`: `connect` `{sessionId, placeholder, commands}` (`commands`: `[{name, hint, description}]`, `hint` and `description` may be null, empty for a Codex or agy Session; the app reads a missing one as none; NV-21), the reply `{text, images: []}`, `sent` `{ok}` (`ok: true` also for a send the Send Queue holds), and `edit` `{text}` from the page when the Send Queue's Edit takes a queued send back (NV-17; agreed with the Command Center via Handoff, 2026-11-27). A change to their names or data is agreed with the Command Center first.
+`form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages are the contract in the header comment of the Command Center's `app/javascript/controllers/bridge/composer_controller.js`: `connect` `{sessionId, placeholder, commands}` (`commands`: `[{name, hint, description}]`, `hint` and `description` may be null, empty for a Codex or agy Session; the app reads a missing one as none; NV-21), the reply `{text, images: []}`, `sent` `{ok}` (`ok: true` also for a send the Send Queue holds), and `edit` `{text}` from the page when the Send Queue's Edit takes a queued send back (NV-17; agreed with the Command Center via Handoff, 2026-11-27). Since 2026-12-10 (spec only, built after the Tab Bar), `jump-menu`, the Jump Menu on the dashboard (NV-23…27): the dashboard's `bridge--jump-menu` element sends `connect` `{items: [{title, id}]}`, one item per Project card in the dashboard's order (`title` the Project's name, `id` the card's DOM id, `dom_id(project)`, which each card's `<section>` carries), and sends it again when the list changes after a morph; the app replies to `connect` with `{id}` and the page scrolls that card, animated, to just under the navigation bar. Handoff Brief: `tmp/handoff-project-jump-menu.md` of that work. A change to their names or data is agreed with the Command Center first.
 
 ### Auth
 
@@ -98,6 +98,7 @@ Recorded defaults.
 | `composer.photoLibrary`, `composer.takePhoto` | Photo Library, Take Photo | The photo button's menu in the Composer (added 2026-11-28, approved 2026-11-30) |
 | `composer.commands` | Commands | The slash command list above the Composer's bar, its name for VoiceOver (added 2026-11-29, awaiting approval) |
 | `composer.removePhoto` | Remove Photo | The ✕ on a photo's thumbnail in the Composer, for VoiceOver (added 2026-11-28, approved 2026-11-30) |
+| `jumpMenu.button` | Jump to Project | The Jump Menu's button on the dashboard, for VoiceOver (added 2026-12-10, chosen by the Main Operator in the grilling) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
