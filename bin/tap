@@ -90,28 +90,25 @@ def matches(name, elements, size):
     return merge(e for e in hits(name, elements) if id(e) in on_screen)
 
 
-def parse(out, count):
-    """The `count` element lists in bin/mcp.py's output."""
+def parse(out, count, sized=False):
+    """(screen size, the `count` element lists) from bin/mcp.py's output; the size only where it was asked for."""
+    screen = re.search(r"Screen size is (\d+)x(\d+)", out)
     try:
         found = lists(out)
         [frame(e) for elements in found for e in elements]
     except (ValueError, KeyError, TypeError):
         found = []
-    if len(found) != count:
+    if len(found) != count or (sized and not screen):
         sys.exit(f"tap: unexpected bin/mcp.py output: tapped nothing.\n{out}")
-    return found
+    return screen and tuple(map(int, screen.groups())), found
 
 
 def tap(name, nth):
     out = mcp("mobile_get_screen_size", "{}", *LIST, *LIST)
-    screen = re.search(r"Screen size is (\d+)x(\d+)", out)
-    if not screen:
-        sys.exit(f"tap: unexpected bin/mcp.py output: tapped nothing.\n{out}")
-    size = tuple(map(int, screen.groups()))
-    seen = parse(out, 2)
+    size, seen = parse(out, 2, sized=True)
     place = lambda elements: [frame(e) for e in matches(name, elements, size)]
     if place(seen[0]) != place(seen[1]):
-        seen += parse(mcp(*LIST), 1)
+        seen += parse(mcp(*LIST), 1)[1]
         if place(seen[1]) != place(seen[2]):
             sys.exit(f"tap: {name!r} is still moving after 3 lists: tapped nothing. Run it again.")
     on_screen = visible(seen[-1], size)
