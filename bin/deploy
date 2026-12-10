@@ -3,6 +3,7 @@
 # Uploads a TestFlight build only when app code changed since the newest build in App Store Connect, then waits until
 # the build is VALID and in the internal group. Exits non-zero with the state it saw when that fails or times out.
 # With nothing to upload it checks (and waits for) the newest build the same way, so a re-run can't hide a failed one.
+# If the newest build failed processing and HEAD's build number differs from it, it uploads HEAD.
 #   bin/deploy             upload if needed, wait for TestFlight
 #   bin/deploy --dry-run   only say whether it would upload and why
 #   bin/deploy --self-test the same logic against fake asc and testflight in a throwaway repo
@@ -33,7 +34,14 @@ await_build() {
     case $state in
       VALID) ;;
       PROCESSING) continue ;;
-      *) echo "Build $want failed processing: $state. The same commit can't be uploaded again: it needs a new commit." >&2; return 1 ;;
+      *)
+        echo "Build $want failed processing: $state." >&2
+        if [ "$(git rev-list --count HEAD)" = "$want" ]; then
+          echo "This commit can't be uploaded again: it needs a new commit that changes app code or bin/testflight, or a manual upload." >&2
+        else
+          echo "Run bin/deploy again to upload HEAD." >&2
+        fi
+        return 1 ;;
     esac
     beta=$("$ASC" GET "/v1/builds/$id/buildBetaDetail" 2>/dev/null | json 'd["attributes"]["internalBuildState"]' 2>/dev/null || true)
     [ "$beta" = IN_BETA_TESTING ] && { echo "Build $want is VALID and IN_BETA_TESTING"; return 0; }
@@ -44,10 +52,10 @@ await_build() {
 }
 
 deploy() {
-  local dry=${1:-} out last commit c why verb=uploading
+  local dry=${1:-} info last state commit c why
   cd "$(git rev-parse --show-toplevel)"
-  out=$(latest)
-  last=$(json 'd["attributes"]["version"]' <<<"$out")
+  info=$(latest | json 'd["attributes"]["version"] + " " + d["attributes"]["processingState"]')
+  read -r last state <<<"$info"
   [ -n "$last" ] || { echo "No build found in App Store Connect for app $APP_ID" >&2; return 1; }
   # bin/testflight sets the build number to `git rev-list --count HEAD`: find the commit on main's first-parent line.
   commit=
@@ -56,34 +64,41 @@ deploy() {
   done
   if [ -z "$commit" ]; then
     why="no commit on this branch matches build $last"
-  elif git diff --quiet "$commit" HEAD -- "${PATHS[@]}"; then
-    echo "No app change since build $last (${commit:0:7}), nothing to upload"
+  elif ! git diff --quiet "$commit" HEAD -- "${PATHS[@]}"; then
+    why="$(git diff --name-only "$commit" HEAD -- "${PATHS[@]}" | wc -l | tr -d ' ') app files changed since build $last"
+  elif [ "$state" != VALID ] && [ "$state" != PROCESSING ] && [ "$(git rev-list --count HEAD)" != "$last" ]; then
+    why="build $last failed processing: $state"
+  else
+    echo "No app change since build $last (${commit:0:7}, $state), nothing to upload"
     [ "$dry" = --dry-run ] || await_build "$last"
     return
-  else
-    why="$(git diff --name-only "$commit" HEAD -- "${PATHS[@]}" | wc -l | tr -d ' ') app files changed since build $last"
   fi
-  [ "$dry" != --dry-run ] || verb="would upload"
-  echo "$verb: $why"
-  [ "$dry" != --dry-run ] || return 0
+  if [ "$dry" = --dry-run ]; then echo "would upload: $why"; return; fi
+  echo "uploading: $why"
 
   "$TESTFLIGHT"
   await_build "$(git rev-list --count HEAD)"
 }
 
 self_test() {
-  local t out rc n
+  local t out rc n calls
   t=$(mktemp -d); trap "rm -rf '$t'" EXIT
   mkdir -p "$t/repo/App" "$t/fake"
   cd "$t/repo"
   git init -q -b main
   git config user.email t@t; git config user.name t; git config commit.gpgsign false
   commit() { echo "$2" >"$1"; git add -A; git commit -qm "$2"; }
+  dry() {  # expected start of the output, newest build, processing state: one read, no upload, no poll
+    local want=$1; shift
+    mode=--dry-run; run "$@"; mode=
+    [[ "$rc $n $calls $out" == "0 0 1 $want"* ]] || { echo "FAIL self-test '--dry-run $*': exit/uploaded/calls '$rc $n $calls', wanted '0 0 1' and '${want}…'"$'\n'"$out" >&2; exit 1; }
+  }
   commit App/a.swift 1; commit README.md 2
   # Fake asc: the newest build is $FAKE/version. $FAKE/state and $FAKE/beta hold one state per line; each read
   # takes the next line, the last one stays.
   cat >"$t/asc" <<'EOF'
 #!/bin/bash
+echo "$2" >>"$FAKE/calls"
 next() { head -n 1 "$1"; [ "$(wc -l <"$1")" -le 1 ] || { tail -n +2 "$1" >"$1.rest"; mv "$1.rest" "$1"; }; }
 case $2 in
   */buildBetaDetail) echo "{\"data\":{\"attributes\":{\"internalBuildState\":\"$(next "$FAKE/beta")\"}}}" ;;
@@ -96,20 +111,25 @@ EOF
 git rev-list --count HEAD >"$FAKE/version"; touch "$FAKE/uploaded"
 EOF
   chmod +x "$t/asc" "$t/tf"
-  run() {  # newest build, processing states, beta states; sets rc, out and n (1 if it uploaded)
+  run() {  # newest build, processing states, beta states; $mode is passed on; sets rc, out, n (1 if it uploaded), calls
     echo "$1" >"$t/fake/version"; printf '%s\n' $2 >"$t/fake/state"; printf '%s\n' ${3:-IN_BETA_TESTING} >"$t/fake/beta"
-    rm -f "$t/fake/uploaded"
-    rc=0; out=$(FAKE=$t/fake DEPLOY_ASC=$t/asc DEPLOY_TESTFLIGHT=$t/tf POLL_SECONDS=0 POLL_LIMIT=2 "$here/bin/deploy" 2>&1) || rc=$?
+    rm -f "$t/fake/uploaded" "$t/fake/calls"
+    rc=0; out=$(FAKE=$t/fake DEPLOY_ASC=$t/asc DEPLOY_TESTFLIGHT=$t/tf POLL_SECONDS=0 POLL_LIMIT=2 "$here/bin/deploy" ${mode:-} 2>&1) || rc=$?
+    calls=$(wc -l <"$t/fake/calls" | tr -d ' ')
     n=0; [ ! -f "$t/fake/uploaded" ] || n=1
   }
   expect() { [ "$rc $n" = "$1" ] || { echo "FAIL self-test '$2': exit/uploaded was '$rc $n', wanted '$1'"$'\n'"$out" >&2; exit 1; }; }
   run 2 VALID;      expect "0 0" "same build as HEAD: skip"
   run 1 VALID;      expect "0 0" "docs-only change since build: skip"
-  run 1 INVALID;    expect "1 0" "re-run after failed processing: non-zero"
+  run 1 "INVALID VALID"; expect "0 1" "newest build failed processing, HEAD differs: upload"
+  run 2 INVALID;    expect "1 0" "newest build failed processing and is HEAD: non-zero"
+  dry "No app change" 2 INVALID
+  dry "would upload" 1 INVALID
   run 1 "PROCESSING PROCESSING VALID";  expect "0 0" "re-run while processing: waits for that build"
   run 1 PROCESSING; expect "1 0" "re-run, stays processing: non-zero"
   commit App/a.swift 3
   run 2 VALID;      expect "0 1" "app change since build: upload"
+  dry "would upload" 2 VALID
   run 99 VALID;     expect "0 1" "no commit matches the build: upload"
   run 2 INVALID;    expect "1 1" "processing fails: non-zero"
   run 2 PROCESSING; expect "1 1" "stays PROCESSING: non-zero"
