@@ -1,6 +1,6 @@
 # Glossary
 
-Terms of the Command Center iOS app. Terms of the Command Center itself (Main Operator, Session, Worker, Orchestrator, Handback, Proposal, Lesson, Needs you, Needs you entry, App Push, Change Request, the Change Requests view, Command Approval Request, Session Chat, Screen View, Composer, Send Queue, Bridge Component, Backlog page, Work Item, Proposal Page, Proposal Link) are defined in the Command Center's `GLOSSARY.md` and mean the same here.
+Terms of the Command Center iOS app. Terms of the Command Center itself (Main Operator, Session, Worker, Orchestrator, Handback, Proposal, Lesson, Needs you, Needs you entry, App Push, Change Request, the Change Requests view, Command Approval Request, Session Chat, Screen View, Composer, Send Queue, Bridge Component, Backlog page, Work Item, Proposal Page, Proposal Link, Discussion Worker, Startup Prompt) are defined in the Command Center's `GLOSSARY.md` and mean the same here.
 
 **Companion App**:
 The Main Operator's iPhone app for the Command Center: the whole web UI, plus App Pushes for system alerts and the Needs-you Card. Used by the Main Operator alone, installed through TestFlight.
