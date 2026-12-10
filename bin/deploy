@@ -1,0 +1,106 @@
+#!/bin/bash
+# The Project's deploy command (Command Center: `bin/cc deploy --project` runs it in the Home on a clean, pushed main).
+# Uploads a TestFlight build only when app code changed since the newest build in App Store Connect, then waits until
+# the build is VALID and in the internal group. Exits non-zero with the state it saw when that fails or times out.
+#   bin/deploy             upload if needed, wait for TestFlight
+#   bin/deploy --dry-run   only say whether it would upload and why
+#   bin/deploy --self-test the same logic against fake bin/asc and bin/testflight in a throwaway repo
+# Env (the self-test sets them): ASC, TESTFLIGHT (commands to call), ROOT (repo), POLL_SECONDS, POLL_LIMIT.
+set -euo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+ASC=${ASC:-$here/bin/asc}
+TESTFLIGHT=${TESTFLIGHT:-$here/bin/testflight}
+ROOT=${ROOT:-$here}
+POLL_SECONDS=${POLL_SECONDS:-30}
+POLL_LIMIT=${POLL_LIMIT:-60}   # 60 × 30 s = 30 minutes
+APP_ID=6832003961
+PATHS=(App NeedsYouCard Shared Packages project.yml)
+
+json() { python3 -I -c 'import json,sys; d=json.load(sys.stdin)["data"]; d=d[0] if isinstance(d,list) and d else d; print(eval(sys.argv[1]) if d else "")' "$1"; }
+latest() { "$ASC" GET "/v1/builds?filter[app]=$APP_ID&sort=-uploadedDate&limit=1"; }
+
+deploy() {
+  cd "$ROOT"
+  local dry=${1:-} last commit c
+  last=$(latest | json 'd["attributes"]["version"]')
+  [ -n "$last" ] || { echo "No build found in App Store Connect for app $APP_ID" >&2; return 1; }
+  # bin/testflight sets the build number to `git rev-list --count HEAD`: find the commit on main's first-parent line.
+  commit=
+  for c in $(git rev-list --first-parent HEAD); do
+    [ "$(git rev-list --count "$c")" = "$last" ] && { commit=$c; break; }
+  done
+  if [ -z "$commit" ]; then
+    echo "would upload: no commit on this branch matches build $last"
+  elif git diff --quiet "$commit" HEAD -- "${PATHS[@]}"; then
+    echo "No app change since build $last (${commit:0:7}), nothing to upload"
+    return 0
+  else
+    echo "would upload: $(git diff --name-only "$commit" HEAD -- "${PATHS[@]}" | wc -l | tr -d ' ') app files changed since build $last"
+  fi
+  [ "$dry" = --dry-run ] && return 0
+
+  "$TESTFLIGHT"
+  local want id state beta i
+  want=$(git rev-list --count HEAD)
+  for ((i = 0; i < POLL_LIMIT; i++)); do
+    sleep "$POLL_SECONDS"
+    # A failed poll (network, 5xx) is retried on the next round.
+    out=$(latest 2>/dev/null || true)
+    [ "$(json 'd["attributes"]["version"]' <<<"$out" 2>/dev/null || true)" = "$want" ] || { state="build $want not listed yet"; continue; }
+    id=$(json 'd["id"]' <<<"$out")
+    state=$(json 'd["attributes"]["processingState"]' <<<"$out")
+    case $state in
+      VALID) ;;
+      PROCESSING) continue ;;
+      *) echo "Build $want failed processing: $state" >&2; return 1 ;;
+    esac
+    beta=$("$ASC" GET "/v1/builds/$id/buildBetaDetail" 2>/dev/null | json 'd["attributes"]["internalBuildState"]' 2>/dev/null || true)
+    [ "$beta" = IN_BETA_TESTING ] && { echo "Build $want is VALID and IN_BETA_TESTING"; return 0; }
+    state="VALID, internalBuildState ${beta:-unknown}"
+  done
+  echo "Build $want not in TestFlight after $((POLL_LIMIT * POLL_SECONDS)) s: last state $state" >&2
+  return 1
+}
+
+self_test() {
+  local t out rc n
+  t=$(mktemp -d); trap 'rm -rf "$t"' RETURN
+  mkdir -p "$t/repo/App" "$t/fake"
+  git -C "$t/repo" init -q
+  git -C "$t/repo" config user.email t@t; git -C "$t/repo" config user.name t
+  commit() { echo "$2" >"$t/repo/$1"; git -C "$t/repo" add -A; git -C "$t/repo" commit -qm "$2"; }
+  commit App/a.swift 1; commit README.md 2
+  # Fake bin/asc: the newest build is $FAKE/version, with state $FAKE/state; `testflight` below swaps in the new one.
+  cat >"$t/asc" <<'EOF'
+#!/bin/bash
+case $2 in
+  */buildBetaDetail) echo '{"data":{"attributes":{"internalBuildState":"IN_BETA_TESTING"}}}' ;;
+  *) echo "{\"data\":[{\"id\":\"b1\",\"attributes\":{\"version\":\"$(cat "$FAKE/version")\",\"processingState\":\"$(cat "$FAKE/state")\"}}]}" ;;
+esac
+EOF
+  # Fake bin/testflight: uploads HEAD's build number, in the state $FAKE/next.
+  cat >"$t/tf" <<'EOF'
+#!/bin/bash
+git rev-list --count HEAD >"$FAKE/version"; cat "$FAKE/next" >"$FAKE/state"; touch "$FAKE/uploaded"
+EOF
+  chmod +x "$t/asc" "$t/tf"
+  run() {  # build number in ASC, state the upload ends in; sets rc, out and n (1 if it uploaded)
+    echo "$1" >"$t/fake/version"; echo VALID >"$t/fake/state"; echo "$2" >"$t/fake/next"; rm -f "$t/fake/uploaded"
+    rc=0; out=$(FAKE=$t/fake ASC=$t/asc TESTFLIGHT=$t/tf ROOT=$t/repo POLL_SECONDS=0 POLL_LIMIT=2 "$here/bin/deploy" 2>&1) || rc=$?
+    n=0; [ ! -f "$t/fake/uploaded" ] || n=1
+  }
+  expect() { [ "$rc $n" = "$1" ] || { echo "FAIL self-test '$2': exit/uploaded was '$rc $n', wanted '$1'"$'\n'"$out" >&2; exit 1; }; }
+  run 2 VALID;      expect "0 0" "same build as HEAD: skip"
+  run 1 VALID;      expect "0 0" "docs-only change since build: skip"
+  commit App/a.swift 3
+  run 2 VALID;      expect "0 1" "app change since build: upload"
+  run 99 VALID;     expect "0 1" "no commit matches the build: upload"
+  run 2 INVALID;    expect "1 1" "processing fails: non-zero"
+  echo "ok  bin/deploy self-test"
+}
+
+case ${1:-} in
+  --self-test) self_test ;;
+  --dry-run|"") deploy "${1:-}" ;;
+  *) echo "usage: bin/deploy [--dry-run|--self-test]" >&2; exit 2 ;;
+esac

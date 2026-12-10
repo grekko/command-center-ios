@@ -17,13 +17,15 @@ Manual, Apple Distribution certificate `2S8KFH6D3N` (team `G42DG8HWAK`, expires 
 
 ## Upload
 
-From a clean detached worktree of the commit to ship (not `origin/main` while the branch is unmerged):
+Deploys go through `bin/cc deploy --project`, which runs `bin/deploy` in the Home on a clean, pushed `main` (the Main Operator sets the deploy command in Project Settings). `bin/deploy` reads the newest build in App Store Connect, finds its commit (the one on main's first-parent line whose `git rev-list --count` is the build number) and uploads with `bin/testflight` only if `App`, `NeedsYouCard`, `Shared`, `Packages` or `project.yml` changed since. It then polls every 30 s for up to 30 minutes until the build is `VALID` and `IN_BETA_TESTING`, and exits non-zero with the state it saw otherwise. `bin/deploy --dry-run` only says whether it would upload.
+
+Only to upload a commit that isn't on main, from a clean detached worktree of it:
 
 ```
 git worktree add -q --detach "$PWD/tmp/tf" <commit> && (cd tmp/tf && bin/testflight)
 git worktree remove --force tmp/tf; git worktree prune
 ```
 
-Then poll `bin/asc GET '/v1/builds?filter[app]=6832003961&sort=-uploadedDate'` until `processingState` is `VALID`.
+By hand, poll `bin/asc GET '/v1/builds?filter[app]=6832003961&sort=-uploadedDate'` until `processingState` is `VALID`.
 Then `bin/asc GET /v1/builds/<id>/buildBetaDetail` shows whether the internal group has it: `internalBuildState` `IN_BETA_TESTING`.
 `/v1/builds/<id>/betaGroups` can't tell you: it answers 403 (that relationship allows only CREATE and DELETE).
