@@ -14,6 +14,7 @@ final class PageViewController: HotwireWebViewController {
     /// Back to a page whose `<head>` tracks other elements (from the Map, or after a deploy) makes Turbo invalidate the
     /// page. Hotwire 1.3.1 then reloads its topmost visitable, which is still the page just left while the pop animates: an
     /// answer faster than the animation left this one under a spinner for good (spec SB-36). Once it has appeared, load it.
+    /// Hotwire's reload of the page just left still happens once before this one: check both when upgrading Hotwire.
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         guard let session = visitableDelegate as? Session, let topmost = session.topmostVisitable, topmost !== self else { return }

@@ -253,9 +253,10 @@ def needs_you_update(sid):  # _needs_you_update
 def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #chat-error and the form; the layout's notice on top
     messages = "".join(f'<p id="m{i}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{html.escape(m)}</p>' for i, m in enumerate(chat))
     sid = path.split("/")[2]
+    discussion = sid.startswith("discuss")
     # The Command Center's <title> in the app: the Session's name alone.
     chip = f'<p><a href="/proposals/459?from={sid}">Proposal #459</a></p>'  # a Proposal Link in an Orchestrator's message
-    return page("worker-a4b2" if sid == "worker7" else f"Discussion #{sid[7:]}" if sid.startswith("discuss") else "Orchestrator", f'<div style="position:sticky;top:env(safe-area-inset-top);z-index:10">{shown}</div><div id="messages">{messages}{chip}</div>{needs_you_entries(sid)}'
+    return page("worker-a4b2" if sid == "worker7" else f"Discussion #{sid[7:]}" if discussion else "Orchestrator", f'<div style="position:sticky;top:env(safe-area-inset-top);z-index:10">{shown}</div><div id="messages">{messages}{chip}</div>{needs_you_entries(sid)}'
                 # the Command Center's sticky bottom bar: a Send Queue item, #chat-error and the form
                 '<div style="position:sticky;bottom:0;background:#fff;border-top:1px solid #ccc">'
                 '<p>Queued: Run the tests again <button onclick="document.getElementById(\'composer\').dispatchEvent('
@@ -266,9 +267,9 @@ def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #c
                 '<div id="chat-error" style="color:#b91c1c"></div>'
                 f'<form id="composer" method="post" action="{path}" enctype="multipart/form-data" data-controller="bridge--composer"'
                 f' data-bridge--composer-session-id-value="{sid}"'
-                f' data-bridge--composer-commands-value="{html.escape(json.dumps(DISCUSSION_COMMANDS if sid.startswith("discuss") else SLASH_COMMANDS))}"'
+                f' data-bridge--composer-commands-value="{html.escape(json.dumps(DISCUSSION_COMMANDS if discussion else SLASH_COMMANDS))}"'
                 ' data-action="turbo:submit-end->bridge--composer#sent send-queue:edit->bridge--composer#edit">'
-                f'<textarea name="text" rows="1" aria-label="Message" placeholder="Message the {"Discussion Worker" if sid.startswith("discuss") else "Orchestrator"}" style="width:100%;font-size:16px"></textarea>'
+                f'<textarea name="text" rows="1" aria-label="Message" placeholder="Message the {"Discussion Worker" if discussion else "Orchestrator"}" style="width:100%;font-size:16px"></textarea>'
                 '<label style="display:inline-block;min-width:44px;min-height:44px;border:1px solid #ccc">📷'
                 '<input type="file" name="images[]" accept="image/*" multiple aria-label="Attach images"></label> '
                 '<button type="submit" style="min-width:44px;min-height:44px">Send</button></form></div>'
@@ -308,6 +309,10 @@ SLASH_COMMANDS = [
     {"name": "review", "hint": "[PR number]", "description": "Review a pull request"},
     {"name": "simplify", "hint": None, "description": "Simplify the changed code"},
 ]
+
+SETTINGS_BODY = ("<p>Theme</p>" + "".join(f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}">'
+                                             f'<button>{t.title()}</button></form> ' for t in ("default", "glass", "linear", "paper"))
+                 + '<p><a href="/log">Log ›</a></p><p><a href="/map">Map ›</a></p>')
 
 # A Discussion Worker's chat has its own list, so a check can tell the two chats' commands apart.
 DISCUSSION_COMMANDS = [{"name": "discuss-only", "hint": None, "description": "Only the Discussion Worker's"}]
@@ -359,7 +364,7 @@ def work_item_page(wid):  # the Work Item's Popover as a pushed page: Ready, Bac
     f = lambda act, label, extra="": (f'<form method="post" action="/projects/1/backlog/{wid}/{act}">{extra}<button>{label}</button></form>')
     return page(f"Work Item {wid}", f'<p style="margin:0;font-size:12px">Work Item {wid}</p><p>{html.escape(WORK_ITEMS.get(wid, "?"))}</p>'
                 + f("ready", "Ready") + f("idea", "Back to Idea")
-                + f("edit", "Save", '<textarea name="text" rows="3" style="width:100%;font-size:16px"></textarea>') + f("delete", "Delete"), heading=False)
+                + f("edit", "Save", '<textarea name="text" aria-label="Your note" rows="3" style="width:100%;font-size:16px"></textarea>') + f("delete", "Delete"), heading=False)
 
 
 def change_request_page(popover_id):
@@ -484,10 +489,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/settings":  # the Settings page (TB-12): Dashboard Settings' body
             shown = notices()
             flash.clear()
-            return self.send(200, page("Settings", shown + "<p>Theme</p>" + "".join(
-                f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}"><button>{t.title()}</button></form> '
-                for t in ("default", "glass", "linear", "paper")) + '<p><a href="/log">Log ›</a></p><p><a href="/map">Map ›</a></p>'
-                + '<form method="post" action="/card_device"><button>Needs-you Card on this device</button></form>', heading=False).encode())
+            return self.send(200, page("Settings", shown + SETTINGS_BODY
+                                       + '<form method="post" action="/card_device"><button>Needs-you Card on this device</button></form>', heading=False).encode())
         if url.path == "/map":  # MapsController: docs/command-center-map.html as it is, no layout, with Turbo's script added (SB-36)
             return self.send(200, (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
                                    '<title>Command Center map</title><style data-turbo-track="reload">:root{color-scheme:dark;--bg:#1a0f1f}'
@@ -497,9 +500,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/log":
             return self.send(200, page("Log", "<p>line</p>" * 40).encode())
         if url.path == "/popovers/dashboard-settings":
-            return self.send(200, page("Dashboard Settings", "<p>Theme</p>" + "".join(
-                f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}"><button>{t.title()}</button></form> '
-                for t in ("default", "glass", "linear", "paper")) + '<p><a href="/log">Log ›</a></p><p><a href="/map">Map ›</a></p>').encode())
+            return self.send(200, page("Dashboard Settings", SETTINGS_BODY).encode())
         if url.path == "/projects/1/tasks/new":
             return self.send(200, page("＋ Change Request", '<form method="post" action="/projects/1/tasks" data-controller="bridge--form"'
                                        ' data-action="turbo:submit-start->bridge--form#submitStart turbo:submit-end->bridge--form#submitEnd">'
@@ -658,7 +659,7 @@ class Handler(BaseHTTPRequestHandler):
         if (m := re.fullmatch(r"/projects/1/backlog/(\d+)/(ready|idea|edit|delete)", url.path)):  # recede_or_redirect_to the Backlog page
             flash.append({"ready": "Ready", "idea": "Back to Idea", "edit": "Saved", "delete": "Deleted"}[m[2]] + f": Work Item {m[1]}")
             return self.send(303, headers=[("Location", "/recede_historical_location" if self.native else "/projects/1/backlog")])
-        if url.path.endswith("/discuss"):  # ProposalsController#discuss: always a 303 to the Discussion Worker's chat, with a flash when a Startup Prompt holds it
+        if url.path.endswith("/discuss"):  # ProposalsController#discuss: a 303 to the Discussion Worker's chat, with a flash when a Startup Prompt holds it; its CC::Error answer (no Worker, the alert "Couldn't discuss #<id>: …") isn't played
             pid = url.path.split("/")[2]
             if os.environ.get("DISCUSS_PROMPT"):
                 flash.append("Started a Discussion Worker for #%s; it waits at a Startup Prompt, answer it in this chat." % pid)
