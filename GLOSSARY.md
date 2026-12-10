@@ -39,5 +39,5 @@ The Companion App's bar at the bottom with three tabs, left to right: Projects (
 _Avoid_: menu, navigation bar (the bar at the top), sidebar
 
 **Jump Menu**:
-The native menu at the top right of the dashboard in the Projects tab: it lists every Project card, and a tap scrolls to that card (Bridge Component `jump-menu`).
+The native menu at the top right of the dashboard in the Projects tab and of the Chats page in the Chats tab (Bridge Component `jump-menu`). On the dashboard it lists every Project card, and a tap scrolls to that card; on Chats it lists every Project whose Orchestrator runs, and a tap opens that Orchestrator's Session Chat.
 _Avoid_: shortcut menu, project picker
