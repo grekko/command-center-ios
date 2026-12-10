@@ -4,7 +4,8 @@
     MCP_DEVICE=<udid> bin/tap '<name>' [--nth N]
     bin/tap --self-test
 
-<name> is matched against each on-screen element's label, text or name: exact first, then contains, case counts.
+<name> is matched against each listed element's label, text or name: exact first, then contains, case counts. Of
+those, only what is on screen is tapped: an exact name that is off screen is never swapped for a visible part-match.
 Matches that nest (a web link and the text in it) are one. --nth picks from several, counted top to bottom from 1.
 It lists the elements twice and taps only when both lists put the match at the same place (a scroll may still be
 settling; at most 3 lists).
@@ -64,9 +65,14 @@ def visible(elements, size):
     return out
 
 
-def matches(name, elements):
-    hits = ([e for e in elements if name in names(e)]
+def hits(name, elements):
+    """The elements named `name`, or else those with it in a name. Ask the whole list, then keep the visible."""
+    return ([e for e in elements if name in names(e)]
             or [e for e in elements if any(name in n for n in names(e))])
+
+
+def merge(hits):
+    """One of each nest (a web link and the text in it), top to bottom."""
     kept = []
     for e in sorted(hits, key=lambda e: frame(e)[2] * frame(e)[3]):
         x, y, w, h = frame(e)
@@ -79,19 +85,39 @@ def show(elements):
     return "\n".join(dict.fromkeys(f"  {e.get('type')} {names(e)[0]!r}" for e in elements if names(e)))
 
 
+def matches(name, elements, size):
+    on_screen = set(map(id, visible(elements, size)))
+    return merge(e for e in hits(name, elements) if id(e) in on_screen)
+
+
+def parse(out, count):
+    """The `count` element lists in bin/mcp.py's output."""
+    try:
+        found = lists(out)
+        [frame(e) for elements in found for e in elements]
+    except (ValueError, KeyError, TypeError):
+        found = []
+    if len(found) != count:
+        sys.exit(f"tap: unexpected bin/mcp.py output: tapped nothing.\n{out}")
+    return found
+
+
 def tap(name, nth):
     out = mcp("mobile_get_screen_size", "{}", *LIST, *LIST)
-    size = tuple(map(int, re.search(r"Screen size is (\d+)x(\d+)", out).groups()))
-    seen = lists(out)
-    place = lambda elements: [frame(e) for e in matches(name, visible(elements, size))]
+    screen = re.search(r"Screen size is (\d+)x(\d+)", out)
+    if not screen:
+        sys.exit(f"tap: unexpected bin/mcp.py output: tapped nothing.\n{out}")
+    size = tuple(map(int, screen.groups()))
+    seen = parse(out, 2)
+    place = lambda elements: [frame(e) for e in matches(name, elements, size)]
     if place(seen[0]) != place(seen[1]):
-        seen += lists(mcp(*LIST))
+        seen += parse(mcp(*LIST), 1)
         if place(seen[1]) != place(seen[2]):
             sys.exit(f"tap: {name!r} is still moving after 3 lists: tapped nothing. Run it again.")
     on_screen = visible(seen[-1], size)
-    found = matches(name, on_screen)
+    found = matches(name, seen[-1], size)
     if not found:
-        off = [f"  {names(e)[0]!r} at y {frame(e)[1]}" for e in matches(name, seen[-1])]
+        off = [f"  {names(e)[0]!r} at y {frame(e)[1]}" for e in merge(hits(name, seen[-1]))]
         sys.exit(f"tap: no {name!r} on screen: tapped nothing."
                  + ("\nListed, but off screen or covered (swipe to it):\n" + "\n".join(off) if off else "")
                  + f"\nOn screen:\n{show(on_screen)}")
@@ -149,6 +175,10 @@ def self_test():
         screen = [el("Discuss this", 0, 100), el("Discuss", 10, 200, 60, 30)]
         check(run([screen], "Discuss"), 0, (40, 215))
         check(run([screen], "this"), 0, (50, 110))
+        # an exact name off screen or covered is not swapped for a visible one that contains it
+        for hidden in (el("Send", 0, 900), el("Send", 0, 600)):
+            keyboard = el("", 0, 500, 400, 300, "Other", name="inputView")
+            check(run([[hidden, el("Send Queue", 0, 100), keyboard]], "Send"), 1, None, says="off screen")
         # `name` matches too
         check(run([[el("", 0, 0, name="BackButton")]], "BackButton"), 0, (50, 10))
         # a link and the text in it are one match
@@ -174,6 +204,8 @@ def self_test():
         moving = [[el("Chip", 0, y)] for y in (500, 300, 300)]
         check(run(moving, "Chip"), 0, (50, 310), 3)
         check(run([[el("Chip", 0, y)] for y in (500, 400, 300)], "Chip"), 1, None, 3, "still moving")
+        # output that doesn't parse
+        check(run(["no list"], "Chip"), 1, None, says="unexpected bin/mcp.py output")
         # bin/mcp.py's exit code passes through
         check(run([screen], "Discuss", FAKE_EXIT="4"), 4, None, 0, "agent is up now")
     print("self-test OK")
