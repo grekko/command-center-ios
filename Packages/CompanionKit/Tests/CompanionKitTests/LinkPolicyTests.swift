@@ -30,6 +30,28 @@ struct LinkPolicyTests {
     }
 }
 
+@Suite("Which loads count as signed in (SB-7)")
+struct SignedInLoadTests {
+    @Test func aPageOfTheCommandCenterIs() {
+        #expect(LinkPolicy.isSignedInLoad(landed: URL(string: "https://cc.grekko.de/")!, base: base))
+        #expect(LinkPolicy.isSignedInLoad(landed: URL(string: "https://cc.grekko.de/projects/1")!, base: base))
+    }
+
+    @Test func aRedirectToTheAccessLoginIsNot() {
+        #expect(!LinkPolicy.isSignedInLoad(landed: URL(string: "https://grekko.cloudflareaccess.com/cdn-cgi/access/login/cc.grekko.de")!, base: base))
+        #expect(!LinkPolicy.isSignedInLoad(landed: URL(string: "https://cc.grekko.de/cdn-cgi/access/login")!, base: base))
+    }
+
+    /// A cold boot whose redirect to Access was cancelled leaves the web view on no page at all.
+    @Test func noPageIsNot() {
+        #expect(!LinkPolicy.isSignedInLoad(landed: nil, base: base))
+    }
+
+    @Test func anotherSiteIsNot() {
+        #expect(!LinkPolicy.isSignedInLoad(landed: URL(string: "https://claude.ai/")!, base: base))
+    }
+}
+
 @Suite("Which external links the app hands on (SB-5)")
 struct OpensOutsideTests {
     @Test(arguments: ["https://claude.ai/x", "http://example.com/", "mailto:a@b.de", "tel:+49301234", "HTTPS://claude.ai/x"])

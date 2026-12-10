@@ -97,8 +97,14 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         return .acceptCustom(controller)
     }
 
+    /// Hotwire passes the requested URL, also for a visit that failed or was cancelled (a cold boot redirected to Access):
+    /// only the page the web view landed on tells whether it is signed in (SB-7).
     func requestDidFinish(at url: URL) {
-        guard AppConfig.destination(of: url) == .app else { return }
+        let landed = tabBar?.activeNavigator.session.webView.url
+        guard LinkPolicy.isSignedInLoad(landed: landed, base: AppConfig.base, access: AppConfig.access) else {
+            log.info("Request for \(url.path(), privacy: .public) finished, not signed in (landed: \(landed?.absoluteString ?? "no page", privacy: .public))")
+            return
+        }
         if pending?.isOpened(byLoadOf: url, base: AppConfig.base) == true { pending = nil }
         Registrar.shared.signedInPageLoaded()
     }
