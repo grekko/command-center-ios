@@ -3,8 +3,8 @@ import CompanionKit
 import UIKit
 
 /// Owns the window's root: the Tab Bar once signed in, the Access login before (ADR 0009).
-/// Targets from App Pushes and the Needs-you Card that arrive before the Tab Bar is ready
-/// (cold launch, login in front) wait and open once it is (spec AP-8), in their own tab (TB-7).
+/// Targets from App Pushes and the Needs-you Card open in their own tab (TB-7); each also waits until a page has
+/// loaded, so one that meets the Access login (cold launch, expired session) opens after it (spec AP-8).
 @MainActor
 final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     static let shared = AppRouter()
@@ -26,11 +26,9 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         if case .external(let url) = target {
             UIApplication.shared.open(url)
         }
-        guard let tabBar else {
-            pending = target
-            return
-        }
-        tabBar.show(target.url(base: AppConfig.base))
+        // Also with a Tab Bar up: at a cold launch the tap arrives after `attach`, before Access has taken over.
+        pending = target
+        tabBar?.show(target.url(base: AppConfig.base))
     }
 
     func route(_ url: URL) {
@@ -106,7 +104,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         Registrar.shared.signedInPageLoaded()
     }
 
-    /// AP-8: `startTabBar` routed the waiting target. Once a page of this Tab Bar renders or fails (404, 5xx, offline), the
+    /// AP-8: `open` or `startTabBar` routed the waiting target. Once a page of this Tab Bar renders or fails (404, 5xx, offline), the
     /// session is signed in and the target was tried: a later sign-in must not reopen it. Only an Access takeover before
     /// either (`showLogin` first sets `tabBar` to nil) keeps it for the next Tab Bar. A target whose visit was cancelled
     /// (a sheet's redirect, SB-19) goes too, with the render of the page the redirect routed to.
@@ -127,6 +125,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     }
 
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
+        log.info("Page failed: \(error.localizedDescription, privacy: .public)")
         targetSettled()
         ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler)
     }
