@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Tap a simulator element by its name, through bin/mcp.py (next to this script; $MCP_PY overrides it).
+
+    MCP_DEVICE=<udid> bin/tap '<name>' [--nth N]
+    bin/tap --self-test
+
+<name> is matched against each on-screen element's label, text or name: exact first, then contains, case counts.
+Matches that nest (a web link and the text in it) are one. --nth picks from several, counted top to bottom from 1.
+It lists the elements twice and taps only when both lists put the match at the same place (a scroll may still be
+settling; at most 3 lists).
+Exits: 0 tapped; 1 no match, several without --nth, or still moving (prints what is on screen); anything else is
+bin/mcp.py's own (4: the agent just started: relaunch the App and run again).
+Give the Bash call a timeout of 600000 ms, as for bin/mcp.py.
+"""
+import json, os, re, subprocess, sys, tempfile
+
+MCP = os.environ.get("MCP_PY") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "mcp.py")
+LIST = ["mobile_list_elements_on_screen", '{"format": "json"}']
+
+
+def mcp(*calls):
+    """Runs bin/mcp.py; on a failure passes its output and exit code on."""
+    r = subprocess.run([sys.executable, MCP, *calls], stdout=subprocess.PIPE, text=True)
+    if r.returncode:
+        sys.stdout.write(r.stdout)
+        sys.exit(r.returncode)
+    return r.stdout
+
+
+def lists(out):
+    return [json.loads(m) for m in re.findall(r"Found these elements on screen: (\[.*\])$", out, re.M)]
+
+
+def frame(e):
+    c = e["coordinates"]
+    return c["x"], c["y"], c["width"], c["height"]
+
+
+def centre(e):
+    x, y, w, h = frame(e)
+    return int(x + w / 2), int(y + h / 2)
+
+
+def names(e):
+    return [e[k] for k in ("label", "text", "name") if e.get(k)]
+
+
+def visible(elements, size):
+    """Drops what is off screen or behind a bar or the keyboard: a tap there would hit something else."""
+    # The list is in tree order: the App's content comes before the TabBar and the keyboard (inputView) that
+    # cover it, and after the NavigationBar and its buttons (from the WebView on).
+    covers = [(i, frame(e)[1]) for i, e in enumerate(elements)
+              if e.get("type") == "TabBar" or e.get("name") == "inputView"]
+    web = next((i for i, e in enumerate(elements) if e.get("type") == "WebView"), len(elements))
+    bar = max((frame(e)[1] + frame(e)[3] for e in elements if e.get("type") == "NavigationBar"), default=0)
+    out = []
+    for i, e in enumerate(elements):
+        x, y = centre(e)
+        if (0 <= x < size[0] and 0 <= y < size[1] and not any(i < c and y >= top for c, top in covers)
+                and not (i > web and y < bar)):
+            out.append(e)
+    return out
+
+
+def matches(name, elements):
+    hits = ([e for e in elements if name in names(e)]
+            or [e for e in elements if any(name in n for n in names(e))])
+    kept = []
+    for e in sorted(hits, key=lambda e: frame(e)[2] * frame(e)[3]):
+        x, y, w, h = frame(e)
+        if not any(x <= a and y <= b and a + c <= x + w and b + d <= y + h for a, b, c, d in map(frame, kept)):
+            kept.append(e)
+    return sorted(kept, key=lambda e: (frame(e)[1], frame(e)[0]))
+
+
+def show(elements):
+    return "\n".join(dict.fromkeys(f"  {e.get('type')} {names(e)[0]!r}" for e in elements if names(e)))
+
+
+def tap(name, nth):
+    out = mcp("mobile_get_screen_size", "{}", *LIST, *LIST)
+    size = tuple(map(int, re.search(r"Screen size is (\d+)x(\d+)", out).groups()))
+    seen = lists(out)
+    place = lambda elements: [frame(e) for e in matches(name, visible(elements, size))]
+    if place(seen[0]) != place(seen[1]):
+        seen += lists(mcp(*LIST))
+        if place(seen[1]) != place(seen[2]):
+            sys.exit(f"tap: {name!r} is still moving after 3 lists: tapped nothing. Run it again.")
+    on_screen = visible(seen[-1], size)
+    found = matches(name, on_screen)
+    if not found:
+        off = [f"  {names(e)[0]!r} at y {frame(e)[1]}" for e in matches(name, seen[-1])]
+        sys.exit(f"tap: no {name!r} on screen: tapped nothing."
+                 + ("\nListed, but off screen or covered (swipe to it):\n" + "\n".join(off) if off else "")
+                 + f"\nOn screen:\n{show(on_screen)}")
+    if (nth is None and len(found) > 1) or (nth is not None and not 1 <= nth <= len(found)):
+        rows = "\n".join(f"  --nth {i}: {names(e)[0]!r} at {centre(e)}" for i, e in enumerate(found, 1))
+        sys.exit(f"tap: {len(found)} matches for {name!r}: tapped nothing.\n{rows}\nOn screen:\n{show(on_screen)}")
+    e = found[(nth or 1) - 1]
+    x, y = centre(e)
+    mcp("mobile_click_on_screen_at_coordinates", json.dumps({"x": x, "y": y}))
+    print(f"tapped {e.get('type')} {names(e)[0]!r} at {x},{y}")
+
+
+# A stand-in for bin/mcp.py: answers each list with the next screen of $FAKE/screens (the last one repeats).
+FAKE_MCP = r'''import json, os, sys
+d = os.environ["FAKE"]
+if os.environ.get("FAKE_EXIT"):
+    print("mcp.py: the agent is up now")
+    sys.exit(int(os.environ["FAKE_EXIT"]))
+screens = json.load(open(d + "/screens"))
+for tool, args in zip(sys.argv[1::2], sys.argv[2::2]):
+    open(d + "/calls", "a").write(f"{tool} {args}\n")
+    if tool == "mobile_get_screen_size":
+        print(f"[{tool}] Screen size is 400x800 pixels")
+    elif tool == "mobile_list_elements_on_screen":
+        n = sum(line.startswith(tool) for line in open(d + "/calls"))
+        print(f"[{tool}] Found these elements on screen: " + json.dumps(screens[min(n, len(screens)) - 1]))
+'''
+
+
+def self_test():
+    def el(label, x, y, w=100, h=20, type="Button", **more):
+        return {"type": type, "label": label, "coordinates": {"x": x, "y": y, "width": w, "height": h}, **more}
+
+    with tempfile.TemporaryDirectory() as d:
+        with open(d + "/mcp.py", "w") as f:
+            f.write(FAKE_MCP)
+
+        def run(screens, *args, **env):
+            """(exit code, output, clicked point or None, number of lists)"""
+            with open(d + "/screens", "w") as f:
+                json.dump(screens, f)
+            open(d + "/calls", "w").close()
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), *args], capture_output=True, text=True,
+                               env={**os.environ, "MCP_PY": d + "/mcp.py", "FAKE": d, **env})
+            with open(d + "/calls") as f:
+                calls = f.read().splitlines()
+            click = [json.loads(c.split(" ", 1)[1]) for c in calls if c.startswith("mobile_click")]
+            point = (click[0]["x"], click[0]["y"]) if click else None
+            return r.returncode, r.stdout + r.stderr, point, sum(c.startswith("mobile_list") for c in calls)
+
+        def check(got, code, point, lists=2, says=""):
+            assert (got[0], got[2], got[3]) == (code, point, lists) and says in got[1], got
+
+        # exact before contains; the frame's centre
+        screen = [el("Discuss this", 0, 100), el("Discuss", 10, 200, 60, 30)]
+        check(run([screen], "Discuss"), 0, (40, 215))
+        check(run([screen], "this"), 0, (50, 110))
+        # `name` matches too
+        check(run([[el("", 0, 0, name="BackButton")]], "BackButton"), 0, (50, 10))
+        # a link and the text in it are one match
+        twice = [el("Session Chat", 16, 289, 95, 21, "Link"), el("Session Chat", 16, 289, 95, 21, "StaticText")]
+        check(run([twice], "Session Chat"), 0, (63, 299))
+        # several: exit 1 without --nth, counted top to bottom with it
+        two = [el("Go", 0, 300), el("Go", 0, 100)]
+        check(run([two], "Go"), 1, None, says="--nth 2: 'Go' at (50, 310)")
+        check(run([two], "Go", "--nth", "2"), 0, (50, 310))
+        check(run([two], "Go", "--nth", "3"), 1, None, says="2 matches")
+        # no match: the names on screen
+        check(run([screen], "Approve"), 1, None, says="Button 'Discuss this'")
+        # off screen, behind the keyboard, behind the navigation bar: not tapped
+        check(run([[el("Chip", 0, 900)]], "Chip"), 1, None, says="'Chip' at y 900")
+        covered = [el("", 0, 0, 400, 100, "NavigationBar", name="CC"), el("Back", 0, 60),
+                   el("", 0, 0, 400, 500, "WebView"), el("Under bar", 0, 50), el("Under keys", 0, 600),
+                   el("", 0, 500, 400, 300, "Other", name="inputView"), el("return", 0, 700)]
+        check(run([covered], "Under bar"), 1, None)
+        check(run([covered], "Under keys"), 1, None)
+        check(run([covered], "Back"), 0, (50, 70))
+        check(run([covered], "return"), 0, (50, 710))
+        # moved between the lists: a third one; still moving: nothing
+        moving = [[el("Chip", 0, y)] for y in (500, 300, 300)]
+        check(run(moving, "Chip"), 0, (50, 310), 3)
+        check(run([[el("Chip", 0, y)] for y in (500, 400, 300)], "Chip"), 1, None, 3, "still moving")
+        # bin/mcp.py's exit code passes through
+        check(run([screen], "Discuss", FAKE_EXIT="4"), 4, None, 0, "agent is up now")
+    print("self-test OK")
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args == ["--self-test"]:
+        self_test()
+    elif len(args) == 1 and not args[0].startswith("-"):
+        tap(args[0], None)
+    elif len(args) == 3 and args[1] == "--nth" and args[2].isdigit():
+        tap(args[0], int(args[2]))
+    else:
+        sys.exit(__doc__)

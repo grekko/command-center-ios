@@ -368,7 +368,7 @@ def proposal_page(pid, back, shown):  # proposals/show.html.erb: Approve, Dismis
     hidden = f'<input type="hidden" name="page" value="1"><input type="hidden" name="from" value="{html.escape(back)}">'
     f = lambda act, label, extra="": f'<form method="post" action="/proposals/{pid}/{act}">{hidden}{extra}<button>{label}</button></form>'
     return page(f"Proposal {pid}", shown + f'<p style="margin:0;font-size:12px">Proposal {pid}</p><p>Its text.</p>' + f("approve", "Approve") + f("dismiss", "Dismiss")
-                + f("discuss", "Discuss", '<textarea name="text" rows="2" style="width:100%;font-size:16px"></textarea>'), heading=False)
+                + f("discuss", "Discuss", '<textarea name="text" aria-label="Your note" rows="2" style="width:100%;font-size:16px"></textarea>'), heading=False)
 
 
 class Handler(BaseHTTPRequestHandler):
