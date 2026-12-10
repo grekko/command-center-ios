@@ -1,6 +1,6 @@
 #!/bin/bash
-# Proves a change is safe to merge and to ship: CompanionKit's tests, a Debug and a Release build, and that the
-# Release build holds none of the Debug test hooks (App/Debug/). Run it before handing back.
+# Proves a change is safe to merge and to ship: CompanionKit's tests, bin/tap's self-test, a Debug and a
+# Release build, and that the Release build holds none of the Debug test hooks (App/Debug/). Run it before handing back.
 #   bin/check                       everything, building into build/
 #   bin/check --scan <CCiOS.app>    only the Debug-hook scan of a built app (bin/testflight runs it on the archive)
 #
@@ -90,6 +90,7 @@ stray=$(find App/Debug -type f ! -name 'Debug*.swift' ! -name '.*')
 grep -qE '^ +EXCLUDED_SOURCE_FILE_NAMES: "Debug\*\.swift"' project.yml || fail "project.yml no longer excludes Debug*.swift from Release"
 echo "ok  source: Debug keys only in App/Debug, all its files named Debug*.swift and excluded from Release"
 
+bin/tap --self-test || fail "bin/tap self-test"
 bin/deploy --self-test || fail "bin/deploy self-test"
 
 (cd Packages/CompanionKit && swift test --quiet --disable-sandbox --scratch-path ../../build/kit) || fail "CompanionKit tests"
