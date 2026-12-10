@@ -6,7 +6,7 @@
 - http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged, its Needs you entries, button and list, SB-34, SB-35;
   `/sessions/1/chat` plays the Orchestrator, `/sessions/worker7/chat` a Worker), a Proposal's Discuss, the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), a Command Approval Request's Popover, Popovers, the ＋ Change Request
   sheet, Session rows with bridge components, Dashboard Settings' Theme buttons (a `theme`
-  cookie, spec SB-27), the historical locations and the /native/* endpoints. Every request is
+  cookie, spec SB-27), the Tab Bar's roots `/chats` and `/settings` with Log and Map (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
   localhost invalidates every token.
@@ -362,6 +362,10 @@ class Handler(BaseHTTPRequestHandler):
         return "Hotwire Native" in self.headers.get("User-Agent", "")
 
     @property
+    def tab_bar(self):  # TB-16: a build with the Tab Bar, whose dashboard has no Dashboard Settings gear
+        return "CC-iOS tab-bar" in self.headers.get("User-Agent", "")
+
+    @property
     def access_role(self):
         return self.headers.get("Host", "").startswith("127.0.0.1")
 
@@ -414,12 +418,28 @@ class Handler(BaseHTTPRequestHandler):
                     '<details><summary>＋ Change Request</summary><form method="post" action="/projects/1/tasks">'
                     '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>')
             body = (shown + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Change Requests</a> · <a href="/projects/1/backlog">Backlog</a></p>'
-                    '<p><a href="/popovers/popover_proposal_1">Proposal 1 (Popover)</a> · <a href="/popovers/dashboard-settings">Dashboard Settings</a></p>'
+                    '<p><a href="/popovers/popover_proposal_1">Proposal 1 (Popover)</a>'
+                    + ('' if self.tab_bar else ' · <a href="/popovers/dashboard-settings">Dashboard Settings</a>') + '</p>'
                     '<p><a href="/sessions/1/chat">Session Chat</a> · <a href="https://claude.ai/code" target="_blank">Remote Control link (a Stray)</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
                     f'<p>Decided: {decided}</p>' + WORKER_CARD + "<p>filler</p>" * 25 +
                     task + "<p>filler</p>" * 15)
             return self.send(200, page("CC", body).encode())
+        if url.path == "/chats":  # the Chats page (TB-13): live managed Sessions by Project, waiting ones first
+            rows = "".join(f'<p style="min-height:44px"><a href="/sessions/{sid}/chat">{name}</a>{f" · Needs you {n}" if n else ""}</p>'
+                           for sid, name, n in (("1", "● Orchestrator", 4), ("worker7", "● Worker add-csv-export", 0), ("abc123", "○ Worker bridge-components", 0)))
+            body = ("<h2>Command Center iOS</h2>" + rows + "<h2>Headacy</h2>" + rows.replace("Worker", "Worker headacy") * 6
+                    + '<p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a></p>')
+            return self.send(200, page("Chats", body, heading=False).encode())
+        if url.path == "/settings":  # the Settings page (TB-12): Dashboard Settings' body
+            shown = notices()
+            flash.clear()
+            return self.send(200, page("Settings", shown + "<p>Theme</p>" + "".join(
+                f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}"><button>{t.title()}</button></form> '
+                for t in ("default", "glass", "linear", "paper")) + '<p><a href="/log">Log ›</a></p><p><a href="/map">Map ›</a></p>'
+                + '<form method="post" action="/card_device"><button>Needs-you Card on this device</button></form>', heading=False).encode())
+        if url.path in ("/log", "/map"):
+            return self.send(200, page(url.path[1:].title(), "<p>line</p>" * 40).encode())
         if url.path == "/popovers/dashboard-settings":
             return self.send(200, page("Dashboard Settings", "<p>Theme</p>" + "".join(
                 f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}"><button>{t.title()}</button></form> '
@@ -592,8 +612,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(303, headers=[("Location", "/projects/1")])
         if url.path == "/theme":  # CC's ThemesController#update: any value here; the app treats unknown ones as Default
             theme = parse_qs(body.decode()).get("theme", ["default"])[0]
-            back = "/refresh_historical_location" if self.native and "/popovers/" in self.headers.get("Referer", "") else "/"
+            back = "/refresh_historical_location" if self.native and re.search("/popovers/|/settings", self.headers.get("Referer", "")) else "/"
             return self.redirect(back, [("Set-Cookie", f"theme={theme}; Path=/; Max-Age=630720000")])
+        if url.path == "/card_device":  # CC's CardDevicesController#create: refresh_or_redirect_to_root with its notice
+            flash.append("The Needs-you Card runs on this iPhone")
+            return self.redirect("/refresh_historical_location" if self.native else "/")
         if url.path.endswith("/dismiss"):
             decided.add(url.path.split("/")[2])
             flash.append(f"Dismissed Proposal {url.path.split('/')[2]}")

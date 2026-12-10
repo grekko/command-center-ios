@@ -2,15 +2,15 @@ import CompanionKit
 @preconcurrency import HotwireNative
 import UIKit
 
-/// Owns the window's root: the Hotwire Navigator once signed in, the Access login before.
-/// Targets from App Pushes and the Needs-you Card that arrive before the Navigator is ready
-/// (cold launch, login in front) wait and open once it is (spec AP-8).
+/// Owns the window's root: the Tab Bar once signed in, the Access login before (ADR 0009).
+/// Targets from App Pushes and the Needs-you Card that arrive before the Tab Bar is ready
+/// (cold launch, login in front) wait and open once it is (spec AP-8), in their own tab (TB-7).
 @MainActor
 final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     static let shared = AppRouter()
 
     private var window: UIWindow?
-    private var navigator: Navigator?
+    private var tabBar: TabBarController?
     private var pending: PushTarget?
     private var submitting: Visitable?
     /// FormComponent's success haptic, waiting for the redirect that closed its sheet: on a redirect out of a sheet,
@@ -19,46 +19,47 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     func attach(_ window: UIWindow) {
         self.window = window
-        startNavigator()
+        startTabBar()
     }
 
     func open(_ target: PushTarget) {
         if case .external(let url) = target {
             UIApplication.shared.open(url)
         }
-        guard let navigator else {
+        guard let tabBar else {
             pending = target
             return
         }
-        navigator.route(target.url(base: AppConfig.base))
+        tabBar.show(target.url(base: AppConfig.base))
     }
 
     func route(_ url: URL) {
-        navigator?.route(url)
+        tabBar?.activeNavigator.route(url)
     }
 
     /// The Access login took over (cold boot, or a session expired mid-use).
     func showLogin(_ url: URL) {
         guard !(window?.rootViewController is AccessLoginViewController) else { return }
-        navigator = nil
+        tabBar = nil
         window?.rootViewController = AccessLoginViewController(url: url) { [weak self] landed in
-            self?.startNavigator(landedAt: landed)
+            self?.startTabBar(landedAt: landed)
         }
     }
 
-    private func startNavigator(landedAt landed: URL? = nil) {
-        let navigator = Navigator(configuration: .init(name: "main", startLocation: AppConfig.base), delegate: self)
-        self.navigator = navigator
-        window?.rootViewController = navigator.rootViewController
-        navigator.start()
-        // `pending` stays until a page has loaded signed in: if Access takes over first, the next Navigator opens it.
-        if let target = PushTarget.routeAfterStart(pending: pending, landed: landed, base: AppConfig.base) { navigator.route(target) }
+    private func startTabBar(landedAt landed: URL? = nil) {
+        let tabBar = TabBarController(navigatorDelegate: self)
+        self.tabBar = tabBar
+        window?.rootViewController = tabBar
+        tabBar.load()
+        // `pending` stays until a page has loaded signed in: if Access takes over first, the next Tab Bar opens it.
+        if let target = PushTarget.routeAfterStart(pending: pending, landed: landed, base: AppConfig.base) { tabBar.show(target) }
     }
 
     /// Back after half a minute away (spec SB-22): the visible page reloads in place, which Turbo morphs, under its
     /// own screenshot as in SB-13. Not while a sheet is open, which may hold a typed draft, nor mid-submit.
-    func refreshVisiblePage() {
-        guard let navigator, submitting == nil, navigator.rootViewController.presentedViewController == nil,
+    /// TB-11: the selected tab's, or `navigator`'s as its tab comes back.
+    func refreshVisiblePage(of navigator: Navigator? = nil) {
+        guard let navigator = navigator ?? tabBar?.activeNavigator, submitting == nil, navigator.rootViewController.presentedViewController == nil,
               let page = navigator.rootViewController.topViewController as? Visitable else { return }
         page.visitableView.updateScreenshot()
         navigator.session.visit(page, action: .replace)
@@ -80,6 +81,13 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             onSheetAnswer(proposal.url)
         }
         HomeScreenActions.noteVisit(proposal.url)
+        // TB-3: a link to a tab's root switches to that tab, except a tab's own start and `/`'s clear_all in Projects.
+        if let tabBar, let area = TabArea.root(of: proposal.url.path()),
+           !navigator.rootViewController.viewControllers.isEmpty,
+           !(proposal.presentation == .clearAll && tabBar.area(of: navigator) == area) {
+            tabBar.showRoot(area, from: navigator)
+            return .reject
+        }
         if [.clearAll, .refresh].contains(proposal.presentation) {
             (navigator.rootViewController.topViewController as? Visitable)?.visitableView.updateScreenshot()
         }
@@ -98,7 +106,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// Turbo's progress bar is the browser adapter's; under Hotwire Native a slow submit (＋ Change Request starts a Worker
     /// before it answers, seconds) showed nothing but a faded button. The spinner is native (spec SB-12).
     func formSubmissionDidStart(to url: URL) {
-        submitting = navigator?.activeNavigationController.topViewController as? Visitable
+        submitting = tabBar?.activeNavigator.activeNavigationController.topViewController as? Visitable
         submitting?.showVisitableActivityIndicator()
     }
 
