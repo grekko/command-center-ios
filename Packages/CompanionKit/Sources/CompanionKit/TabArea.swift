@@ -35,6 +35,13 @@ public enum TabArea: String, CaseIterable, Sendable {
         }
     }
 
+    /// TB-3: the tab a link to `path`, proposed in the tab `from`, switches to, or nil when it stays a visit there.
+    /// Not a tab's own start (its stack is empty) nor `/`'s `clear_all` in Projects, which already resets that tab.
+    public static func switchTarget(path: String, clearAll: Bool, from: TabArea, stackEmpty: Bool) -> TabArea? {
+        guard !stackEmpty, let area = root(of: path), !(clearAll && from == area) else { return nil }
+        return area
+    }
+
     /// The path without query or fragment; the bare base URL's empty path is `/`.
     private static func bare(_ path: String) -> String {
         let bare = String(path.prefix { $0 != "?" && $0 != "#" })

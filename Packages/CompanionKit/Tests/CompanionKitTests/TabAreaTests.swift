@@ -32,4 +32,19 @@ struct TabAreaTests {
     func entryPointsOpenInTheirArea(path: String, tab: TabArea) {
         #expect(TabArea(path: path) == tab)
     }
+
+    @Test(arguments: [
+        ("/chats", false, TabArea.projects, false, TabArea?.some(.chats)),
+        ("/", true, .projects, false, nil), // `/`'s own clear_all in Projects
+        ("/", true, .chats, false, .projects),
+        ("/", false, .chats, false, .projects),
+        ("/chats", false, .projects, true, nil), // a tab's own start: its stack is empty
+        ("/", true, .projects, true, nil),
+        ("/settings?x=1", false, .settings, false, .settings),
+        ("/sessions/1/chat", false, .projects, false, nil),
+        ("/log", false, .settings, false, nil),
+    ])
+    func rootLinksSwitchTabs(path: String, clearAll: Bool, from: TabArea, stackEmpty: Bool, target: TabArea?) {
+        #expect(TabArea.switchTarget(path: path, clearAll: clearAll, from: from, stackEmpty: stackEmpty) == target)
+    }
 }

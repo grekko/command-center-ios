@@ -81,10 +81,10 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             onSheetAnswer(proposal.url)
         }
         HomeScreenActions.noteVisit(proposal.url)
-        // TB-3: a link to a tab's root switches to that tab, except a tab's own start and `/`'s clear_all in Projects.
-        if let tabBar, let area = TabArea.root(of: proposal.url.path()),
-           !navigator.rootViewController.viewControllers.isEmpty,
-           !(proposal.presentation == .clearAll && tabBar.area(of: navigator) == area) {
+        // TB-3: a link to a tab's root switches to that tab.
+        if let tabBar, let from = tabBar.area(of: navigator),
+           let area = TabArea.switchTarget(path: proposal.url.path(), clearAll: proposal.presentation == .clearAll, from: from,
+                                           stackEmpty: navigator.rootViewController.viewControllers.isEmpty) {
             tabBar.showRoot(area, from: navigator)
             return .reject
         }

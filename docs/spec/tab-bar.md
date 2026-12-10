@@ -21,10 +21,10 @@ Projects keeps `/` as its root because every Sheet Redirect, `clear_all` on `^/$
 - **TB-1** Given the app opens signed in, then the Tab Bar shows Projects, Chats, Settings in that order with the symbols above, Projects selected, its root `/` loaded. Chats and Settings load their root the first time they are selected, not at launch (`lazyLoadTabs`).
 - **TB-2** Given a page in any tab, when they tap a link to a page that is not a tab root, then it is pushed in the same tab, whatever its path (a Session row on the dashboard pushes its Session Chat in Projects; a row on the Chats page pushes it in Chats). Sheets (the path configuration's `modal` rules) open over the current tab.
 - **TB-3** Given any tab, when a link, a form's redirect or an entry point goes to a tab root (`/`, `/chats`, `/settings`, with or without a query), then that tab is selected, its stack pops to its root and the root reloads (a Turbo morph, as `clear_all` does on `/` today); nothing is pushed. A sheet open over the tab it came from closes first (SB-13's Sheet Redirect, unchanged).
-- **TB-4** Given the selected tab with pages pushed, when they tap that tab again, then its stack pops to the root; given the root showing, a tap scrolls it to the top.
+- **TB-4** A tap on the selected tab scrolls its root to the top. (Pushed pages hide the Tab Bar, TB-6, so the tab is tapped only on its root.)
 - **TB-5** Given they switch to another tab and back, then each tab shows the page it showed, at its scroll position, with any typed draft (the Composer's, a Discuss box's).
 - **TB-6** Given a page pushed in any tab, then the Tab Bar hides (as in Messages: `hidesBottomBarWhenPushed`) and the back button returns; it shows again on the tab's root. The Session Chat's Composer stays pinned to the bottom as in `NV-9`…`NV-16`.
-- **TB-7** Given an entry point from outside the app, then it opens in the tab its path belongs to (`TabArea` in CompanionKit): `/chats` and `/sessions/<id>/chat…` in Chats; `/settings`, `/log` and `/map` in Settings; every other path in Projects. The tab is selected, its Navigator started if it never loaded, and the page is routed there as today (pushed, or a sheet by its rule). Entry points are:
+- **TB-7** Given an entry point from outside the app, then it opens in the tab its path belongs to (`TabArea` in CompanionKit): `/chats` and every `/sessions/…` path in Chats; `/settings`, `/log` and `/map` in Settings; every other path in Projects. The tab is selected, its Navigator started if it never loaded, and the page is routed there as today (pushed, or a sheet by its rule). Entry points are:
   - an App Push tap (`AP-1`), including from a cold start behind the Access login (`AP-8`);
   - a Needs-you Card tap and its `cc-ios://open?path=…` deep link (`NC-6`, `SB-21`);
   - the Home Screen Actions (`SB-24`): "Needs you" selects Projects at its root; "＋ Change Request" opens its sheet over Projects;
@@ -47,11 +47,11 @@ Projects keeps `/` as its root because every Sheet Redirect, `clear_all` on `^/$
   6. In the chat, tap a link to `/` (a Needs you row of the Mac-wide alerts, `SB-35`): Projects is selected at the dashboard.
   7. Send `api-error.apns` (or tap the Needs-you Card): its chat is pushed in Chats.
 
-Checked on the simulator (iPhone 17, iOS 26.5, `bin/stub-server`, 2026-12-10): TB-1 (one Access login; Chats and Settings load on first tap), TB-2, TB-3 (`/settings` and `/` from Chats), TB-4 (scroll to top), TB-5, TB-6, TB-7 (link, push running and cold), TB-8, TB-12 (Theme and Card Device), TB-15 (iPad Pro 11-inch: the iPhone app in a window, bottom Tab Bar). Not checked: TB-9, TB-10, TB-11 (30 s waits). TB-4's pop to root is reached only through an entry point that pushes into the selected tab, since pushed pages hide the Tab Bar (TB-6). Screenshots: `screenshots/tab-bar-projects.png`, `tab-bar-chats.png`, `tab-bar-settings.png`, `tab-bar-ipad.png`.
+Checked on the simulator (iPhone 17, iOS 26.5, `bin/stub-server`, 2026-12-10): TB-1 (one Access login; Chats and Settings load on first tap), TB-2, TB-3 (`/settings` and `/` from Chats), TB-4 (scroll to top), TB-5, TB-6, TB-7 (link, push running and cold), TB-8, TB-12 (Theme and Card Device), TB-15 (iPad Pro 11-inch: the iPhone app in a window, bottom Tab Bar). Not checked: TB-9, TB-10, TB-11 (30 s waits). Screenshots: `screenshots/tab-bar-projects.png`, `tab-bar-chats.png`, `tab-bar-settings.png`, `tab-bar-ipad.png`.
 
 ## Kit tests
 
-`TabArea` (path → tab, TB-7, and which paths are tab roots, TB-3; the bare base URL's empty path is Projects' root) is a pure function in CompanionKit with unit tests. The Projects tab starts at the bare base URL, as the single Navigator did: `/` matches the `clear_all` rule, and a `clear_all` on an empty stack shows nothing. `PathConfigurationTests` keeps its current rules: the Tab Bar adds none.
+`TabArea` (path → tab, TB-7; which paths are tab roots, and `switchTarget`, the tab a root link switches to, TB-3; the bare base URL's empty path is Projects' root) is a pure function in CompanionKit with unit tests. The Projects tab starts at the bare base URL, as the single Navigator did: `/` matches the `clear_all` rule, and a `clear_all` on an empty stack shows nothing. `PathConfigurationTests` keeps its current rules: the Tab Bar adds none.
 
 ## Contract
 

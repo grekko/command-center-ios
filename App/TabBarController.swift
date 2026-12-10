@@ -65,7 +65,7 @@ final class TabBarController: HotwireTabBarController {
 
     // MARK: UITabBarControllerDelegate
 
-    /// TB-4: the selected tab tapped again pops to its root, and at its root scrolls to the top.
+    /// TB-4: the selected tab tapped again scrolls its root to the top (pushed pages hide the Tab Bar, TB-6).
     @objc(tabBarController:shouldSelectTab:)
     func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         guard let area = TabArea(rawValue: tab.identifier), let navigator = navigator(area) else { return true }
@@ -73,13 +73,8 @@ final class TabBarController: HotwireTabBarController {
             willSwitch(to: area)
             return true
         }
-        let stack = navigator.rootViewController
-        if stack.viewControllers.count > 1 {
-            stack.popToRootViewController(animated: true)
-        } else {
-            let scrollView = navigator.session.webView.scrollView
-            scrollView.setContentOffset(CGPoint(x: 0, y: -scrollView.adjustedContentInset.top), animated: true)
-        }
+        let scrollView = navigator.session.webView.scrollView
+        scrollView.setContentOffset(CGPoint(x: 0, y: -scrollView.adjustedContentInset.top), animated: true)
         return false
     }
 }
