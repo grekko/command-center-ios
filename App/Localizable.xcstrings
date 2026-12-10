@@ -13,6 +13,7 @@
     "composer.send" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Send" } } } },
     "composer.removePhoto" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove Photo" } } } },
     "composer.takePhoto" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Take Photo" } } } },
+    "jumpMenu.button" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Jump to Project" } } } },
     "menu.cancel" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } } } },
     "push.approve.failed.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@. Open to approve it in the app." } } } },
     "push.approve.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Approve didn't go through" } } } },

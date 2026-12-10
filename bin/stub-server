@@ -5,7 +5,7 @@
 
 - http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged, its Needs you entries, button and list, SB-34, SB-35;
   `/sessions/1/chat` plays the Orchestrator, `/sessions/worker7/chat` a Worker), a Proposal's Discuss, the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), a Command Approval Request's Popover, Popovers, the ＋ Change Request
-  sheet, Session rows with bridge components, Dashboard Settings' Theme buttons (a `theme`
+  sheet, Session rows with bridge components, Project cards with bridge--jump-menu (spec NV-23…27), Dashboard Settings' Theme buttons (a `theme`
   cookie, spec SB-27), the Tab Bar's roots `/chats` and `/settings` with Log and Map (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
@@ -112,6 +112,24 @@ class ComposerController extends BridgeComponent {
   edit({ detail: { text } }) { this.send("edit", { text }) }
 }
 app.register("bridge--composer", ComposerController)
+
+// The Command Center's bridge--jump-menu (Handoff #1667; spec native-controls.md NV-23 to NV-27): every Project card's
+// name and DOM id, sent again whenever the cards change (the 30 s morph); a choice scrolls that card into view.
+class JumpMenuController extends BridgeComponent {
+  static component = "jump-menu"
+  connect() {
+    super.connect()
+    this.notify()
+    this.observer = new MutationObserver(() => this.notify())
+    this.observer.observe(this.element, { childList: true, subtree: true, characterData: true })
+  }
+  disconnect() { this.observer?.disconnect(); super.disconnect() }
+  notify() {
+    const items = [...this.element.querySelectorAll("section[id^=project_]")].map(card => ({ title: card.querySelector("h2").textContent, id: card.id }))
+    this.send("connect", { items }, ({ data: { id } }) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }))
+  }
+}
+app.register("bridge--jump-menu", JumpMenuController)
 """
 BRIDGE_CSS = """<style>[data-bridge-components~=form] [data-controller~=bridge--form] [type=submit],
 [data-bridge-components~=menu] .worker-drawer, [data-bridge-components~=composer] [data-controller~=bridge--composer], html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
@@ -291,6 +309,21 @@ WORKER_CARD = (session_row("Worker bridge-components-a4b2", "end", "End Worker b
                + session_row("Stray Session", "stop", "Stop this Stray Session? Only works while it is idle; its pane stays at the shell."))
 
 
+# The dashboard's Project cards (dashboard/_project.html.erb), each a <section id="project_N"> as dom_id(project) names it, under
+# bridge--jump-menu (spec NV-23…27). "Add a Project", "Rename Headacy" and "Remove every Project" change them as a morph would (NV-25).
+# SCROLL_MARGIN=<CSS length> gives the cards a scroll-margin-top, the Command Center's fix should scrollIntoView land under the bar (NV-24).
+PROJECTS = (("3", "Command Center"), ("5", "Command Center iOS"), ("1", "Headacy"), ("8", "Quiet Project"), ("9", "Paperless Setup"))
+PROJECT_CARDS = (
+    '<p><button onclick="const s=document.querySelector(\'#cards section\').cloneNode(true);s.id=\'project_\'+Date.now();'
+    's.querySelector(\'h2\').textContent=\'New Project\';document.getElementById(\'cards\').append(s)">Add a Project</button> '
+    '<button onclick="document.querySelector(\'#project_1 h2\').textContent=\'Headacy (renamed)\'">Rename Headacy</button> '
+    '<button onclick="document.getElementById(\'cards\').replaceChildren()">Remove every Project</button></p>'
+    '<div id="cards" data-controller="bridge--jump-menu">'
+    + "".join(f'<section id="project_{pid}" style="border:1px solid #ccc;border-radius:8px;margin:8px 0;padding:0 8px;'
+              f'scroll-margin-top:{os.environ.get("SCROLL_MARGIN", "0")}"><h2 style="margin:0;padding:8px 0">{name}</h2>'
+              + "<p>card filler</p>" * 12 + "</section>" for pid, name in PROJECTS)
+    + '</div>' + "<p>filler</p>" * 3)
+
 # projects/history.html.erb's row: a link to the Change Request's own page, /projects/1/history?popover=<id> (SB-28).
 CHANGE_REQUEST_ROW = (
     '<ul style="list-style:none;padding:0"><li><a href="/projects/1/history?popover=popover_change_request_1"'
@@ -423,7 +456,7 @@ class Handler(BaseHTTPRequestHandler):
                     '<p><a href="/sessions/1/chat">Session Chat</a> · <a href="https://claude.ai/code" target="_blank">Remote Control link (a Stray)</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
                     f'<p>Decided: {decided}</p>' + WORKER_CARD + "<p>filler</p>" * 25 +
-                    task + "<p>filler</p>" * 15)
+                    task + "<p>filler</p>" * 15 + PROJECT_CARDS)
             return self.send(200, page("CC", body).encode())
         if url.path == "/chats":  # the Chats page (TB-13): live managed Sessions by Project, waiting ones first
             rows = "".join(f'<p style="min-height:44px"><a href="/sessions/{sid}/chat">{name}</a>{f" · Needs you {n}" if n else ""}</p>'

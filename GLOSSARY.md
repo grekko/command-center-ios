@@ -39,5 +39,5 @@ The Companion App's bar at the bottom with three tabs, left to right: Projects (
 _Avoid_: menu, navigation bar (the bar at the top), sidebar
 
 **Jump Menu**:
-The native menu behind the list button at the top right of the dashboard's navigation bar in the Projects tab: every Project card by name, in the dashboard's order; a tap scrolls the dashboard to that card. Only the dashboard has one; the Command Center's page sends its list (Bridge Component `jump-menu`).
+The native menu at the top right of the dashboard in the Projects tab: it lists every Project card, and a tap scrolls to that card (Bridge Component `jump-menu`).
 _Avoid_: shortcut menu, project picker

@@ -1,6 +1,6 @@
 import Foundation
 
-// Message data of the app's two bridge components, in the shapes of Hotwire Native's demo app
+// Message data of the app's bridge components; `form` and `menu` in the shapes of Hotwire Native's demo app
 // (`form` and `menu`, hotwire-native-ios Demo/Bridge and hotwire-native-demo's bridge controllers), which the
 // Command Center's `bridge--form` and `bridge--menu` follow (Handoff #491, spec native-controls.md).
 
@@ -283,4 +283,62 @@ public struct ComposerDrafts: @unchecked Sendable {
             else { defaults.set(newValue, forKey: "composerDraft.\(sessionId)") }
         }
     }
+}
+
+// The `jump-menu` component: the Jump Menu (GLOSSARY) on the dashboard, the Command Center's `bridge--jump-menu`
+// (spec native-controls.md NV-23…27, after Hotwire Native's demo `overflow-menu`).
+
+/// `connect`, as the page loads and again whenever its list changes: every Project card, in the dashboard's order.
+public struct JumpMenuConnect: Decodable, Equatable, Sendable {
+    public let items: [Item]
+
+    public struct Item: Equatable, Sendable {
+        public let title: String
+        /// The DOM id of the card to jump to, which the reply names.
+        public let id: String
+
+        public init(title: String, id: String) { (self.title, self.id) = (title, id) }
+    }
+
+    public init(items: [Item]) { self.items = items }
+
+    private enum CodingKeys: String, CodingKey { case items }
+
+    /// Lenient (NV-25): an item without a non-empty `title` and `id` is left out; a missing or malformed list is none.
+    public init(from decoder: Decoder) throws {
+        let entries = try? decoder.container(keyedBy: CodingKeys.self).decode([Entry].self, forKey: .items)
+        items = (entries ?? []).compactMap(\.item)
+    }
+
+    /// One entry as sent; never fails, so one bad entry leaves the others.
+    private struct Entry: Decodable {
+        let item: Item?
+
+        private enum CodingKeys: String, CodingKey { case title, id }
+
+        init(from decoder: Decoder) {
+            let c = try? decoder.container(keyedBy: CodingKeys.self)
+            guard let title = try? c?.decode(String.self, forKey: .title), let id = try? c?.decode(String.self, forKey: .id),
+                  !title.isEmpty, !id.isEmpty else { item = nil; return }
+            item = Item(title: title, id: id)
+        }
+    }
+}
+
+/// The Jump Menu's list: each `connect` replaces it, and the button shows only while it holds an item (NV-25).
+public struct JumpMenu: Equatable, Sendable {
+    public private(set) var items: [JumpMenuConnect.Item] = []
+
+    public init() {}
+
+    public var showsButton: Bool { !items.isEmpty }
+
+    public mutating func connect(_ data: JumpMenuConnect) { items = data.items }
+}
+
+/// The reply to `connect` on each choice: the card's DOM id, which the page scrolls into view (NV-24).
+public struct JumpMenuSelection: Encodable, Sendable {
+    public let id: String
+
+    public init(id: String) { self.id = id }
 }
