@@ -5,7 +5,7 @@
 
 - http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged, its Needs you entries, button and list, SB-34, SB-35;
   `/sessions/1/chat` plays the Orchestrator, `/sessions/worker7/chat` a Worker), a Proposal's Discuss, the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), a Command Approval Request's Popover, Popovers, the ＋ Change Request
-  sheet, Session rows with bridge components, Project cards with bridge--jump-menu (spec NV-23…27), Dashboard Settings' Theme buttons (a `theme`
+  sheet, Session rows with bridge components, Project cards with bridge--jump-menu (spec NV-23…27; on /chats the Orchestrators, NV-28…31), Dashboard Settings' Theme buttons (a `theme`
   cookie, spec SB-27), the Tab Bar's roots `/chats` and `/settings` with Log and Map (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
@@ -113,8 +113,9 @@ class ComposerController extends BridgeComponent {
 }
 app.register("bridge--composer", ComposerController)
 
-// The Command Center's bridge--jump-menu (Handoff #1667; spec native-controls.md NV-23 to NV-27): every Project card's
-// name and DOM id, sent again whenever the cards change (the 30 s morph); a choice scrolls that card into view.
+// The Command Center's bridge--jump-menu (Handoff #1667; spec native-controls.md NV-23 to NV-31): every element with a
+// dom_id(project) id (a Project card on the dashboard, an Orchestrator's row link on Chats), sent again whenever they change
+// (the 30 s morph); a choice clicks a link (Chats: opens that Orchestrator's chat) and scrolls anything else into view.
 class JumpMenuController extends BridgeComponent {
   static component = "jump-menu"
   connect() {
@@ -125,8 +126,11 @@ class JumpMenuController extends BridgeComponent {
   }
   disconnect() { this.observer?.disconnect(); super.disconnect() }
   notify() {
-    const items = [...this.element.querySelectorAll("section[id^=project_]")].map(card => ({ title: card.querySelector("h2").textContent, id: card.id }))
-    this.send("connect", { items }, ({ data: { id } }) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }))
+    const items = [...this.element.querySelectorAll("[id^=project_]")].map(el => ({ title: el.dataset.title ?? el.querySelector("h2").textContent, id: el.id }))
+    this.send("connect", { items }, ({ data: { id } }) => {
+      const el = document.getElementById(id)
+      el?.matches("a") ? el.click() : el?.scrollIntoView({ behavior: "smooth", block: "start" })
+    })
   }
 }
 app.register("bridge--jump-menu", JumpMenuController)
@@ -463,10 +467,20 @@ class Handler(BaseHTTPRequestHandler):
                     task + "<p>filler</p>" * 15 + (PROJECT_CARDS if jump_menu[0] else ""))
             return self.send(200, page("CC", body).encode())
         if url.path == "/chats":  # the Chats page (TB-13): live managed Sessions by Project, waiting ones first
-            rows = "".join(f'<p style="min-height:44px"><a href="/sessions/{sid}/chat">{name}</a>{f" · Needs you {n}" if n else ""}</p>'
-                           for sid, name, n in (("1", "● Orchestrator", 4), ("worker7", "● Worker add-csv-export", 0), ("abc123", "○ Worker bridge-components", 0)))
-            body = ("<h2>Command Center iOS</h2>" + rows + "<h2>Headacy</h2>" + rows.replace("Worker", "Worker headacy") * 6
-                    + '<p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a></p>')
+            # bridge--jump-menu (NV-28…31): each Orchestrator's row link carries its Project's dom_id(project), so the menu
+            # lists Command Center iOS and Headacy, not Paperless Setup, which has a Worker and no Orchestrator row.
+            def rows(project, pid, orchestrator, workers):
+                links = ([(orchestrator, "● Orchestrator", 4 if orchestrator == "1" else 0, pid)] if orchestrator else []) + [
+                    (sid, name, 0, None) for sid, name in workers]
+                return f"<h2>{project}</h2>" + "".join(
+                    f'<p style="min-height:44px"><a href="/sessions/{sid}/chat"'
+                    + (f' id="project_{p}" data-title="{project}"' if p else "") + f'>{name}</a>{f" · Needs you {n}" if n else ""}</p>'
+                    for sid, name, n, p in links)
+            body = ('<div data-controller="bridge--jump-menu">'
+                    + rows("Command Center iOS", "5", "1", (("worker7", "● Worker add-csv-export"), ("abc123", "○ Worker bridge-components")))
+                    + rows("Headacy", "1", "orca-headacy", [(f"headacy{i}", f"● Worker headacy-{i}") for i in range(12)])
+                    + rows("Paperless Setup", None, None, (("paperless1", "● Worker paperless-import"),))
+                    + '</div><p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a></p>')
             return self.send(200, page("Chats", body, heading=False).encode())
         if url.path == "/settings":  # the Settings page (TB-12): Dashboard Settings' body
             shown = notices()

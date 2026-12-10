@@ -2,9 +2,9 @@ import CompanionKit
 @preconcurrency import HotwireNative
 import UIKit
 
-/// The Jump Menu (spec NV-23…27): a `list.bullet` button at the top right of the dashboard's navigation bar whose menu
-/// lists every Project card, after Hotwire Native's demo `overflow-menu`. A choice replies to `connect` with the card's
-/// id and the page scrolls it into view. The button is created once and reads the list as the menu opens, so a
+/// The Jump Menu (spec NV-23…31): a `list.bullet` button at the top right of the dashboard's navigation bar whose menu
+/// lists every Project card, after Hotwire Native's demo `overflow-menu`; on Chats it lists the Projects whose Orchestrator
+/// runs. A choice replies to `connect` with the id; the page scrolls to that card or, on Chats, opens that chat. The button is created once and reads the list as the menu opens, so a
 /// `connect` after a morph never replaces it under an open menu.
 final class JumpMenuComponent: BridgeComponent {
     override class var name: String { "jump-menu" }
@@ -43,7 +43,11 @@ final class JumpMenuComponent: BridgeComponent {
                     } ?? [])
                 },
             ]))
-            button.accessibilityLabel = String(localized: "jumpMenu.button", defaultValue: "Jump to Project")
+            // NV-30: on Chats the menu opens an Orchestrator's chat (NV-29), not a card.
+            let onChats = TabArea(path: URL(string: delegate?.location ?? "")?.path ?? "") == .chats
+            button.accessibilityLabel = onChats
+                ? String(localized: "jumpMenu.button.chats", defaultValue: "Open Orchestrator Chat")
+                : String(localized: "jumpMenu.button", defaultValue: "Jump to Project")
             navigationItem.rightBarButtonItem = button
             self.button = button
         }
