@@ -37,7 +37,7 @@ Projects keeps `/` as its root because every Sheet Redirect, `clear_all` on `^/$
 - **TB-13** Given the Chats page, then each row shows the Session's name, its status dot, and its open Needs you count when it has any; Sessions waiting on the Main Operator come first within a Project. A tap pushes `/sessions/<id>/chat` in Chats (`SB-29`).
 - **TB-14** No badge on any tab: the contract has no count for one (the Needs-you Card shows the Needs you count, spec decision 4). A Chats badge would need a count from the Command Center first.
 - **TB-15** iPad: the app stays iPhone-only (`TARGETED_DEVICE_FAMILY: "1"`), so on the iPad it runs as the iPhone app with the bottom Tab Bar; no sidebar.
-- **TB-16** The app's user agent carries the marker `CC-iOS tab-bar` (`Hotwire.config.applicationUserAgentPrefix`); the Command Center drops the dashboard's Dashboard Settings gear only for a user agent with it, so a build without the Tab Bar keeps Dashboard Settings.
+- **TB-16** removed on 2026-12-10: the user-agent marker `CC-iOS tab-bar` only told the Command Center to hide the gear, which no app gets now.
 - **TB-17** Manual check, iPhone, signed in, from the running app:
   1. The Tab Bar shows Projects, Chats, Settings; Projects shows the dashboard without the gear at the top right.
   2. Tap a Project's gear: Project Settings opens as a sheet over Projects; swipe it down.
@@ -59,6 +59,6 @@ What the Command Center builds for it (Handoff Brief, `tmp/handoff-tab-bar.md` o
 
 - `GET /chats`: the Chats page (TB-13). Native layout, `<title>` "Chats". Pull to refresh and the dashboard's 30 s morph. No path-configuration rule (only `.*`).
 - `GET /settings`: the Settings page (TB-12), the Dashboard Settings body as a page, showing the flash notice and alert at its top. `<title>` "Settings". No rule. Its forms keep `refresh_or_redirect_to_root`; in the app that answers `/refresh_historical_location`, which reloads `/settings` with the notice.
-- `/` for a user agent with `CC-iOS tab-bar` (TB-16): no Dashboard Settings gear. Without it, unchanged. `/popovers/dashboard-settings` and its `modal_style: medium` rule stay for older builds and browsers.
+- `/` in the Native Variant: no Dashboard Settings gear; browsers keep their dialog. The marker (TB-16), the `/popovers/dashboard-settings` rule and its sheet were removed on 2026-12-10 (Command Center `2217b389`).
 - Tab roots (`/`, `/chats`, `/settings`) pad their bottom by `env(safe-area-inset-bottom)` (the layout has `viewport-fit=cover`): under the Tab Bar that inset is the bar's height, and without it the last rows sit behind the bar and can't be scrolled out (seen on the stub's `/chats`). On pushed pages it is only the home indicator's 34 pt.
 - Nothing else changes: the Session Chat, Popovers, sheets and their redirects stay as they are. Tab switching is the app's (TB-3, TB-7), since Hotwire Native 1.3.1's path configuration has no property for it.

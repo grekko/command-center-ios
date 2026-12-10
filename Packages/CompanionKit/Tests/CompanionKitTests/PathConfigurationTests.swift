@@ -25,10 +25,6 @@ struct PathConfigurationTests {
         #expect(try properties(for: "/popovers/popover_lesson_12") == sheet)
     }
 
-    @Test func dashboardSettingsOpensHalfHeight() throws {
-        #expect(try properties(for: "/popovers/dashboard-settings") == halfSheet)
-    }
-
     @Test func projectSettingsChangeRequestsAndTaskOpenAsSheets() throws {
         #expect(try properties(for: "/projects/12") == sheet)
         #expect(try properties(for: "/projects/12/history") == sheet)
@@ -61,7 +57,6 @@ struct PathConfigurationTests {
     @Test func queryStringsKeepEveryAnchoredRule() throws {
         #expect(try properties(for: "/")["presentation"] as? String == "clear_all")
         #expect(try properties(for: "/projects/1")["presentation"] == nil)
-        #expect(try properties(for: "/popovers/dashboard-settings?x=1")["modal_style"] as? String == "medium")
         #expect(try properties(for: "/popovers/popover_proposal_1")["modal_style"] == nil)
         #expect(try properties(for: "/projects/1/tasks/new?from=card")["modal_style"] as? String == "medium")
     }

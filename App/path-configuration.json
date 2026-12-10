@@ -18,10 +18,6 @@
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
     {
-      "patterns": ["^/popovers/dashboard-settings(\\?|$)"],
-      "properties": { "modal_style": "medium" }
-    },
-    {
       "patterns": ["^/projects/\\d+(/history)?(\\?|$)"],
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },

@@ -68,8 +68,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             page.hidesBottomBarWhenPushed = TabArea.root(of: url.path()) == nil
             return page
         }
-        // TB-16: the Command Center drops the dashboard's Dashboard Settings gear for a build with the Tab Bar.
-        Hotwire.config.applicationUserAgentPrefix = "CC-iOS tab-bar;"
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
         // Before any web view exists: their user agent names the components, which the page's controllers check.
         Hotwire.registerBridgeComponents([FormComponent.self, MenuComponent.self, ComposerComponent.self, JumpMenuComponent.self])
