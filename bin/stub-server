@@ -13,7 +13,7 @@
 - Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
   for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does);
   DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DECIDED_REDIRECT for a decided
-  Proposal's Popover; TURBO_JS overrides the Turbo path.
+  Proposal's Popover; SCROLL_MARGIN (a CSS length) for the Project cards' scroll-margin-top (NV-24); TURBO_JS overrides the Turbo path.
 
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
 use. Standard library only.
