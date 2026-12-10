@@ -68,17 +68,6 @@ struct WaitingPushTargetTests {
     let project = URL(string: "https://cc.grekko.de/projects/1")!
     let other = URL(string: "https://cc.grekko.de/projects/2")!
 
-    @Test func dashboardIsOpenedByAnyPage() {
-        #expect(PushTarget.dashboard.isOpened(byLoadOf: other, base: base))
-        #expect(PushTarget.external(URL(string: "https://claude.ai/x")!).isOpened(byLoadOf: other, base: base) == false)
-    }
-
-    @Test func pageIsOpenedOnlyByItself() {
-        #expect(PushTarget.page("/projects/1").isOpened(byLoadOf: project, base: base))
-        #expect(!PushTarget.page("/projects/1").isOpened(byLoadOf: other, base: base))
-        #expect(!PushTarget.page("/projects/1").isOpened(byLoadOf: base, base: base))
-    }
-
     @Test func pendingWinsOverLanded() {
         #expect(PushTarget.routeAfterStart(pending: .page("/projects/1"), landed: other, base: base) == project)
         #expect(PushTarget.routeAfterStart(pending: nil, landed: other, base: base) == other)

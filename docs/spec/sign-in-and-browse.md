@@ -4,7 +4,7 @@ Persona: the Main Operator, on their iPhone with iOS 26 or later. Screens: the l
 
 ## Behaviour
 
-The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The first time, Cloudflare Access sits in front: its email one-time-PIN login shows inside the app, and the Access cookie it sets is kept for the Access session (30 days, set by #459). Every page and form of the web UI works as in Safari; links leave the app only for other sites. Once a signed-in page has loaded, the app asks for notification permission (once), registers for App Pushes and posts its tokens to the Command Center on every launch.
+The app opens on the dashboard of cc.grekko.de in a Hotwire Native web view. The first time, Cloudflare Access sits in front: its email one-time-PIN login shows inside the app, and the Access cookie it sets is kept for the Access session (30 days, set by #459). Every page and form of the web UI works as in Safari; links leave the app only for other sites. Once a signed-in page has loaded, the app asks for notification permission (once), registers for App Pushes and posts its tokens to the Command Center on every launch. Signed in means a page of cc.grekko.de that loaded: a load redirected to the Access login, cancelled or failed is not one, whatever URL it asked for.
 
 ## States
 

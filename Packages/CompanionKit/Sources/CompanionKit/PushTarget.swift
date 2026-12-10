@@ -60,11 +60,6 @@ public enum PushTarget: Equatable, Sendable {
         return url.absoluteURL
     }
 
-    /// AP-8: a target waiting for the Navigator is done once a signed-in page loads: the dashboard by any page, a page by itself.
-    public func isOpened(byLoadOf url: URL, base: URL) -> Bool {
-        self == .dashboard || url == self.url(base: base)
-    }
-
     /// AP-8: what a new Navigator, which starts on the dashboard, routes to: the waiting target, else where the login landed.
     public static func routeAfterStart(pending: PushTarget?, landed: URL?, base: URL) -> URL? {
         guard let url = pending.map({ $0.url(base: base) }) ?? landed, url.path() != "/" else { return nil }

@@ -45,6 +45,7 @@ final class Registrar {
             scheduleDrain()
             let center = UNUserNotificationCenter.current()
             if await center.notificationSettings().authorizationStatus == .notDetermined {
+                log.info("Asking for notification permission")
                 let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
                 if granted { UIApplication.shared.registerForRemoteNotifications() }
             }
