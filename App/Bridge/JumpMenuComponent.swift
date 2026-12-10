@@ -17,9 +17,22 @@ final class JumpMenuComponent: BridgeComponent {
     }
 
     override func onReceive(message: Message) {
-        guard message.event == "connect", let navigationItem = viewController?.navigationItem else { return }
+        guard message.event == "connect" else { return }
         menu.connect(message.data() ?? JumpMenuConnect(items: []))
         log.debug("jump-menu: \(self.menu.items.count) items")
+        showOrRemoveButton()
+    }
+
+    /// A new document starts loading in this page (pull to refresh, a retry): the button belonged to the old one, and the
+    /// new one sends `connect` again if it has a Jump Menu (NV-26). A morph loads no document and keeps the button.
+    func pageWillLoad() {
+        log.debug("jump-menu: page loads anew")
+        menu.connect(JumpMenuConnect(items: []))
+        showOrRemoveButton()
+    }
+
+    private func showOrRemoveButton() {
+        guard let navigationItem = viewController?.navigationItem else { return }
         if !menu.showsButton {
             if let button, navigationItem.rightBarButtonItem === button { navigationItem.rightBarButtonItem = nil }
         } else if button == nil {

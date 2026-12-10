@@ -1,7 +1,7 @@
 import Foundation
 
 // Message data of the app's bridge components; `form` and `menu` in the shapes of Hotwire Native's demo app
-// (`form` and `menu`, hotwire-native-ios Demo/Bridge and hotwire-native-demo's bridge controllers), which the
+// (hotwire-native-ios Demo/Bridge and hotwire-native-demo's bridge controllers), which the
 // Command Center's `bridge--form` and `bridge--menu` follow (Handoff #491, spec native-controls.md).
 
 /// The `form` component's `connect`: the title of the form's submit button, shown in the sheet's bar.

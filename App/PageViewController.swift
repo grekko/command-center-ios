@@ -9,6 +9,7 @@ import WebKit
 final class PageViewController: HotwireWebViewController {
     private var titleObservation: NSKeyValueObservation?
     private var urlObservation: NSKeyValueObservation?
+    private var loadingObservation: NSKeyValueObservation?
 
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
@@ -21,6 +22,13 @@ final class PageViewController: HotwireWebViewController {
         }
         urlObservation = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
             MainActor.assumeIsolated { self?.leaveSheetIfRedirected(to: webView.url) }
+        }
+        // A whole new document (a cold boot: pull to refresh, a retry), not a Turbo visit or morph (spec NV-26).
+        loadingObservation = webView.observe(\.isLoading, options: [.new]) { [weak self] webView, _ in
+            MainActor.assumeIsolated {
+                guard webView.isLoading, let self, let jumpMenu: JumpMenuComponent = self.bridgeDelegate.component() else { return }
+                jumpMenu.pageWillLoad()
+            }
         }
     }
 
@@ -42,6 +50,7 @@ final class PageViewController: HotwireWebViewController {
     override func visitableWillDeactivateWebView() {
         titleObservation = nil
         urlObservation = nil
+        loadingObservation = nil
         super.visitableWillDeactivateWebView()
     }
 }
