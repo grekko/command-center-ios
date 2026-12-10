@@ -36,11 +36,7 @@ await_build() {
       PROCESSING) continue ;;
       *)
         echo "Build $want failed processing: $state." >&2
-        if [ "$(git rev-list --count HEAD)" = "$want" ]; then
-          echo "This commit can't be uploaded again: it needs a new commit that changes app code or bin/testflight, or a manual upload." >&2
-        else
-          echo "Run bin/deploy again to upload HEAD." >&2
-        fi
+        echo "Its commit can't be uploaded again: it needs a new commit that changes app code or bin/testflight." >&2
         return 1 ;;
     esac
     beta=$("$ASC" GET "/v1/builds/$id/buildBetaDetail" 2>/dev/null | json 'd["attributes"]["internalBuildState"]' 2>/dev/null || true)
@@ -68,6 +64,9 @@ deploy() {
     why="$(git diff --name-only "$commit" HEAD -- "${PATHS[@]}" | wc -l | tr -d ' ') app files changed since build $last"
   elif [ "$state" != VALID ] && [ "$state" != PROCESSING ] && [ "$(git rev-list --count HEAD)" != "$last" ]; then
     why="build $last failed processing: $state"
+  elif [ "$dry" = --dry-run ] && [ "$state" != VALID ] && [ "$state" != PROCESSING ]; then
+    echo "would fail: build $last failed processing: $state"
+    return
   else
     echo "No app change since build $last (${commit:0:7}, $state), nothing to upload"
     [ "$dry" = --dry-run ] || await_build "$last"
@@ -123,7 +122,9 @@ EOF
   run 1 VALID;      expect "0 0" "docs-only change since build: skip"
   run 1 "INVALID VALID"; expect "0 1" "newest build failed processing, HEAD differs: upload"
   run 2 INVALID;    expect "1 0" "newest build failed processing and is HEAD: non-zero"
-  dry "No app change" 2 INVALID
+  [[ $out == *"needs a new commit"* ]] || { echo "FAIL self-test: no advice after failed processing"$'\n'"$out" >&2; exit 1; }
+  dry "would fail: build 2 failed processing: INVALID" 2 INVALID
+  dry "No app change" 2 VALID
   dry "would upload" 1 INVALID
   run 1 "PROCESSING PROCESSING VALID";  expect "0 0" "re-run while processing: waits for that build"
   run 1 PROCESSING; expect "1 0" "re-run, stays processing: non-zero"
