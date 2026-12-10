@@ -33,3 +33,7 @@ _Avoid_: alternate icon (the iOS mechanism, not the concept), app theme
 **Home Screen Action**:
 One of the two entries a long press on the Companion App's icon offers: "Needs you" (the dashboard) and "＋ Change Request" (the last Project's ＋ Change Request).
 _Avoid_: quick action (ambiguous with Card Action), shortcut
+
+**Jump Menu**:
+The native menu behind the list button at the top right of the dashboard's navigation bar in the Projects tab: every Project card by name, in the dashboard's order; a tap scrolls the dashboard to that card. Only the dashboard has one; the Command Center's page sends its list (Bridge Component `jump-menu`).
+_Avoid_: shortcut menu, project picker
