@@ -19,12 +19,6 @@ public enum LinkPolicy {
         return .external
     }
 
-    /// SB-7: a load counts as signed in only by the URL the web view landed on, never the one requested: a cold boot
-    /// redirected to the Access login is cancelled, fails and still reports its request finished, with no page (`nil`).
-    public static func isSignedInLoad(landed: URL?, base: URL, access: URL = access) -> Bool {
-        landed.map { destination(of: $0, base: base, access: access) == .app } ?? false
-    }
-
     /// The schemes an `.external` link may open in another app; anything else (`javascript:`, `file:`, an app's own scheme) stays put.
     public static func opensOutside(_ url: URL) -> Bool {
         ["https", "http", "mailto", "tel"].contains(url.scheme?.lowercased() ?? "")

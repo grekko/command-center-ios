@@ -58,6 +58,12 @@ final class PageViewController: HotwireWebViewController {
         AppRouter.shared.route(landed)
     }
 
+    /// Only a page that loaded renders: never the Access login (its own view controller), nor a cancelled or failed visit.
+    override func visitableDidRender() {
+        super.visitableDidRender()
+        AppRouter.shared.pageDidRender(at: initialVisitableURL)
+    }
+
     /// Pushed pages share one web view: stop before the next page's title would rename this one.
     override func visitableWillDeactivateWebView() {
         titleObservation = nil

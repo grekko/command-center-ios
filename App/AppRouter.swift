@@ -97,14 +97,11 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         return .acceptCustom(controller)
     }
 
-    /// Hotwire passes the requested URL, also for a visit that failed or was cancelled (a cold boot redirected to Access):
-    /// only the page the web view landed on tells whether it is signed in (SB-7).
-    func requestDidFinish(at url: URL) {
-        let landed = tabBar?.activeNavigator.session.webView.url
-        guard LinkPolicy.isSignedInLoad(landed: landed, base: AppConfig.base, access: AppConfig.access) else {
-            log.info("Request for \(url.path(), privacy: .public) finished, not signed in (landed: \(landed?.absoluteString ?? "no page", privacy: .public))")
-            return
-        }
+    /// A page rendered in a Hotwire web view (`PageViewController`): the only sign of a signed-in load (SB-7). Hotwire's
+    /// `requestDidFinish` also fires for a visit that was cancelled or failed (a cold boot redirected to Access, or one a
+    /// deep link's route cancels) with a Command Center URL, so it asked for notifications before sign-in.
+    func pageDidRender(at url: URL) {
+        log.info("Page rendered: \(url.absoluteString, privacy: .public)")
         if pending?.isOpened(byLoadOf: url, base: AppConfig.base) == true { pending = nil }
         Registrar.shared.signedInPageLoaded()
     }
