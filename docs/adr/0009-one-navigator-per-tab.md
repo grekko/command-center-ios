@@ -1,6 +1,6 @@
 # One Navigator per tab, the Access login above the tabs
 
-Status: proposed 2026-12-10 (spec `tab-bar.md`, awaiting the Main Operator's approval).
+Status: accepted 2026-12-10 by the Main Operator (spec `tab-bar.md`, "approve as written").
 
 The Tab Bar (Projects, Chats, Settings) is Hotwire Native 1.3.1's `HotwireTabBarController`: one Navigator per tab, each with its own stack, rather than one Navigator whose root page changes with the selected tab. Each tab keeps what was pushed and typed in it (a chat's draft in Chats while the Main Operator looks at Settings), which is what a tab bar promises on iOS; the cost is that everything `AppRouter` did with its one Navigator (the 30 s refresh, the form spinner, sheets, pending push targets) now goes through the selected tab's.
 
