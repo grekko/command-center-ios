@@ -23,10 +23,6 @@ The Command Center serves this at `GET /native/path_configuration/ios_v1.json` (
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
     {
-      "patterns": ["^/popovers/dashboard-settings(\\?|$)"],
-      "properties": { "modal_style": "medium" }
-    },
-    {
       "patterns": ["^/projects/\\d+(/history)?(\\?|$)"],
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
@@ -43,7 +39,6 @@ The Command Center serves this at `GET /native/path_configuration/ios_v1.json` (
 - A link to the dashboard `/` clears the stack back to it rather than pushing a second dashboard. Check in Implementation that dashboard forms redirecting to `/` still morph in place with scroll kept (`SB-4`, Command Center ADR 0009); if `clear_all` breaks that, drop this rule.
 - Form redirects back to the same page are replaced in place by Hotwire Native itself (`SB-4`); no rule needed.
 - A Popover of the dashboard (a link to `/popovers/<id>`, Command Center commit `3338d79`) opens as a modal sheet in Hotwire's default size (large, no `modal_style`), without pull to refresh, which would fight the sheet's swipe down (`SB-13`). A form in it that redirects to `/` closes the sheet (the `^/$` `clear_all` rule) and the dashboard reloads, but a flash notice is lost: the sheet's web view follows the redirect and uses up the flash, then Hotwire Native 1.3.1 throws that page away and reloads the dashboard. A redirect to Hotwire's `/refresh_historical_location` instead (it needs no rule) closes the sheet and reloads the dashboard with the notice kept (checked against `bin/stub-server`).
-- The short Popover (Dashboard Settings) opens at half height (`modal_style: medium`, pull up for full height); the rule only adds the size, since Hotwire Native merges the properties of every matching rule, later ones winning, so it must stay after `^/popovers/` (`SB-14`). Lessons and Proposals stay full height.
 - Project Settings (`/projects/<id>`) and its Change Requests view (`/projects/<id>/history`) open as a large sheet over the dashboard (`SB-15`). Their forms redirect back to the same page, so they stay in the sheet; a link to `/` closes it.
 - The Session Chat (`/sessions/<uuid>/chat`, Command Center ADR 0040) is pushed on the main stack (`SB-29`). It has no pull to refresh (the Command Center's rule of 2026-11-27, its comment in the Command Center's `app/controllers/native/path_configurations_controller.rb`): an overscroll at its top would reload it, and a swipe down there pulls the Composer's keyboard away (`NV-12`). The rule only sets `pull_to_refresh_enabled`, so it sits right after `.*`, as on the server.
 - A Popover off the dashboard is a pushed page (`SB-28`, `SB-32`, `SB-33`; Command Center 5cdd0b0c, c934e1a1): `/projects/<id>/history?popover=<id>` matches the `/history` sheet rule, so it is pushed inside the Change Requests sheet; `/projects/<id>/backlog?popover=<id>` and `/proposals/<id>?from=<Session ID>` match only `.*`, so they are pushed on the main stack. A chat's Needs you list, `/sessions/<uuid>/chat?popover=needs-you-list` (`SB-35`), matches `.*` and the chat's rule: pushed on the main stack, without pull to refresh. `PathConfigurationTests` pins these.
