@@ -62,7 +62,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             #endif
             return webView
         }
-        Hotwire.config.defaultViewController = { PageViewController(url: $0) }
+        // TB-6: every page but a tab's root hides the Tab Bar when pushed, as in Messages.
+        Hotwire.config.defaultViewController = { url in
+            let page = PageViewController(url: url)
+            page.hidesBottomBarWhenPushed = TabArea.root(of: url.path()) == nil
+            return page
+        }
+        // TB-16: the Command Center drops the dashboard's Dashboard Settings gear for a build with the Tab Bar.
+        Hotwire.config.applicationUserAgentPrefix = "CC-iOS tab-bar;"
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
         // Before any web view exists: their user agent names the components, which the page's controllers check.
         Hotwire.registerBridgeComponents([FormComponent.self, MenuComponent.self, ComposerComponent.self])

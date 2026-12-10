@@ -10,6 +10,7 @@ Journeys, one file each, criteria ids by prefix:
 | Open an App Push | `app-push.md` | `AP` |
 | Needs-you Card on the Lock Screen and the Apple Watch | `needs-you-card.md` | `NC` |
 | Native controls in the web UI (Start in ＋ Change Request, a Worker's actions) | `native-controls.md` | `NV` |
+| Move between Projects, Chats and Settings (the Tab Bar) | `tab-bar.md` | `TB` |
 
 ## Contract with the Command Center
 
@@ -101,6 +102,7 @@ Recorded defaults.
 | `jumpMenu.button` | Jump to Project | The Jump Menu's button on the dashboard, for VoiceOver (added 2026-12-10, approved 2026-12-10) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
+| `tab.projects`, `tab.chats`, `tab.settings` | Projects, Chats, Settings | The Tab Bar's titles (approved 2026-12-10) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation
@@ -132,5 +134,7 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-12-03: the app catches up with the Session Chat's Needs you entries and Needs you list (Command Center ADR 0051; checked against its `34615392`), and with Discuss, which now stays on the page it was sent from (`fcfaada6`). An Improvement approved by the Main Operator, relayed by the Orchestrator. New: `SB-34` (the chat's entries), `SB-35` (the list). Rewritten: `SB-31` (Discuss in a Proposal's sheet shows the notice on the dashboard), `SB-33` (Discuss stays on the Proposal Page). `NV-9` records an open Composer gap.
 
 2026-12-04: the app catches up with the Needs you entries' Dismiss, Go with and Decline (each types a line into the Session before the entry closes; a refusal stays in the card, a gone pane closes the entry with a notice; the Command Center's `e087193f`, `e0ab6309`, `4372a2cd`) and with the blocker pushes' new titles `Still: <title>` and `Cleared: <title>` (`3f5ce008`, `f3fae535`, `ff499455`, `8aa8b9b5`; `app-push.md`, payloads `blocker-still.apns`, `blocker-cleared.apns`). Rewritten: `SB-34`, `SB-35`. The contract was checked against those commits on 2026-12-04. An Improvement approved by the Main Operator.
+
+2026-12-10: the Tab Bar (`tab-bar.md`, `TB`; ADR 0009; glossary **Tab Bar**) approved by the Main Operator as written: Projects (`/`), Chats (`/chats`, live managed Sessions only), Settings (`/settings`, Dashboard Settings only); hidden on pushed pages; iPhone-only on the iPad. The tab titles (`tab.projects`, `tab.chats`, `tab.settings`) approved with it. The Command Center's part goes as a Handoff.
 
 2026-12-10: the Jump Menu on the Projects tab (`native-controls.md` NV-23…27, Bridge Component `jump-menu` in the contract above, glossary **Jump Menu**, copy `jumpMenu.button` "Jump to Project"), grilled and approved by the Main Operator in its Worker's chat ("approve the spec"). Built after the Tab Bar; the Command Center's part goes as a Handoff.
