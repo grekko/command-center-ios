@@ -17,7 +17,7 @@ final class TabBarController: HotwireTabBarController {
     func load() {
         let tabs = TabArea.allCases.map { area in
             HotwireTab(id: area.rawValue, title: area.title, image: UIImage(systemName: area.symbol),
-                       url: URL(string: area.rootPath, relativeTo: AppConfig.base)!.absoluteURL)
+                       url: area.startURL)
         }
         hotwireTabs = Dictionary(uniqueKeysWithValues: zip(TabArea.allCases, tabs))
         load(tabs)
@@ -91,6 +91,12 @@ extension TabArea {
         case .chats: String(localized: "tab.chats", defaultValue: "Chats")
         case .settings: String(localized: "tab.settings", defaultValue: "Settings")
         }
+    }
+
+    /// Projects starts at the bare base URL, as the single Navigator did: `/` matches the `clear_all` rule, which
+    /// shows nothing on an empty stack.
+    var startURL: URL {
+        self == .projects ? AppConfig.base : URL(string: rootPath, relativeTo: AppConfig.base)!.absoluteURL
     }
 
     var symbol: String {

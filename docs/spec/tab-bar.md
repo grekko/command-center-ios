@@ -41,15 +41,17 @@ Projects keeps `/` as its root because every Sheet Redirect, `clear_all` on `^/$
 - **TB-17** Manual check, iPhone, signed in, from the running app:
   1. The Tab Bar shows Projects, Chats, Settings; Projects shows the dashboard without the gear at the top right.
   2. Tap a Project's gear: Project Settings opens as a sheet over Projects; swipe it down.
-  3. Tap Chats: the list of chats; tap one: it is pushed, the Tab Bar hides, the Composer sits at the bottom. Type a word.
-  4. Back, tap Settings, pick another Theme: the page reloads with the new colours and the Theme Icon changes. Tap Log: it is pushed in Settings.
-  5. Tap Chats: the chat with the typed word is still there (TB-5). Tap Chats again: the list shows; tap it once more: it scrolls to the top.
+  3. Tap Chats: the list of chats; tap one: it is pushed, the Tab Bar hides, the Composer sits at the bottom. Back.
+  4. Tap Settings, pick another Theme: the page reloads with the new colours and the Theme Icon changes. Tap Log: it is pushed in Settings, without the Tab Bar. Back.
+  5. Tap Projects, open its Session Chat and type a word. Tap the Needs-you Card (or a chat's push): that chat opens in Chats. Back, tap Projects: the chat with the typed word is still there (TB-5). Back, scroll down, tap Projects again: it scrolls to the top.
   6. In the chat, tap a link to `/` (a Needs you row of the Mac-wide alerts, `SB-35`): Projects is selected at the dashboard.
   7. Send `api-error.apns` (or tap the Needs-you Card): its chat is pushed in Chats.
 
+Checked on the simulator (iPhone 17, iOS 26.5, `bin/stub-server`, 2026-12-10): TB-1 (one Access login; Chats and Settings load on first tap), TB-2, TB-3 (`/settings` and `/` from Chats), TB-4 (scroll to top), TB-5, TB-6, TB-7 (link, push running and cold), TB-8, TB-12 (Theme and Card Device), TB-15 (iPad Pro 11-inch: the iPhone app in a window, bottom Tab Bar). Not checked: TB-9, TB-10, TB-11 (30 s waits). TB-4's pop to root is reached only through an entry point that pushes into the selected tab, since pushed pages hide the Tab Bar (TB-6). Screenshots: `screenshots/tab-bar-projects.png`, `tab-bar-chats.png`, `tab-bar-settings.png`, `tab-bar-ipad.png`.
+
 ## Kit tests
 
-`TabArea` (path → tab, TB-7, and which paths are tab roots, TB-3) is a pure function in CompanionKit with unit tests. `PathConfigurationTests` keeps its current rules: the Tab Bar adds none.
+`TabArea` (path → tab, TB-7, and which paths are tab roots, TB-3; the bare base URL's empty path is Projects' root) is a pure function in CompanionKit with unit tests. The Projects tab starts at the bare base URL, as the single Navigator did: `/` matches the `clear_all` rule, and a `clear_all` on an empty stack shows nothing. `PathConfigurationTests` keeps its current rules: the Tab Bar adds none.
 
 ## Contract
 
@@ -58,4 +60,5 @@ What the Command Center builds for it (Handoff Brief, `tmp/handoff-tab-bar.md` o
 - `GET /chats`: the Chats page (TB-13). Native layout, `<title>` "Chats". Pull to refresh and the dashboard's 30 s morph. No path-configuration rule (only `.*`).
 - `GET /settings`: the Settings page (TB-12), the Dashboard Settings body as a page, showing the flash notice and alert at its top. `<title>` "Settings". No rule. Its forms keep `refresh_or_redirect_to_root`; in the app that answers `/refresh_historical_location`, which reloads `/settings` with the notice.
 - `/` for a user agent with `CC-iOS tab-bar` (TB-16): no Dashboard Settings gear. Without it, unchanged. `/popovers/dashboard-settings` and its `modal_style: medium` rule stay for older builds and browsers.
+- Tab roots (`/`, `/chats`, `/settings`) pad their bottom by `env(safe-area-inset-bottom)` (the layout has `viewport-fit=cover`): under the Tab Bar that inset is the bar's height, and without it the last rows sit behind the bar and can't be scrolled out (seen on the stub's `/chats`). On pushed pages it is only the home indicator's 34 pt.
 - Nothing else changes: the Session Chat, Popovers, sheets and their redirects stay as they are. Tab switching is the app's (TB-3, TB-7), since Hotwire Native 1.3.1's path configuration has no property for it.

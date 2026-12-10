@@ -11,12 +11,13 @@ struct TabAreaTests {
     @Test(arguments: [
         ("/", TabArea.projects), ("/chats", .chats), ("/settings", .settings),
         ("/chats?x=1", .chats), ("/?alert=1", .projects), ("/settings/", .settings),
+        ("", .projects), // the bare base URL, where the Projects tab starts
     ])
     func rootPathsAreTabRoots(path: String, tab: TabArea) {
         #expect(TabArea.root(of: path) == tab)
     }
 
-    @Test(arguments: ["/sessions/1/chat", "/projects/1", "/chatsx", "/log", "/popovers/dashboard-settings", ""])
+    @Test(arguments: ["/sessions/1/chat", "/projects/1", "/chatsx", "/log", "/popovers/dashboard-settings"])
     func otherPathsAreNoRoot(path: String) {
         #expect(TabArea.root(of: path) == nil)
     }

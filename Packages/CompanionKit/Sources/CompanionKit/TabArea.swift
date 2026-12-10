@@ -35,7 +35,9 @@ public enum TabArea: String, CaseIterable, Sendable {
         }
     }
 
+    /// The path without query or fragment; the bare base URL's empty path is `/`.
     private static func bare(_ path: String) -> String {
-        String(path.prefix { $0 != "?" && $0 != "#" })
+        let bare = String(path.prefix { $0 != "?" && $0 != "#" })
+        return bare.isEmpty ? "/" : bare
     }
 }
