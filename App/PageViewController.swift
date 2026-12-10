@@ -11,6 +11,17 @@ final class PageViewController: HotwireWebViewController {
     private var urlObservation: NSKeyValueObservation?
     private var loadingObservation: NSKeyValueObservation?
 
+    /// Back to a page whose `<head>` tracks other elements (from the Map, or after a deploy) makes Turbo invalidate the
+    /// page. Hotwire 1.3.1 then reloads its topmost visitable, which is still the page just left while the pop animates: an
+    /// answer faster than the animation left this one under a spinner for good (spec SB-36). Once it has appeared, load it.
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard let session = visitableDelegate as? Session, let topmost = session.topmostVisitable, topmost !== self else { return }
+        log.info("page invalidated during the pop, reloading \(self.initialVisitableURL.absoluteString, privacy: .public)")
+        session.visit(self, reload: true)
+        session.visitableViewDidAppear(self)  // completes the visit: this is the topmost visitable now
+    }
+
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
         titleObservation = webView.observe(\.title, options: [.new]) { [weak self] webView, _ in

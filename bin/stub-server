@@ -4,15 +4,15 @@
     bin/stub-server [port]          # no port: a free one; its first line names it. Then point the app at http://localhost:<port>
 
 - http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged, its Needs you entries, button and list, SB-34, SB-35;
-  `/sessions/1/chat` plays the Orchestrator, `/sessions/worker7/chat` a Worker), a Proposal's Discuss, the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), a Command Approval Request's Popover, Popovers, the ＋ Change Request
+  `/sessions/1/chat` plays the Orchestrator, `/sessions/worker7/chat` a Worker), a Proposal's Discuss (a 303 to its Discussion Worker's chat, `/sessions/discuss<id>/chat`, as ProposalsController#discuss answers), the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), a Command Approval Request's Popover, Popovers, the ＋ Change Request
   sheet, Session rows with bridge components, Project cards with bridge--jump-menu (spec NV-23…27), Dashboard Settings' Theme buttons (a `theme`
-  cookie, spec SB-27), the Tab Bar's roots `/chats` and `/settings` with Log and Map (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
+  cookie, spec SB-27) with Log and Map (spec SB-36), the Tab Bar's roots `/chats` and `/settings` (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
-- http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; GET /__logout on
-  localhost invalidates every token; GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu.
+- http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; the tokens live in tmp/stub-tokens,
+  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu.
 - Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
   for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does);
-  DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DECIDED_REDIRECT for a decided
+  DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DISCUSS_PROMPT=1 for a Discuss whose Worker is held at a Startup Prompt (the chat shows the flash); DECIDED_REDIRECT for a decided
   Proposal's Popover; SCROLL_MARGIN (a CSS length) for the Project cards' scroll-margin-top (NV-24); TURBO_JS overrides the Turbo path.
 
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
@@ -133,7 +133,10 @@ app.register("bridge--jump-menu", JumpMenuController)
 """
 BRIDGE_CSS = """<style>[data-bridge-components~=form] [data-controller~=bridge--form] [type=submit],
 [data-bridge-components~=menu] .worker-drawer, [data-bridge-components~=composer] [data-controller~=bridge--composer], html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
-tokens = set()
+TOKENS_FILE = os.path.join(ROOT, "tmp", "stub-tokens")  # one token per line: a restart keeps the sign-ins
+tokens_lock = threading.Lock()
+os.makedirs(os.path.dirname(TOKENS_FILE), exist_ok=True)
+tokens = set(open(TOKENS_FILE).read().split()) if os.path.exists(TOKENS_FILE) else set()
 decided = set()  # Proposal ids dismissed in their Popover, "<kind>/<id>" approved on the Card
 # The permission prompt whose Approve is refused (NC-13): `-cardApprove refused` starts a Card on this Session.
 REFUSED_SESSION = "00000000-0000-4000-8000-000000000422"
@@ -204,7 +207,7 @@ def needs_you_entry(key, chat_id, prefix=""):  # _needs_you_entry: chat_id is th
     sid, sentence, detail, link, recommendation = ASKS[key]
     url = f"http://localhost:{PORT}{link}" if link and link.startswith("/") else link
     f = lambda label, aria, extra="": (f'<form method="post" action="/sessions/{sid}/chat/needs_you/{key}" style="display:inline">'
-                                       f'<input type="hidden" name="from" value="{chat_id}">{extra}'
+                                       + (f'<input type="hidden" name="from" value="{chat_id}">' if prefix else "") + f'{extra}'
                                        f'<button aria-label="{aria}" style="min-width:44px;min-height:44px">{label}</button></form> ')
     by = " · worker-a4b2" if prefix and sid != chat_id else ""
     return (f'<section id="{prefix}ask_entry_{key}" style="border:1px solid #38bdf8;border-radius:8px;padding:8px;margin:8px 0"><b>{sentence}{by}</b><div data-error-for="ask_entry_{key}"></div>'
@@ -247,12 +250,12 @@ def needs_you_update(sid):  # _needs_you_update
     return stream("replace", "chat-needs-you", needs_you_entries(sid), morph) + stream("update", "needs-you-count", count) + stream("replace", "needs-you-list-body", body, morph)
 
 
-def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #chat-error and the form
+def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #chat-error and the form; the layout's notice on top
     messages = "".join(f'<p id="m{i}" style="border:1px solid #ccc;border-radius:8px;padding:8px">{html.escape(m)}</p>' for i, m in enumerate(chat))
     sid = path.split("/")[2]
     # The Command Center's <title> in the app: the Session's name alone.
     chip = f'<p><a href="/proposals/459?from={sid}">Proposal #459</a></p>'  # a Proposal Link in an Orchestrator's message
-    return page("worker-a4b2" if sid == "worker7" else "Orchestrator", f'<div id="messages">{messages}{chip}</div>{needs_you_entries(sid)}'
+    return page("worker-a4b2" if sid == "worker7" else f"Discussion #{sid[7:]}" if sid.startswith("discuss") else "Orchestrator", f'<div style="position:sticky;top:env(safe-area-inset-top);z-index:10">{shown}</div><div id="messages">{messages}{chip}</div>{needs_you_entries(sid)}'
                 # the Command Center's sticky bottom bar: a Send Queue item, #chat-error and the form
                 '<div style="position:sticky;bottom:0;background:#fff;border-top:1px solid #ccc">'
                 '<p>Queued: Run the tests again <button onclick="document.getElementById(\'composer\').dispatchEvent('
@@ -260,12 +263,12 @@ def chat_page(path, shown):  # session_chats/show.html.erb: the conversation, #c
                 # the controls row, outside the form the Composer hides: the Needs you button with its count
                 f'<p style="text-align:right;margin:0"><a href="{path}?popover=needs-you-list" aria-label="Needs you" data-turbo-prefetch="false"'
                 f' style="display:inline-block;min-width:44px;min-height:44px">⚑ <span id="needs-you-count">{needs_you_list(sid)[0]}</span></a></p>'
-                f'<div id="chat-error" style="color:#b91c1c">{shown}</div>'
+                '<div id="chat-error" style="color:#b91c1c"></div>'
                 f'<form id="composer" method="post" action="{path}" enctype="multipart/form-data" data-controller="bridge--composer"'
                 f' data-bridge--composer-session-id-value="{sid}"'
-                f' data-bridge--composer-commands-value="{html.escape(json.dumps(SLASH_COMMANDS))}"'
+                f' data-bridge--composer-commands-value="{html.escape(json.dumps(DISCUSSION_COMMANDS if sid.startswith("discuss") else SLASH_COMMANDS))}"'
                 ' data-action="turbo:submit-end->bridge--composer#sent send-queue:edit->bridge--composer#edit">'
-                '<textarea name="text" rows="1" aria-label="Message" placeholder="Message the Orchestrator" style="width:100%;font-size:16px"></textarea>'
+                f'<textarea name="text" rows="1" aria-label="Message" placeholder="Message the {"Discussion Worker" if sid.startswith("discuss") else "Orchestrator"}" style="width:100%;font-size:16px"></textarea>'
                 '<label style="display:inline-block;min-width:44px;min-height:44px;border:1px solid #ccc">📷'
                 '<input type="file" name="images[]" accept="image/*" multiple aria-label="Attach images"></label> '
                 '<button type="submit" style="min-width:44px;min-height:44px">Send</button></form></div>'
@@ -305,6 +308,9 @@ SLASH_COMMANDS = [
     {"name": "review", "hint": "[PR number]", "description": "Review a pull request"},
     {"name": "simplify", "hint": None, "description": "Simplify the changed code"},
 ]
+
+# A Discussion Worker's chat has its own list, so a check can tell the two chats' commands apart.
+DISCUSSION_COMMANDS = [{"name": "discuss-only", "hint": None, "description": "Only the Discussion Worker's"}]
 
 WORKER_CARD = (session_row("Worker bridge-components-a4b2", "end", "End Worker bridge-components-a4b2? Its pane closes; the worktree stays.")
                + session_row("Stray Session", "stop", "Stop this Stray Session? Only works while it is idle; its pane stays at the shell."))
@@ -364,11 +370,16 @@ def change_request_page(popover_id):
                 '<p style="font-size:12px">Brief</p>' + "".join(f"<p>Brief line {i}: filler text so the page scrolls.</p>" for i in range(1, 41)), heading=False)
 
 
+# dashboard/_fix_select.html.erb: the fixes a Proposal's Why weighs, numbered, the first preselected; Approve sends the pick as `option`.
+FIX_SELECT = ('<select name="option" aria-label="Which fix to make" style="min-height:44px;width:100%;font-size:16px">'
+              + "".join(f'<option value="{i}">{i + 1} · {t}</option>' for i, t in enumerate(("Fix it in the stub", "Fix it in the app", "Drop the check"))) + '</select>')
+
+
 def proposal_page(pid, back, shown):  # proposals/show.html.erb: Approve, Dismiss and Discuss carry page=1 and from=
     hidden = f'<input type="hidden" name="page" value="1"><input type="hidden" name="from" value="{html.escape(back)}">'
     f = lambda act, label, extra="": f'<form method="post" action="/proposals/{pid}/{act}">{hidden}{extra}<button>{label}</button></form>'
-    return page(f"Proposal {pid}", shown + f'<p style="margin:0;font-size:12px">Proposal {pid}</p><p>Its text.</p>' + f("approve", "Approve") + f("dismiss", "Dismiss")
-                + f("discuss", "Discuss", '<textarea name="text" rows="2" style="width:100%;font-size:16px"></textarea>'), heading=False)
+    return page(f"Proposal {pid}", shown + f'<p style="margin:0;font-size:12px">Proposal {pid}</p><p>Its text.</p>' + f("approve", "Approve", FIX_SELECT) + f("dismiss", "Dismiss")
+                + f("discuss", "Discuss"), heading=False)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -419,7 +430,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.access_role:  # Cloudflare Access
             back = query.get("redirect_url", ["/"])[0]
             form = (f'<form method="post" action="/cdn-cgi/access/pin?redirect_url={quote(back)}">'
-                    '<p>Fake Access login: any PIN.</p><input name="pin" autofocus>'
+                    '<p>Fake Access login: any PIN.</p><input name="pin" autofocus style="font-size:16px">'
                     '<button>Sign in</button></form>')
             return self.send(200, page("Access login", form, scripts=False).encode())
         if url.path == "/turbo.min.js" and TURBO:
@@ -438,7 +449,9 @@ class Handler(BaseHTTPRequestHandler):
             jump_menu[0] = m[1] == "on"
             return self.send(200, f"jump menu {m[1]}\n".encode(), "text/plain")
         if url.path == "/__logout":
-            tokens.clear()
+            with tokens_lock:
+                tokens.clear()
+                open(TOKENS_FILE, "w").close()
             return self.send(200, b"logged out\n", "text/plain")
         if url.path == "/native/path_configuration/ios_v1.json":  # the URL the app asks for (SceneDelegate)
             return self.send(200, open(os.path.join(ROOT, "App/path-configuration.json"), "rb").read(), "application/json")
@@ -475,12 +488,18 @@ class Handler(BaseHTTPRequestHandler):
                 f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}"><button>{t.title()}</button></form> '
                 for t in ("default", "glass", "linear", "paper")) + '<p><a href="/log">Log ›</a></p><p><a href="/map">Map ›</a></p>'
                 + '<form method="post" action="/card_device"><button>Needs-you Card on this device</button></form>', heading=False).encode())
-        if url.path in ("/log", "/map"):
-            return self.send(200, page(url.path[1:].title(), "<p>line</p>" * 40).encode())
+        if url.path == "/map":  # MapsController: docs/command-center-map.html as it is, no layout, with Turbo's script added (SB-36)
+            return self.send(200, (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+                                   '<title>Command Center map</title><style data-turbo-track="reload">:root{color-scheme:dark;--bg:#1a0f1f}'
+                                   'html,body{margin:0;background:var(--bg);color:#f7eff8;font-family:-apple-system}</style>'
+                                   '<script type="module" src="/turbo.min.js"></script></head><body><h1>Command Center map</h1>'
+                                   + '<button style="min-height:44px">station</button><p>line</p>' * 40 + '</body></html>').encode())
+        if url.path == "/log":
+            return self.send(200, page("Log", "<p>line</p>" * 40).encode())
         if url.path == "/popovers/dashboard-settings":
             return self.send(200, page("Dashboard Settings", "<p>Theme</p>" + "".join(
                 f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}"><button>{t.title()}</button></form> '
-                for t in ("default", "glass", "linear", "paper"))).encode())
+                for t in ("default", "glass", "linear", "paper")) + '<p><a href="/log">Log ›</a></p><p><a href="/map">Map ›</a></p>').encode())
         if url.path == "/projects/1/tasks/new":
             return self.send(200, page("＋ Change Request", '<form method="post" action="/projects/1/tasks" data-controller="bridge--form"'
                                        ' data-action="turbo:submit-start->bridge--form#submitStart turbo:submit-end->bridge--form#submitEnd">'
@@ -520,14 +539,17 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/popovers/"):  # CC's Proposal Popover is /popovers/popover_proposal_<id>
             return self.send(200, page(f"Proposal {pid}",  # like CC's: no <h1>, its first line has no top margin (SB-17)
                                   f'<p style="margin:0;font-size:12px">Proposal {pid}</p><p>Its text.</p>'
+                                  f'<form method="post" action="/proposals/{pid}/approve">{FIX_SELECT}<button>Approve</button></form>'
                                   f'<form method="post" action="/proposals/{pid}/dismiss"><button>Dismiss</button></form>'
-                                  f'<form method="post" action="/proposals/{pid}/discuss"><textarea name="text" rows="2" style="width:100%"></textarea>'
-                                  '<button>Discuss</button></form>', heading=False).encode())
+                                  f'<form method="post" action="/proposals/{pid}/discuss"><button>Discuss</button></form>', heading=False).encode())
         if re.fullmatch(r"/sessions/[^/]+/chat", url.path):  # session_chats/show.html.erb: its form, without the transcript
             shown = notices()
             flash.clear()
             if query.get("popover") == ["needs-you-list"]:  # the Companion App's pushed list: only its body, no Composer form
-                return self.send(200, page("Needs you", shown + needs_you_list(url.path.split("/")[2])[1], heading=False).encode())
+                # #needs-you-list-error: _needs_you_button.html.erb's slot, sticky under the navigation bar (SB-35)
+                error = ('<div id="needs-you-list-error" style="position:sticky;top:calc(env(safe-area-inset-top) - 0.75rem);z-index:10;margin-top:-0.75rem;'
+                         'padding-top:0.75rem;background:#fafafa;color:#b91c1c"></div>')
+                return self.send(200, page("Needs you", shown + error + needs_you_list(url.path.split("/")[2])[1], heading=False).encode())
             return self.send(200, chat_page(url.path, shown).encode())
         if url.path.startswith("/projects/"):
             shown = notices()
@@ -541,7 +563,10 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.access_role and url.path == "/cdn-cgi/access/pin":
             token = jwt()
-            tokens.add(token)
+            with tokens_lock:
+                tokens.add(token)
+                with open(TOKENS_FILE, "a") as f:
+                    f.write(token + "\n")
             back = parse_qs(url.query).get("redirect_url", ["/"])[0]
             return self.redirect(f"http://localhost:{PORT}/cdn-cgi/access/authorized?token={token}&redirect_url={quote(back)}")
         if not self.signed_in():
@@ -614,9 +639,11 @@ class Handler(BaseHTTPRequestHandler):
             update = needs_you_update(fields.get("from", [m[1]])[0])
             if key == "k4":  # NotInPane with close_without_pane: closed, nothing typed, the notice above the chat's form
                 notice = f'<p role="status">Needs you entry {key} closed without telling its Session because it no longer has a pane.</p>'
-                return self.send(200, (stream("update", "chat-error", notice) + update).encode(), "text/vnd.turbo-stream.html")
+                target = "needs-you-list-error" if "from" in fields else "chat-error"  # sending.rb: the list's own slot
+                return self.send(200, (stream("update", target, notice) + update).encode(), "text/vnd.turbo-stream.html")
             chat.append(line)
-            return self.send(200, (stream("update", "chat-error", "") + stream("append", "messages", f'<p>{html.escape(line)}</p>') + update).encode(),
+            return self.send(200, (stream("update", "chat-error", "") + (stream("update", "needs-you-list-error", "") if "from" in fields else "")
+                                   + stream("append", "messages", f'<p>{html.escape(line)}</p>') + update).encode(),
                              "text/vnd.turbo-stream.html")
         if url.path == "/proposals/12/acknowledge":  # the applied Lesson's ✓ in a chat's list
             closed.add("applied12")
@@ -631,16 +658,18 @@ class Handler(BaseHTTPRequestHandler):
         if (m := re.fullmatch(r"/projects/1/backlog/(\d+)/(ready|idea|edit|delete)", url.path)):  # recede_or_redirect_to the Backlog page
             flash.append({"ready": "Ready", "idea": "Back to Idea", "edit": "Saved", "delete": "Deleted"}[m[2]] + f": Work Item {m[1]}")
             return self.send(303, headers=[("Location", "/recede_historical_location" if self.native else "/projects/1/backlog")])
-        if url.path.endswith("/discuss"):  # ProposalsController#discuss: the page stays where it was, with the notice
+        if url.path.endswith("/discuss"):  # ProposalsController#discuss: always a 303 to the Discussion Worker's chat, with a flash when a Startup Prompt holds it
             pid = url.path.split("/")[2]
-            flash.append(f"Asked Command Center iOS's Orchestrator about #{pid}; its answer shows in its chat.")
-            fields = parse_qs(body.decode())
-            if "page" in fields:  # the Proposal Page: back onto it
-                return self.send(303, headers=[("Location", f"/proposals/{pid}?from={fields.get('from', [''])[0]}")])
-            return self.send(303, headers=[("Location", "/refresh_historical_location" if self.native and "/popovers/" in self.headers.get("Referer", "") else "/")])
+            if os.environ.get("DISCUSS_PROMPT"):
+                flash.append("Started a Discussion Worker for #%s; it waits at a Startup Prompt, answer it in this chat." % pid)
+            return self.send(303, headers=[("Location", f"/sessions/discuss{pid}/chat")])
         if url.path.endswith("/approve"):
+            fields = parse_qs(body.decode())
+            print(f"approve option: {fields.get('option')}", flush=True)
             flash.append(f"Approved Proposal {url.path.split('/')[2]}")
-            return self.send(303, headers=[("Location", f"/proposals/{url.path.split('/')[2]}?from={parse_qs(body.decode()).get('from', [''])[0]}")])
+            if "page" not in fields:  # the sheet: refresh_or_redirect_to_root
+                return self.send(303, headers=[("Location", "/refresh_historical_location" if self.native else "/")])
+            return self.send(303, headers=[("Location", f"/proposals/{url.path.split('/')[2]}?from={fields.get('from', [''])[0]}")])
         if url.path.startswith("/sessions/1/"):  # a Session row's drawer action
             flash.append(f"{url.path.split('/')[3].title()}: Session 1")
             return self.send(303, headers=[("Location", "/")])
