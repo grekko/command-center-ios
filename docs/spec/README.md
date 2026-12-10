@@ -10,6 +10,7 @@ Journeys, one file each, criteria ids by prefix:
 | Open an App Push | `app-push.md` | `AP` |
 | Needs-you Card on the Lock Screen and the Apple Watch | `needs-you-card.md` | `NC` |
 | Native controls in the web UI (Start in ＋ Change Request, a Worker's actions) | `native-controls.md` | `NV` |
+| Move between Projects, Chats and Settings (the Tab Bar) | `tab-bar.md` | `TB` |
 
 ## Contract with the Command Center
 
@@ -100,6 +101,7 @@ Recorded defaults.
 | `composer.removePhoto` | Remove Photo | The ✕ on a photo's thumbnail in the Composer, for VoiceOver (added 2026-11-28, approved 2026-11-30) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
+| `tab.projects`, `tab.chats`, `tab.settings` | Projects, Chats, Settings | The Tab Bar's titles (added 2026-12-10, awaiting approval) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation

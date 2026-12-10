@@ -33,3 +33,7 @@ _Avoid_: alternate icon (the iOS mechanism, not the concept), app theme
 **Home Screen Action**:
 One of the two entries a long press on the Companion App's icon offers: "Needs you" (the dashboard) and "＋ Change Request" (the last Project's ＋ Change Request).
 _Avoid_: quick action (ambiguous with Card Action), shortcut
+
+**Tab Bar**:
+The Companion App's bar at the bottom with three tabs, left to right: Projects (the dashboard), Chats (every live Session Chat) and Settings (what Dashboard Settings holds). Each tab keeps its own stack of pages; a link to another tab's root page switches to that tab.
+_Avoid_: menu, navigation bar (the bar at the top), sidebar
