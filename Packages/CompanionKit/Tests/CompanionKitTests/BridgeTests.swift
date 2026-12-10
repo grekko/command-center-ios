@@ -336,3 +336,47 @@ struct ComposerBridgeTests {
         #expect(state.commands.isEmpty)  // another Session replaces them
     }
 }
+
+@Suite("jump-menu bridge component (NV-23…25)")
+struct JumpMenuBridgeTests {
+    @Test func connectKeepsTheItemsInTheOrderSent() throws {
+        let data: JumpMenuConnect = try decode("""
+            {"items":[{"title":"Command Center","id":"project_3"},{"title":"Headacy","id":"project_1"}],"metadata":{"url":"https://cc.grekko.de/"}}
+            """)
+        #expect(data.items == [.init(title: "Command Center", id: "project_3"), .init(title: "Headacy", id: "project_1")])
+    }
+
+    /// NV-25: an item missing `title` or `id` (or with an empty or non-string one) is left out, the rest keep their order.
+    @Test func dropsIncompleteItems() throws {
+        let data: JumpMenuConnect = try decode("""
+            {"items":[{"title":"A"},{"id":"project_2"},{"title":"C","id":"project_3"},{"title":"","id":"project_4"},{"title":5,"id":"project_5"},"x",{"title":"F","id":"project_6"}]}
+            """)
+        #expect(data.items.map(\.id) == ["project_3", "project_6"])
+    }
+
+    @Test func aMissingOrMalformedListReadsAsNone() throws {
+        for json in [#"{}"#, #"{"items":null}"#, #"{"items":{"title":"A","id":"a"}}"#, #"{"items":"A"}"#] {
+            #expect((try decode(json) as JumpMenuConnect).items.isEmpty)
+        }
+    }
+
+    /// NV-25: each `connect` replaces the list; one with no usable item removes the button.
+    @Test func aSecondConnectReplacesAndAnEmptyOneRemoves() throws {
+        var menu = JumpMenu()
+        #expect(!menu.showsButton)
+        menu.connect(try decode(#"{"items":[{"title":"A","id":"a"},{"title":"B","id":"b"}]}"#))
+        #expect(menu.showsButton)
+        menu.connect(try decode(#"{"items":[{"title":"C","id":"c"}]}"#))
+        #expect(menu.items == [.init(title: "C", id: "c")])
+        menu.connect(try decode(#"{"items":[{"title":"D"}]}"#))
+        #expect(!menu.showsButton)
+        menu.connect(try decode(#"{"items":[{"title":"E","id":"e"}]}"#))
+        menu.connect(try decode(#"{"items":[]}"#))
+        #expect(!menu.showsButton)
+    }
+
+    @Test func selectionRepliesWithTheId() throws {
+        let json = try JSONEncoder().encode(JumpMenuSelection(id: "project_3"))
+        #expect(String(decoding: json, as: UTF8.self) == #"{"id":"project_3"}"#)
+    }
+}

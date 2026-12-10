@@ -72,7 +72,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Hotwire.config.applicationUserAgentPrefix = "CC-iOS tab-bar;"
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
         // Before any web view exists: their user agent names the components, which the page's controllers check.
-        Hotwire.registerBridgeComponents([FormComponent.self, MenuComponent.self, ComposerComponent.self])
+        Hotwire.registerBridgeComponents([FormComponent.self, MenuComponent.self, ComposerComponent.self, JumpMenuComponent.self])
         // The bundled copy first, then the Command Center's own (spec path-configuration.md).
         Hotwire.loadPathConfiguration(from: [
             .file(Bundle.main.url(forResource: "path-configuration", withExtension: "json")!),
