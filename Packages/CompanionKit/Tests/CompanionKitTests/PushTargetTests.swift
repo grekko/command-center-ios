@@ -6,6 +6,7 @@ import Testing
 struct PushTargetTests {
     @Test func pathOpensThePage() throws {
         #expect(PushTarget(userInfo: try payload("low-disk")) == .page("/"))
+        #expect(PushTarget(userInfo: try payload("low-disk-satellite")) == .page("/"))
         #expect(PushTarget(userInfo: ["path": "/projects/1"]) == .page("/projects/1"))
         #expect(PushTarget(userInfo: try payload("api-error")) == .page("/sessions/1/chat"))
     }

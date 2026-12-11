@@ -1,0 +1,8 @@
+{
+  "Simulator Target Bundle": "de.grekko.cc-ios",
+  "aps": {
+    "alert": { "title": "h2-box · low disk", "body": "8 GB free" },
+    "sound": "default"
+  },
+  "path": "/"
+}

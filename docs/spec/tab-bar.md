@@ -12,7 +12,7 @@ CC opens on a native Tab Bar at the bottom with three tabs, left to right: Proje
 |---|---|---|---|---|
 | 1 | Projects | `folder` | `/` | The dashboard's Native Variant without its Dashboard Settings gear: Needs you, Lessons, the Project cards. |
 | 2 | Chats | `bubble.left.and.bubble.right` | `/chats` | New: every live managed Session's Session Chat (Orchestrators and Workers), grouped by Project. |
-| 3 | Settings | `gearshape` | `/settings` | New: the body of Dashboard Settings as a page (Theme, Improvement Numbers, Needs-you Card on this device, Vitals, Satellites, Quota, API Costs, Log, Map). |
+| 3 | Settings | `gearshape` | `/settings` | New: the body of Dashboard Settings as a page, in the Command Center's groups: Usage (Quota, API Costs), Core and Satellites (Vitals), Improvement Numbers, This device (Theme, Needs-you Card on this device), More (Log, Map). |
 
 Projects keeps `/` as its root because every Sheet Redirect, `clear_all` on `^/$` and `/refresh_historical_location` lead back to it.
 
