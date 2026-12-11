@@ -93,7 +93,7 @@ public struct MenuSelection: Encodable, Sendable {
 public struct ComposerConnect: Decodable, Equatable, Sendable {
     public let sessionId: String
     public let placeholder: String
-    /// The Session's slash commands; none when the Command Center doesn't send them yet, or for a Codex or agy Session.
+    /// The Session's slash commands; none when the Command Center doesn't send them yet.
     public let commands: [ComposerCommand]
 
     public init(sessionId: String, placeholder: String, commands: [ComposerCommand] = []) {

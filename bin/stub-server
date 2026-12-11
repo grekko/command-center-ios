@@ -216,7 +216,7 @@ def needs_you_entry(key, chat_id, prefix=""):  # _needs_you_entry: chat_id is th
     by = " · worker-a4b2" if prefix and sid != chat_id else ""
     return (f'<section id="{prefix}ask_entry_{key}" style="border:1px solid #38bdf8;border-radius:8px;padding:8px;margin:8px 0"><b>{sentence}{by}</b><div data-error-for="ask_entry_{key}"></div>'
             + (f'<br>Recommended: {recommendation}' if recommendation else "")
-            + (f'<details><summary style="min-height:44px">Detail</summary><div style="white-space:pre-wrap">{detail}</div></details>' if detail else "")
+            + (f'<div style="white-space:pre-wrap">{detail}</div>' if detail else "")
             + (f'<p><a href="{url}" target="_blank" rel="noopener noreferrer" style="word-break:break-all">{url}</a></p>' if url else "<br>")
             + (f("Go with (a)", f"Go with the recommendation: {recommendation}")
                + f("Decline", f"Decline the recommendation: {recommendation}", '<input type="hidden" name="decline" value="1">')
@@ -241,7 +241,7 @@ def needs_you_list(sid):  # (count, _needs_you_list): NeedsYou::ChatList
         rows.append(row("/proposals/459?from=1", "Improvement #459 · Check the list"))
         if "applied12" not in closed:
             rows.append(row("/proposals/12?from=1", "Applied: Lesson #12 · Quote globs",
-                            '<details><summary style="min-height:44px">Detail</summary><div>Added to AGENTS.md.</div></details>'
+                            '<div>Added to AGENTS.md.</div>'
                             '<form method="post" action="/proposals/12/acknowledge"><input type="hidden" name="from" value="1">'
                             '<button aria-label="Acknowledge" style="min-width:44px;min-height:44px">✓</button></form>'))
     items = entries + rows
