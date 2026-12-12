@@ -9,13 +9,14 @@ The banner isn't in mobile_list_elements_on_screen, so it is told from screensho
 in two shots in a row (the banner stopped sliding in). Shots run back to back (each takes about 0.5 s) for up to 5 s.
 Then it taps x 200, y 90 through bin/mcp.py, or with --shot copies that screenshot (the whole screen, banner on it)
 to FILE and taps nothing. After a tap it takes one more shot: a strip back at the pre-push one means the banner
-faded before the tap landed (the tap itself takes 1.5 to 3 s).
-Exits: 0 tapped and the strip changed (a tap on a screen whose strip looks the same after as before is read as a
-miss); 1 no banner within 5 s (nothing tapped; the push may have shown none, or the banner came late on a loaded
-Mac), not an iPhone 17 screenshot (1206 px wide), or a failed command; 2 tapped, but the banner had gone: run it
-again; 4 bin/mcp.py's: its first call only started the agent, run step 1's warm-up of docs/simulator-checks.md, then
+faded before the tap landed (the tap itself takes 1.5 to 3 s), or the tap opened the page already showing: the
+screen can't tell these apart.
+Exits: 0 tapped and the strip changed; 1 no banner within 5 s (nothing tapped; the push may have shown none, or the banner came late on a loaded
+Mac), not an iPhone 17 screenshot (1206 px wide), or a failed command; 2 tapped, but the screen after the tap matches the one
+before the push: the banner faded first, or the tap opened the page already showing (check the stub's log for the
+target's GET); 4 bin/mcp.py's: its first call only started the agent, run step 1's warm-up of docs/simulator-checks.md, then
 push again; anything else is bin/mcp.py's own output and exit code. Bash timeout 600000 ms, as for bin/tap.
-$XCRUN, $SIPS and $MCP_PY replace the tools (the self-test); $PUSH_TAP_WAIT the 5 s.
+$XCRUN, $SIPS and $MCP_PY (a Python script) replace the tools (the self-test); $PUSH_TAP_WAIT the 5 s.
 """
 import os, shutil, struct, subprocess, sys, tempfile, time
 
@@ -77,7 +78,8 @@ def main(args):
         if rc:
             sys.exit(rc)
         if shot(udid, full, tmp) == base:
-            die("tap missed the banner (it faded first): run again", 2)
+            die("the screen after the tap matches the one before the push: the banner faded first, or the tap opened the page "
+            "already showing; check the stub's log for the target's GET", 2)
 
 
 def self_test():
@@ -136,7 +138,7 @@ sys.exit(int(os.environ.get("FAKE_RC", "0")))
         r, clicks, _ = run("a,b,b", payload, rc=4)  # mcp.py's own exit passes on, no second shot needed
         assert r.returncode == 4 and clicks == 1, r
         r, clicks, _ = run("a,b,b,a", payload)  # banner gone after the tap
-        assert r.returncode == 2 and clicks == 1 and "missed" in r.stderr, r
+        assert r.returncode == 2 and clicks == 1 and "matches the one before" in r.stderr, r
         r, clicks, _ = run("a,b,b", payload, w=1179)  # not an iPhone 17
         assert r.returncode == 1 and clicks == 0 and "1206" in r.stderr, r
     print("self-test OK")
