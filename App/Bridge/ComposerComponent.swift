@@ -495,7 +495,8 @@ final class ComposerBar: UIView, UITextViewDelegate {
         if let project {
             let mark = UILabel()
             mark.font = .systemFont(ofSize: 11, weight: .semibold)
-            mark.textColor = .tintColor
+            // the web's text-sky-700 dark:text-sky-400
+            mark.textColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255, alpha: 1) : UIColor(red: 0x03 / 255, green: 0x69 / 255, blue: 0xA1 / 255, alpha: 1) }
             mark.text = project.uppercased()
             rows.addArrangedSubview(mark)
         }
