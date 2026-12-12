@@ -456,7 +456,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         func height(_ view: UIView) -> CGFloat {
             view.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
         }
-        let firstRow = commandStack.arrangedSubviews.first.map(height) ?? Self.rowHeight  // one whole row always shows
+        let firstRow = commandStack.arrangedSubviews.first.map(height) ?? 0  // one whole row always shows
         setCommandHeight(min(height(commandStack), max(firstRow, room / 2)))
     }
 
@@ -491,7 +491,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         rows.axis = .vertical
         rows.spacing = 2
         rows.isUserInteractionEnabled = false
-        let project = command.project ? String(localized: "composer.commandProject") : nil
+        let project = command.project ? String(localized: "composer.commandProject", defaultValue: "This Project") : nil
         if let project {
             let mark = UILabel()
             mark.font = .systemFont(ofSize: 11, weight: .semibold)

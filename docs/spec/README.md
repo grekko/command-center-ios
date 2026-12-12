@@ -129,8 +129,6 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 
 2026-11-30: the camera permission text (`NSCameraUsageDescription`) and the photo button's four strings (`composer.photo`, `composer.photoLibrary`, `composer.takePhoto`, `composer.removePhoto`) approved by the Main Operator ("I approve the camera text and the photo strings"), relayed by the Orchestrator. `composer.commands` still awaits approval.
 
-2026-12-12: `composer.commandProject` approved by the Main Operator (Needs you entry k0qu), relayed by the Orchestrator.
-
 2026-11-30: the app catches up with the Command Center's pushed Popovers and pages (its 5cdd0b0c, faba72b2, c934e1a1; Improvement approved by the Main Operator). Rewritten: `SB-28` (a Change Request's page pushed inside the Change Requests sheet, no web dialog). New: `SB-32` (the Backlog page and its Popover pages) and `SB-33` (the Proposal Page from a Proposal Link in the chat).
 
 2026-12-03: the app catches up with the Command Center's system blocker pushes (its `c52c5eab`, `f4675666`, `fb65dbce`; `app-push.md` "Payload", payloads `blocker.apns`, `blocker-still.apns`, `blocker-cleared.apns`), the Card Approve's two new 422s (its `2b2f8148`, `239d48d8`, `ccf1dfa5`, `b9c280d2`; the table above, NC-13) and the move of the server files to `app/models/companion_app/` (its `02bfed80`). The contract cites method names instead of line numbers. No change to what the app does. An Improvement approved by the Main Operator.
@@ -150,3 +148,5 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-12-10: the Dashboard Settings sheet removed, since the Settings tab holds it: the half-height rule `^/popovers/dashboard-settings(\?|$)`, the user-agent marker `CC-iOS tab-bar` and the stub's second dashboard (the Command Center's `2217b389` drops its side). Removed: `SB-14`, `TB-16`. Rewritten: `SB-13`, `SB-26`, `SB-27`, `SB-36`, `NC-23`. An Improvement approved by the Orchestrator.
 
 2026-12-11: the app catches up with the Command Center's changes of 2026-12-10 and 11: Needs you entries show their detail open (`bed523d5`, `30ca214a`), low disk and memory pressure alerts come per Machine (`c3db7634`, `e1813b7e`), Claude Code is the only Harness (its ADR 0058; `565177c5`, `a3f79a0d`, `c00d6c06`, `01005c5c`), Settings is regrouped (`1ebf99ad`, `f1fb71c7`) and the Chats page sends the Jump Menu its Orchestrators (`351ea93c`). Rewritten: `SB-34`, `NV-11`, `NV-21`, `NV-28`, `tab-bar.md`'s Settings row, `app-push.md` "Payload"; new payload `low-disk-satellite.apns`. No change to what the app does. An Improvement approved by the Orchestrator.
+
+2026-12-12: the app catches up with the Command Center's three-group slash command list (its `7a272a8f`, `5343449f`): rewritten NV-21, NV-22, NV-10; sky-blue mark as on the web (Needs you entry hxt1); `composer.commandProject` approved by the Main Operator (Needs you entry k0qu).
