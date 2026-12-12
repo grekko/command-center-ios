@@ -2,34 +2,48 @@
 """Push a payload to the simulator, wait until its banner is on screen, then tap it (or only save a screenshot).
 
     MCP_DEVICE=<udid> bin/push-tap docs/spec/payloads/<name>.apns [--shot FILE]
+    bin/push-tap --self-test
 
 The banner isn't in mobile_list_elements_on_screen, so it is told from screenshots: the strip where it shows
 (iPhone 17: y 60 to 130 pt, below the status bar clock) differs from the one taken before the push and is the same
-in two shots in a row (the banner stopped sliding in). Polls every 200 ms for up to 5 s. Then it taps x 200, y 90
-through bin/mcp.py, or with --shot copies that screenshot (the whole screen, banner on it) to FILE and taps nothing.
-Exits: 0 done; 1 no banner within 5 s (nothing tapped; the push may have shown none: see its payload) or a failed
-command; anything else is bin/mcp.py's own output and exit code. Bash timeout 600000 ms, as for bin/tap.
-Written for iPhone 17 on iOS 26.5 (402 pt wide); another size needs its own strip and tap spot.
+in two shots in a row (the banner stopped sliding in). Shots run back to back (each takes about 0.5 s) for up to 5 s.
+Then it taps x 200, y 90 through bin/mcp.py, or with --shot copies that screenshot (the whole screen, banner on it)
+to FILE and taps nothing. After a tap it takes one more shot: a strip back at the pre-push one means the banner
+faded before the tap landed (the tap itself takes 1.5 to 3 s).
+Exits: 0 tapped and the strip changed (a tap on a screen whose strip looks the same after as before is read as a
+miss); 1 no banner within 5 s (nothing tapped; the push may have shown none, or the banner came late on a loaded
+Mac), not an iPhone 17 screenshot (1206 px wide), or a failed command; 2 tapped, but the banner had gone: run it
+again; 4 bin/mcp.py's: its first call only started the agent, run step 1's warm-up of docs/simulator-checks.md, then
+push again; anything else is bin/mcp.py's own output and exit code. Bash timeout 600000 ms, as for bin/tap.
+$XCRUN, $SIPS and $MCP_PY replace the tools (the self-test); $PUSH_TAP_WAIT the 5 s.
 """
-import os, subprocess, sys, tempfile, time
+import os, shutil, struct, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+XCRUN = os.environ.get("XCRUN") or "xcrun"
+SIPS = os.environ.get("SIPS") or "sips"
+MCP = os.environ.get("MCP_PY") or os.path.join(HERE, "mcp.py")
+WAIT = float(os.environ.get("PUSH_TAP_WAIT") or 5)
 STRIP = (60, 130)  # pt, from the top
 TAP = (200, 90)
+WIDTH = 1206  # px: iPhone 17 at 3x, 402 pt
 
 
-def die(msg):
-    sys.exit("push-tap: " + msg)
+def die(msg, code=1):
+    print("push-tap: " + msg, file=sys.stderr)
+    sys.exit(code)
 
 
 def shot(udid, path, tmp):
     """Screenshots into `path`; returns its banner strip's bytes."""
-    subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", "--type=png", path], check=True, capture_output=True)
-    w = int(subprocess.run(["sips", "-g", "pixelWidth", path], check=True, capture_output=True, text=True)
-            .stdout.split()[-1])
+    subprocess.run([XCRUN, "simctl", "io", udid, "screenshot", "--type=png", path], check=True, capture_output=True)
+    with open(path, "rb") as f:
+        w = struct.unpack(">I", f.read(24)[16:20])[0]  # the PNG header's width
+    if w != WIDTH:
+        die(f"the screenshot is {w} px wide, not {WIDTH} (iPhone 17): this script's strip and tap spot are for that")
     k = w / 402
     strip = os.path.join(tmp, "strip.png")
-    subprocess.run(["sips", "-c", str(int((STRIP[1] - STRIP[0]) * k)), str(w), "--cropOffset", str(int(STRIP[0] * k)),
+    subprocess.run([SIPS, "-c", str(int((STRIP[1] - STRIP[0]) * k)), str(w), "--cropOffset", str(int(STRIP[0] * k)),
                     "0", path, "--out", strip], check=True, capture_output=True)
     return open(strip, "rb").read()
 
@@ -46,21 +60,89 @@ def main(args):
     with tempfile.TemporaryDirectory() as tmp:
         full = os.path.join(tmp, "full.png")
         base = shot(udid, full, tmp)
-        subprocess.run(["xcrun", "simctl", "push", udid, "de.grekko.cc-ios", args[0]], check=True)
-        end, last = time.monotonic() + 5, None
+        subprocess.run([XCRUN, "simctl", "push", udid, "de.grekko.cc-ios", args[0]], check=True)
+        end, last = time.monotonic() + WAIT, None
         while time.monotonic() < end:
             cur = shot(udid, full, tmp)
             if cur != base and cur == last:
                 break
             last = cur
-            time.sleep(0.2)
         else:
-            die("no banner within 5 s")
+            die(f"no banner within {WAIT:g} s (it may also have come late: a loaded Mac; push again)")
         if out:
-            subprocess.run(["cp", full, out], check=True)
-        else:
-            sys.exit(subprocess.run([sys.executable, os.path.join(HERE, "mcp.py"), "mobile_click_on_screen_at_coordinates",
-                                     f'{{"x": {TAP[0]}, "y": {TAP[1]}}}']).returncode)
+            shutil.copy(full, out)
+            return
+        rc = subprocess.run([sys.executable, MCP, "mobile_click_on_screen_at_coordinates",
+                             f'{{"x": {TAP[0]}, "y": {TAP[1]}}}']).returncode
+        if rc:
+            sys.exit(rc)
+        if shot(udid, full, tmp) == base:
+            die("tap missed the banner (it faded first): run again", 2)
 
 
-main(sys.argv[1:])
+def self_test():
+    """Fake xcrun, sips and mcp.py: a screenshot is a PNG-sized header and a token, the next one of $FAKE_SEQ (the
+    last repeats; 'unique' gives each its own); the crop copies the token; mcp.py logs its arguments, exits $FAKE_RC."""
+    with tempfile.TemporaryDirectory() as d:
+        def write(name, body):
+            p = os.path.join(d, name)
+            open(p, "w").write(f"#!{sys.executable}\nimport os, sys\nD = {d!r}\n" + body)
+            os.chmod(p, 0o755)
+            return p
+        xcrun = write("xcrun", '''
+a = sys.argv[1:]
+open(D + "/log", "a").write("xcrun " + a[1] + "\\n")
+if a[1] == "io":
+    n = int(open(D + "/n").read()) if os.path.exists(D + "/n") else 0
+    open(D + "/n", "w").write(str(n + 1))
+    seq = os.environ["FAKE_SEQ"].split(",")
+    tok = "u%d" % n if seq == ["unique"] else seq[min(n, len(seq) - 1)]
+    w = int(os.environ.get("FAKE_W", "1206"))
+    open(a[-1], "wb").write(b"\\x89PNG\\r\\n\\x1a\\n" + b"\\0\\0\\0\\rIHDR" + w.to_bytes(4, "big") + b"\\0\\0\\0\\x01" + tok.encode())
+''')
+        sips = write("sips", '''
+a = sys.argv[1:]
+open(a[a.index("--out") + 1], "wb").write(open(a[-3], "rb").read()[24:])
+''')
+        mcp = write("mcp.py", '''
+open(D + "/log", "a").write("mcp " + " ".join(sys.argv[1:]) + "\\n")
+sys.exit(int(os.environ.get("FAKE_RC", "0")))
+''')
+        payload = os.path.join(d, "p.apns")
+        open(payload, "w").write("{}")
+
+        def run(seq, *args, rc=0, w=1206):
+            for f in ("log", "n", "shot.png"):
+                if os.path.exists(os.path.join(d, f)):
+                    os.remove(os.path.join(d, f))
+            env = {**os.environ, "XCRUN": xcrun, "SIPS": sips, "MCP_PY": mcp, "MCP_DEVICE": "U", "FAKE_SEQ": seq,
+                   "FAKE_RC": str(rc), "FAKE_W": str(w), "PUSH_TAP_WAIT": "1"}
+            r = subprocess.run([sys.executable, __file__, *args], env=env, capture_output=True, text=True, timeout=30)
+            assert "Traceback" not in r.stderr, r.stderr
+            log = open(d + "/log").read() if os.path.exists(d + "/log") else ""
+            return r, log.count("mcp mobile_click_on_screen_at_coordinates"), log
+
+        r, clicks, log = run("a,b,b", payload)  # banner shows, tap, the strip stays changed
+        assert r.returncode == 0 and clicks == 1 and 'mcp mobile_click_on_screen_at_coordinates {"x": 200, "y": 90}' in log, (r, log)
+        assert log.index("push") < log.index("mcp"), log  # pushed first
+        r, clicks, _ = run("a", payload)  # no banner
+        assert r.returncode == 1 and clicks == 0 and "no banner within" in r.stderr, r
+        r, clicks, _ = run("unique", payload)  # never settles
+        assert r.returncode == 1 and clicks == 0, r
+        r, clicks, _ = run("a,b,b", payload, "--shot", d + "/shot.png")
+        assert r.returncode == 0 and clicks == 0 and os.path.exists(d + "/shot.png"), r
+        r, clicks, _ = run("a,b,b", payload, "--shot")
+        assert r.returncode == 1 and clicks == 0 and "--shot needs a file" in r.stderr, r
+        r, clicks, _ = run("a,b,b", payload, rc=4)  # mcp.py's own exit passes on, no second shot needed
+        assert r.returncode == 4 and clicks == 1, r
+        r, clicks, _ = run("a,b,b,a", payload)  # banner gone after the tap
+        assert r.returncode == 2 and clicks == 1 and "missed" in r.stderr, r
+        r, clicks, _ = run("a,b,b", payload, w=1179)  # not an iPhone 17
+        assert r.returncode == 1 and clicks == 0 and "1206" in r.stderr, r
+    print("self-test OK")
+
+
+if sys.argv[1:] == ["--self-test"]:
+    self_test()
+else:
+    main(sys.argv[1:])
