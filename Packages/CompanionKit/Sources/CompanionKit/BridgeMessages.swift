@@ -115,9 +115,21 @@ public struct ComposerCommand: Decodable, Equatable, Sendable {
     public let name: String
     public let hint: String?
     public let description: String?
+    /// One of the Project's own skills (marked "This Project"); absent or `null` reads as false.
+    public let project: Bool
 
-    public init(name: String, hint: String? = nil, description: String? = nil) {
-        (self.name, self.hint, self.description) = (name, hint, description)
+    public init(name: String, hint: String? = nil, description: String? = nil, project: Bool = false) {
+        (self.name, self.hint, self.description, self.project) = (name, hint, description, project)
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, hint, description, project }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        hint = try c.decodeIfPresent(String.self, forKey: .hint)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        project = try c.decodeIfPresent(Bool.self, forKey: .project) ?? false
     }
 
     /// The most rows the list shows.

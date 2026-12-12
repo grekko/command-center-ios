@@ -468,7 +468,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         textTop.constant = commandHeight.constant + (photos().isEmpty ? 8 : 8 + Self.thumbnailSide + 8)
     }
 
-    /// One row, at least 44 pt: `/name` monospaced and its hint in secondary colour, the description below.
+    /// One row, at least 44 pt: `/name` monospaced and its hint in secondary colour, "This Project" for the Project's own skills, the description below.
     private func commandRow(_ command: ComposerCommand) -> UIView {
         let name = UILabel()
         name.font = .monospacedSystemFont(ofSize: 16, weight: .semibold)
@@ -487,6 +487,13 @@ final class ComposerBar: UIView, UITextViewDelegate {
         rows.axis = .vertical
         rows.spacing = 2
         rows.isUserInteractionEnabled = false
+        if command.project {
+            let mark = UILabel()
+            mark.font = .systemFont(ofSize: 11, weight: .semibold)
+            mark.textColor = tintColor
+            mark.text = String(localized: "composer.commandProject").uppercased()
+            rows.addArrangedSubview(mark)
+        }
         if let description = command.description {
             let label = UILabel()
             label.font = .systemFont(ofSize: 13)
@@ -515,7 +522,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         ])
         row.isAccessibilityElement = true
         row.accessibilityTraits = .button
-        row.accessibilityLabel = [name.text, command.hint, command.description].compactMap { $0 }.joined(separator: ", ")
+        row.accessibilityLabel = [name.text, command.hint, command.project ? String(localized: "composer.commandProject") : nil, command.description].compactMap { $0 }.joined(separator: ", ")
         row.addAction(UIAction { [weak self] _ in self?.onPickCommand(command) }, for: .touchUpInside)
         return row
     }

@@ -300,18 +300,18 @@ def session_row(title, action, confirm):  # _session.html.erb: a row whose swipe
             '</form></span></div>')
 
 
-# The Session's slash commands as the Command Center's SlashCommands.for sends them (sorted by name; hint and description may be null).
+# The Session's slash commands as the Command Center's SlashCommands.for sends them (three groups in the order sent: the Project's own skills with `project: true`, user-level skills, built-ins without a `project` key; hint and description may be null).
 SLASH_COMMANDS = [
+    {"name": "commit", "hint": "[message]", "description": "Commit the changes on this branch", "project": True},
+    {"name": "record", "hint": "<topic>", "description": "Write a Session Note", "project": True},
+    {"name": "ponytail:ponytail-review", "hint": "[path]", "description": "Review for over-engineering", "project": False},
+    {"name": "review", "hint": "[PR number]", "description": "Review a pull request", "project": False},
+    {"name": "simplify", "hint": None, "description": "Simplify the changed code", "project": False},
     {"name": "clear", "hint": None, "description": "Clear conversation history and free up context"},
-    {"name": "commit", "hint": "[message]", "description": "Commit the changes on this branch"},
     {"name": "compact", "hint": "[instructions]", "description": "Clear history but keep a summary in context. Optional: tell it what to focus on in the summary"},
     {"name": "config", "hint": None, "description": None},
     {"name": "context", "hint": None, "description": "Show what fills the context window"},
     {"name": "help", "hint": None, "description": None},
-    {"name": "ponytail:ponytail-review", "hint": "[path]", "description": "Review for over-engineering"},
-    {"name": "record", "hint": "<topic>", "description": "Write a Session Note"},
-    {"name": "review", "hint": "[PR number]", "description": "Review a pull request"},
-    {"name": "simplify", "hint": None, "description": "Simplify the changed code"},
 ]
 
 SETTINGS_BODY = ("<p>Theme</p>" + "".join(f'<form method="post" action="/theme" style="display:inline"><input type="hidden" name="theme" value="{t}">'
