@@ -98,7 +98,7 @@ Recorded defaults.
 | `composer.photo` | Add Photo | The Composer's photo button, for VoiceOver (added 2026-11-28, approved 2026-11-30) |
 | `composer.photoLibrary`, `composer.takePhoto` | Photo Library, Take Photo | The photo button's menu in the Composer (added 2026-11-28, approved 2026-11-30) |
 | `composer.commands` | Commands | The slash command list above the Composer's bar, its name for VoiceOver (added 2026-11-29, awaiting approval) |
-| `composer.commandProject` | This Project | The mark on the Project's own skills in the slash command list, shown in capitals and read by VoiceOver (added 2026-12-12, awaiting approval) |
+| `composer.commandProject` | This Project | The mark on the Project's own skills in the slash command list, shown in capitals and read by VoiceOver (added 2026-12-12, approved 2026-12-12) |
 | `composer.removePhoto` | Remove Photo | The ✕ on a photo's thumbnail in the Composer, for VoiceOver (added 2026-11-28, approved 2026-11-30) |
 | `jumpMenu.button` | Jump to Project | The Jump Menu's button on the dashboard, for VoiceOver (added 2026-12-10, approved 2026-12-10) |
 | `jumpMenu.button.chats` | Open Orchestrator Chat | The Jump Menu's button on Chats, for VoiceOver (NV-30; added 2026-12-10, approved 2026-12-10) |
@@ -128,6 +128,8 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-12-01: only Dashboard Settings is a short Popover (the Command Center's rule `^/popovers/dashboard-settings(\?|$)`). Rewritten: `SB-13`, `SB-14`.
 
 2026-11-30: the camera permission text (`NSCameraUsageDescription`) and the photo button's four strings (`composer.photo`, `composer.photoLibrary`, `composer.takePhoto`, `composer.removePhoto`) approved by the Main Operator ("I approve the camera text and the photo strings"), relayed by the Orchestrator. `composer.commands` still awaits approval.
+
+2026-12-12: `composer.commandProject` approved by the Main Operator (Needs you entry k0qu), relayed by the Orchestrator.
 
 2026-11-30: the app catches up with the Command Center's pushed Popovers and pages (its 5cdd0b0c, faba72b2, c934e1a1; Improvement approved by the Main Operator). Rewritten: `SB-28` (a Change Request's page pushed inside the Change Requests sheet, no web dialog). New: `SB-32` (the Backlog page and its Popover pages) and `SB-33` (the Proposal Page from a Proposal Link in the chat).
 
