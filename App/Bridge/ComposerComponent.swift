@@ -446,14 +446,18 @@ final class ComposerBar: UIView, UITextViewDelegate {
     private static let rowHeight: CGFloat = 44
 
     /// The list's height: its rows, at most half the room between the navigation bar and the bar without the list
-    /// (the keyboard's top or the safe area's bottom, less the text box and the photos), but at least one whole row: in
+    /// (the keyboard's top or the safe area's bottom, less the text box and the photos), but at least the first whole row: in
     /// landscape with the keyboard open it takes from the page's 80 pt (`pageRoom`), as the photos' row does.
     private func sizeCommandList() {
         guard let superview, !shownCommands.isEmpty else { return setCommandHeight(0) }
         let photosRow = photos().isEmpty ? 0 : Self.thumbnailSide + 8
         let barWithoutList = textHeight.constant + 16 + photosRow
         let room = bottomEdge() - superview.safeAreaInsets.top - barWithoutList
-        setCommandHeight(min(commandStack.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height, max(Self.rowHeight, room / 2)))
+        func height(_ view: UIView) -> CGFloat {
+            view.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+        }
+        let firstRow = commandStack.arrangedSubviews.first.map(height) ?? Self.rowHeight  // one whole row always shows
+        setCommandHeight(min(height(commandStack), max(firstRow, room / 2)))
     }
 
     private func setCommandHeight(_ height: CGFloat) {
@@ -487,11 +491,12 @@ final class ComposerBar: UIView, UITextViewDelegate {
         rows.axis = .vertical
         rows.spacing = 2
         rows.isUserInteractionEnabled = false
-        if command.project {
+        let project = command.project ? String(localized: "composer.commandProject") : nil
+        if let project {
             let mark = UILabel()
             mark.font = .systemFont(ofSize: 11, weight: .semibold)
-            mark.textColor = tintColor
-            mark.text = String(localized: "composer.commandProject").uppercased()
+            mark.textColor = .tintColor
+            mark.text = project.uppercased()
             rows.addArrangedSubview(mark)
         }
         if let description = command.description {
@@ -522,7 +527,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         ])
         row.isAccessibilityElement = true
         row.accessibilityTraits = .button
-        row.accessibilityLabel = [name.text, command.hint, command.project ? String(localized: "composer.commandProject") : nil, command.description].compactMap { $0 }.joined(separator: ", ")
+        row.accessibilityLabel = [name.text, command.hint, project, command.description].compactMap { $0 }.joined(separator: ", ")
         row.addAction(UIAction { [weak self] _ in self?.onPickCommand(command) }, for: .touchUpInside)
         return row
     }
