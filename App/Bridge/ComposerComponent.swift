@@ -446,14 +446,18 @@ final class ComposerBar: UIView, UITextViewDelegate {
     private static let rowHeight: CGFloat = 44
 
     /// The list's height: its rows, at most half the room between the navigation bar and the bar without the list
-    /// (the keyboard's top or the safe area's bottom, less the text box and the photos), but at least one whole row: in
+    /// (the keyboard's top or the safe area's bottom, less the text box and the photos), but at least the first whole row: in
     /// landscape with the keyboard open it takes from the page's 80 pt (`pageRoom`), as the photos' row does.
     private func sizeCommandList() {
         guard let superview, !shownCommands.isEmpty else { return setCommandHeight(0) }
         let photosRow = photos().isEmpty ? 0 : Self.thumbnailSide + 8
         let barWithoutList = textHeight.constant + 16 + photosRow
         let room = bottomEdge() - superview.safeAreaInsets.top - barWithoutList
-        setCommandHeight(min(commandStack.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height, max(Self.rowHeight, room / 2)))
+        func height(_ view: UIView) -> CGFloat {
+            view.systemLayoutSizeFitting(CGSize(width: bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel).height
+        }
+        let firstRow = commandStack.arrangedSubviews.first.map(height) ?? 0  // one whole row always shows
+        setCommandHeight(min(height(commandStack), max(firstRow, room / 2)))
     }
 
     private func setCommandHeight(_ height: CGFloat) {
@@ -468,7 +472,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         textTop.constant = commandHeight.constant + (photos().isEmpty ? 8 : 8 + Self.thumbnailSide + 8)
     }
 
-    /// One row, at least 44 pt: `/name` monospaced and its hint in secondary colour, the description below.
+    /// One row, at least 44 pt: `/name` monospaced and its hint in secondary colour, "This Project" for the Project's own skills, the description below.
     private func commandRow(_ command: ComposerCommand) -> UIView {
         let name = UILabel()
         name.font = .monospacedSystemFont(ofSize: 16, weight: .semibold)
@@ -487,6 +491,15 @@ final class ComposerBar: UIView, UITextViewDelegate {
         rows.axis = .vertical
         rows.spacing = 2
         rows.isUserInteractionEnabled = false
+        let project = command.project ? String(localized: "composer.commandProject", defaultValue: "This Project") : nil
+        if let project {
+            let mark = UILabel()
+            mark.font = .systemFont(ofSize: 11, weight: .semibold)
+            // the web's text-sky-700 dark:text-sky-400
+            mark.textColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255, alpha: 1) : UIColor(red: 0x03 / 255, green: 0x69 / 255, blue: 0xA1 / 255, alpha: 1) }
+            mark.text = project.uppercased()
+            rows.addArrangedSubview(mark)
+        }
         if let description = command.description {
             let label = UILabel()
             label.font = .systemFont(ofSize: 13)
@@ -515,7 +528,7 @@ final class ComposerBar: UIView, UITextViewDelegate {
         ])
         row.isAccessibilityElement = true
         row.accessibilityTraits = .button
-        row.accessibilityLabel = [name.text, command.hint, command.description].compactMap { $0 }.joined(separator: ", ")
+        row.accessibilityLabel = [name.text, command.hint, project, command.description].compactMap { $0 }.joined(separator: ", ")
         row.addAction(UIAction { [weak self] _ in self?.onPickCommand(command) }, for: .touchUpInside)
         return row
     }

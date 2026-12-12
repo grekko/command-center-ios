@@ -7,7 +7,7 @@ The Main Operator's iPhone app for the Command Center: the whole web UI, plus Ap
 _Avoid_: iOS client, wrapper
 
 **Slash Command List**:
-The list of a Session's skills and Claude Code commands above the Composer's bar while its text is `/` and part of a name; a tap fills in `/name `. The web Session Chat has the same list; the Composer shows it from the `commands` its `connect` message carries.
+The list of a Session's skills and Claude Code commands above the Composer's bar while its text is `/` and part of a name; the Project's own skills come first, marked "This Project", then user-level skills, then Claude Code's commands; a tap fills in `/name `. The web Session Chat has the same list; the Composer shows it from the `commands` its `connect` message carries.
 _Avoid_: command palette, autocomplete
 
 **Needs-you Card**:

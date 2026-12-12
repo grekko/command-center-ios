@@ -280,9 +280,15 @@ struct ComposerBridgeTests {
         #expect(without.commands.isEmpty)
     }
 
+    /// `project` (the Project's own skills): true marks them; missing or `null` reads as false.
+    @Test func commandProjectReadsMissingAndNullAsFalse() throws {
+        let data: ComposerConnect = try decode(#"{"sessionId":"a","placeholder":"","commands":[{"name":"a","project":true},{"name":"b","project":false},{"name":"c","project":null},{"name":"d"}]}"#)
+        #expect(data.commands.map(\.project) == [true, false, false, false])
+    }
+
     /// A malformed `commands` must not take the Composer down: connect still decodes, with no list.
     @Test func malformedCommandsDecodeAsNone() throws {
-        for commands in [#"[{"name":"a","hint":5}]"#, #"[{"hint":"x"}]"#, #"{"name":"a"}"#, "null"] {
+        for commands in [#"[{"name":"a","hint":5}]"#, #"[{"hint":"x"}]"#, #"{"name":"a"}"#, "null", #"[{"name":"a","project":"yes"}]"#] {
             let data: ComposerConnect = try decode(#"{"sessionId":"a","placeholder":"Message","commands":\#(commands)}"#)
             #expect(data == ComposerConnect(sessionId: "a", placeholder: "Message"))
         }
