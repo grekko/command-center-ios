@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Push a payload to the simulator, wait until its banner is on screen, then tap it (or only save a screenshot).
+
+    MCP_DEVICE=<udid> bin/push-tap docs/spec/payloads/<name>.apns [--shot FILE]
+
+The banner isn't in mobile_list_elements_on_screen, so it is told from screenshots: the strip where it shows
+(iPhone 17: y 60 to 130 pt, below the status bar clock) differs from the one taken before the push and is the same
+in two shots in a row (the banner stopped sliding in). Polls every 200 ms for up to 5 s. Then it taps x 200, y 90
+through bin/mcp.py, or with --shot copies that screenshot (the whole screen, banner on it) to FILE and taps nothing.
+Exits: 0 done; 1 no banner within 5 s (nothing tapped; the push may have shown none: see its payload) or a failed
+command; anything else is bin/mcp.py's own output and exit code. Bash timeout 600000 ms, as for bin/tap.
+Written for iPhone 17 on iOS 26.5 (402 pt wide); another size needs its own strip and tap spot.
+"""
+import os, subprocess, sys, tempfile, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STRIP = (60, 130)  # pt, from the top
+TAP = (200, 90)
+
+
+def die(msg):
+    sys.exit("push-tap: " + msg)
+
+
+def shot(udid, path, tmp):
+    """Screenshots into `path`; returns its banner strip's bytes."""
+    subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", "--type=png", path], check=True, capture_output=True)
+    w = int(subprocess.run(["sips", "-g", "pixelWidth", path], check=True, capture_output=True, text=True)
+            .stdout.split()[-1])
+    k = w / 402
+    strip = os.path.join(tmp, "strip.png")
+    subprocess.run(["sips", "-c", str(int((STRIP[1] - STRIP[0]) * k)), str(w), "--cropOffset", str(int(STRIP[0] * k)),
+                    "0", path, "--out", strip], check=True, capture_output=True)
+    return open(strip, "rb").read()
+
+
+def main(args):
+    udid = os.environ.get("MCP_DEVICE") or die("set MCP_DEVICE=<udid>")
+    out = None
+    if "--shot" in args:
+        i = args.index("--shot")
+        out = args[i + 1] if i + 1 < len(args) else die("--shot needs a file")
+        args = args[:i] + args[i + 2:]
+    if len(args) != 1 or not os.path.isfile(args[0]):
+        die("usage: MCP_DEVICE=<udid> bin/push-tap <payload.apns> [--shot FILE]")
+    with tempfile.TemporaryDirectory() as tmp:
+        full = os.path.join(tmp, "full.png")
+        base = shot(udid, full, tmp)
+        subprocess.run(["xcrun", "simctl", "push", udid, "de.grekko.cc-ios", args[0]], check=True)
+        end, last = time.monotonic() + 5, None
+        while time.monotonic() < end:
+            cur = shot(udid, full, tmp)
+            if cur != base and cur == last:
+                break
+            last = cur
+            time.sleep(0.2)
+        else:
+            die("no banner within 5 s")
+        if out:
+            subprocess.run(["cp", full, out], check=True)
+        else:
+            sys.exit(subprocess.run([sys.executable, os.path.join(HERE, "mcp.py"), "mobile_click_on_screen_at_coordinates",
+                                     f'{{"x": {TAP[0]}, "y": {TAP[1]}}}']).returncode)
+
+
+main(sys.argv[1:])
