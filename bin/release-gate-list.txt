@@ -1,0 +1,18 @@
+# The checks of bin/release-gate, one per line: <kind> <word>. The word is the rest of the line, matched literally.
+# Add a line in the same commit as the Debug-only code it guards. The kinds are defined in the blueprint's
+# files/bin/release-gate-list.txt (ios-app-pipeline skill).
+
+# Positive controls: the Release App holds these.
+present text Can't reach the Command Center
+present symbol AppLock
+
+# The Debug hooks (App/Debug/)
+debug-only cc-debug-hooks-compiled
+debug-only Card started locally
+symbol debugAccess
+# Debug defaults keys that Swift keeps as text (16 bytes or more; shorter ones hide in the instructions, G-REL-2).
+debug-only suppressPushToStart
+debug-only cardServerUpdate
+
+# No in-app purchases.
+no-storekit the App sells nothing
