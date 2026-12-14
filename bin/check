@@ -1,8 +1,7 @@
 #!/bin/bash
 # Proves a change is safe to merge and to ship: CompanionKit's tests, bin/tap's and bin/push-tap's self-tests, a Debug and a
 # Release build, and that the Release build holds none of the Debug test hooks (App/Debug/). Run it before handing back.
-#   bin/check                       everything, building into build/
-#   bin/check --scan <CCiOS.app>    only the Debug-hook scan of a built app (bin/testflight runs it on the archive)
+#   bin/check    everything, building into build/ (bin/release-gate is the archive gate bin/testflight runs)
 #
 # What the scan looks for in every Mach-O of the app (executables and dylibs, the Card extension's too):
 # - "cc-debug-hooks-compiled", the log line DebugHooks.run() writes: survives stripping, so it guards archives;
@@ -12,15 +11,16 @@
 # A self-test runs the same scan on the Debug build and requires hits, so a scan that sees nothing can't pass.
 set -euo pipefail
 fail() { echo "FAIL: $*" >&2; exit 1; }
-# The --scan path is relative to the caller's directory, so resolve it before the cd.
-if [ "${1:-}" = "--scan" ]; then
-  scan_app=$(cd "${2:?usage: bin/check --scan <CCiOS.app>}" && pwd) || fail "no app at $2"
-fi
 cd "$(dirname "$0")/.."
 
 # The Debug defaults keys, taken from the source so a new hook is covered without editing this script.
 keys=$(grep -rohE --include='*.swift' 'forKey: *"[A-Za-z0-9_.-]+"' App/Debug | sed -E 's/forKey: *"(.*)"/\1/' | sort -u || true)
 [ -n "$keys" ] || fail "no forKey: \"…\" keys found in App/Debug: the scan is broken"
+
+# bin/release-gate-list.txt guards the archive: every Debug key of 16+ bytes (shorter ones hide in the code) needs its line.
+for key in $keys; do
+  [ "${#key}" -lt 16 ] || grep -qxF "debug-only $key" bin/release-gate-list.txt || fail "Debug key \"$key\" has no \"debug-only $key\" line in bin/release-gate-list.txt"
+done
 
 count() { LC_ALL=C grep -acF "$1" "$2" || true; }  # lines of the file holding the text
 
@@ -61,11 +61,6 @@ scan() {
   LC_ALL=C grep -aqF "Can't reach the Command Center" "$app/CCiOS" || fail "positive control \"Can't reach the Command Center\" not in CCiOS: the scan is broken"
   echo "ok  scan: no Debug hooks in $app"
 }
-
-if [ "${1:-}" = "--scan" ]; then
-  scan "$scan_app"
-  exit
-fi
 
 build() {  # configuration, destination
   # ponytail: these two turn off sandboxes Xcode and Swift start inside a Worker's sandbox, which macOS refuses to nest.

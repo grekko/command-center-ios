@@ -9,11 +9,11 @@ Internal TestFlight only, for the Main Operator (standing permission for interna
 - `App/PrivacyInfo.xcprivacy`: no tracking, no collected data, no required-reason APIs.
 - Usage strings (`project.yml`, App target `info.properties`): `NSFaceIDUsageDescription` (App Lock) and `NSCameraUsageDescription` (Take Photo in the Session Chat; copy approved 2026-11-30). Notifications and Live Activities need none.
 - Icon: the Command Center's worker robot (spec decision 12), an Icon Composer document `App/AppIcon.icon`, plus one Theme Icon per Theme (ADR 0007).
-- Release binary without Debug code: `bin/check` scans the Release build, `bin/testflight` the archive before export or upload; what it checks is in `bin/check`'s header.
+- Release binary without Debug code: `bin/check` scans the Release build, `bin/testflight` runs `bin/release-gate` on the archive before export or upload (its list is `bin/release-gate-list.txt`: add a line with each Debug-only thing).
 
 ## Signing
 
-Manual, Apple Distribution certificate `2S8KFH6D3N` (team `G42DG8HWAK`, expires 2027-10-29) in `~/.appstoreconnect/signing/elternmonate.keychain-db`. Profiles "CC-iOS App Store" (`de.grekko.cc-ios`) and "CC-iOS Needs-you Card App Store" (`de.grekko.cc-ios.NeedsYouCard`), made by `bin/make-profiles`.
+Manual, Apple Distribution certificate `2S8KFH6D3N` (team `G42DG8HWAK`, expires 2027-10-29) in `~/.appstoreconnect/signing/elternmonate.keychain-db`. `bin/testflight` finds the keychain as `ASC_KEYCHAIN`, else `ccios.keychain-db`, else the only `*.keychain-db` there; a second keychain in that folder needs `ASC_KEYCHAIN=elternmonate.keychain-db`. Profiles "CC-iOS App Store" (`de.grekko.cc-ios`) and "CC-iOS Needs-you Card App Store" (`de.grekko.cc-ios.NeedsYouCard`), made by `bin/make-profiles`.
 
 ## Upload
 
