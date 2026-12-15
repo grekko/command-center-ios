@@ -46,6 +46,10 @@ Decided:
 
 Accepted trade-off: on the watch, the why may not show at all.
 
+## Amendment of 2026-12-14: the texts are privacy-sensitive
+
+The Main Operator approved (Handoff #1863): `top_title`, `top_why` and `top_body` carry `.privacySensitive()`, on the Lock Screen, in the expanded Dynamic Island and in the watch layout. Where iOS redacts them on a locked iPhone, the Main Operator unlocks to read what they approve; Approve already asks for Face ID. The earlier "read it on the Lock Screen" trade-off holds only where iOS leaves the text visible (spec NC-24).
+
 ## Renamed 2026-11-20
 
 The Command Center renamed the Command Request to Command Approval Request (its ADR 0037). Its title and decision text use the new name; dated paragraphs keep the old one. The wire kind stays `command_request`, and the endpoint stays `POST /native/command_requests/:id/approve`.
