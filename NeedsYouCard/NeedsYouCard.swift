@@ -31,7 +31,7 @@ struct NeedsYouCard: Widget {
                 }
                 // The title in the top row, so the bottom keeps its height for `top_why`, `top_body` and Approve.
                 DynamicIslandExpandedRegion(.center) {
-                    Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Entry(state: state, title: false).controlSize(.small)
@@ -81,11 +81,11 @@ struct WatchView: View {
         VStack(alignment: .leading, spacing: 2) {
             Headline(count: state.count, font: state.topApprove == nil ? .headline : .footnote.weight(.semibold))
             if state.topApprove == nil {
-                Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(2)
+                Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(2).privacySensitive()
                 WhyText(state: state, lines: why ? 1 : 0)
             } else {
                 WhyText(state: state, lines: why ? 1 : 0)
-                Text(state.topBody).font(.footnote).lineLimit(2)
+                Text(state.topBody).font(.footnote).lineLimit(2).privacySensitive()
                 ApproveButton(state: state).controlSize(.small)
             }
         }
@@ -101,7 +101,7 @@ struct WhyText: View {
 
     var body: some View {
         if lines > 0, let topWhy = state.topWhy {
-            Text(topWhy).font(.footnote).foregroundStyle(.secondary).lineLimit(lines)
+            Text(topWhy).font(.footnote).foregroundStyle(.secondary).lineLimit(lines).privacySensitive()
         }
     }
 }
@@ -199,14 +199,14 @@ struct Entry: View {
             VStack(alignment: .leading, spacing: 2) {
                 if title {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(state.topTitle).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
                         Spacer(minLength: 0)
                         // Small symbol: a full-size one made the row taller and cost a why line (ADR 0006).
                         Headline(count: state.count, font: .subheadline.weight(.semibold)).imageScale(.small).fixedSize()
                     }
                 }
                 WhyText(state: state, lines: whyLines)
-                Text(state.topBody).font(.subheadline).foregroundStyle(.secondary).lineLimit(bodyLines)
+                Text(state.topBody).font(.subheadline).foregroundStyle(.secondary).lineLimit(bodyLines).privacySensitive()
             }
             ApproveButton(state: state)
         }

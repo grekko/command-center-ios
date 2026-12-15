@@ -150,3 +150,5 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-12-11: the app catches up with the Command Center's changes of 2026-12-10 and 11: Needs you entries show their detail open (`bed523d5`, `30ca214a`), low disk and memory pressure alerts come per Machine (`c3db7634`, `e1813b7e`), Claude Code is the only Harness (its ADR 0058; `565177c5`, `a3f79a0d`, `c00d6c06`, `01005c5c`), Settings is regrouped (`1ebf99ad`, `f1fb71c7`) and the Chats page sends the Jump Menu its Orchestrators (`351ea93c`). Rewritten: `SB-34`, `NV-11`, `NV-21`, `NV-28`, `tab-bar.md`'s Settings row, `app-push.md` "Payload"; new payload `low-disk-satellite.apns`. No change to what the app does. An Improvement approved by the Orchestrator.
 
 2026-12-12: the app catches up with the Command Center's three-group slash command list (its `7a272a8f`, `5343449f`): rewritten NV-21, NV-22, NV-10; sky-blue mark as on the web (Needs you entry hxt1); `composer.commandProject` approved by the Main Operator (Needs you entry k0qu).
+
+2026-12-14: NC-24, the Card's texts `.privacySensitive()`, provisional until the device test (ADR 0006 amendment, Handoff #1863).

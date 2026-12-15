@@ -85,6 +85,12 @@ stray=$(find App/Debug -type f ! -name 'Debug*.swift' ! -name '.*')
 grep -qE '^ +EXCLUDED_SOURCE_FILE_NAMES: "Debug\*\.swift"' project.yml || fail "project.yml no longer excludes Debug*.swift from Release"
 echo "ok  source: Debug keys only in App/Debug, all its files named Debug*.swift and excluded from Release"
 
+# NC-24: every Text of the Card's title, why or body carries .privacySensitive() (ADR 0006, amendment of 2026-12-14).
+# ponytail: one line per Text; a Text split over several lines isn't seen.
+unmarked=$(grep -nE --include='*.swift' -r 'Text\(state\.topTitle|Text\(state\.topBody|Text\(topWhy' NeedsYouCard | grep -v '\.privacySensitive()' || true)
+[ -z "$unmarked" ] || fail "NC-24: Text without .privacySensitive() in NeedsYouCard (file:line:text):"$'\n'"$unmarked"
+echo "ok  NC-24: the Card's title, why and body Texts are .privacySensitive()"
+
 bin/tap --self-test || fail "bin/tap self-test"
 bin/push-tap --self-test || fail "bin/push-tap self-test"
 bin/deploy --self-test || fail "bin/deploy self-test"
