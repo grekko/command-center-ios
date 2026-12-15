@@ -48,7 +48,7 @@ Accepted trade-off: on the watch, the why may not show at all.
 
 ## Amendment of 2026-12-14: the texts are privacy-sensitive
 
-The Main Operator approved (Handoff #1863): `top_title`, `top_why` and `top_body` carry `.privacySensitive()`, on the Lock Screen, in the expanded Dynamic Island and in the watch layout. Where iOS redacts them on a locked iPhone, the Main Operator unlocks to read what they approve; Approve already asks for Face ID. The earlier "read it on the Lock Screen" trade-off holds only where iOS leaves the text visible (spec NC-24).
+The Main Operator approved (Handoff #1863): `top_title`, `top_why` and `top_body` carry `.privacySensitive()`, on the Lock Screen, in the expanded Dynamic Island and in the watch layout. Where iOS redacts them on a locked iPhone, the Main Operator unlocks to read what they approve; Approve already asks for Face ID. The accepted trade-off that the Lock Screen shows what Approve approves holds only where iOS leaves the text visible (spec NC-24).
 
 ## Renamed 2026-11-20
 
