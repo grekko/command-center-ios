@@ -31,7 +31,7 @@ The Companion App's Home Screen icon in the colours of the Theme (the Command Ce
 _Avoid_: alternate icon (the iOS mechanism, not the concept), app theme
 
 **Home Screen Action**:
-One of the two entries a long press on the Companion App's icon offers: "Needs you" (the Needs you tab) and "＋ Change Request" (the last Project's ＋ Change Request).
+One of the two entries a long press on the Companion App's icon offers: "Needs you" (the Needs you tab, approved by the Main Operator on 2026-12-16) and "＋ Change Request" (the last Project's ＋ Change Request).
 _Avoid_: quick action (ambiguous with Card Action), shortcut
 
 **Tab Bar**:
