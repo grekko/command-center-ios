@@ -1,6 +1,6 @@
 # The tabs are read from the web's top navigation
 
-Status: proposed 2026-12-16. The pattern is the Main Operator's decision (all their companion apps use the Depot-App's technique, approved in chat on 2026-12-16); which fixed last tab CC has is open (Needs you entry fl1g). This text assumes none.
+Status: accepted 2026-12-17. The pattern is the Main Operator's decision for all their companion apps (chat, 2026-12-16); no fixed last tab (Needs you entry fl1g) and the web's order with Needs you first (j5jn) are their answers.
 
 The Tab Bar's four tabs were fixed in the app (ADR 0009), so a new main page in the Command Center needed an app update. The tabs are now the direct links of the web's top navigation, as in the Depot-App (its ADR 0007 and 0009). This supersedes ADR 0009's `HotwireTabBarController`, the four tabs named in it, and its "Tabs load lazily" except at launch. The rest of ADR 0009 stands.
 
@@ -12,6 +12,7 @@ The Tab Bar's four tabs were fixed in the app (ADR 0009), so a new main page in 
 - **A stack closes only its own modal** (`TabNavigationController`): Hotwire calls `dismiss` at every visit, and a background preload would close the sheet the selected tab has open.
 - **Symbols stay in the app**: the four known paths keep theirs, any other tab gets `doc.text`.
 - **At most five links on the iPhone**; a sixth would go behind iOS's "More" list, where a Navigator's page doesn't show.
-- **No fixed last tab and no ☰** (open, see above): every other page is reached from one of the four (Log and Map from Settings), so a ☰ menu would only repeat those links.
+- **The first link is the first tab and the start page**, so the web lists Needs you first. Rejected: the app pinning `/needs_you` first, a special path outside the pattern.
+- **No fixed last tab and no ☰**, unlike the Depot-App: every other page is reached from one of the four (Log and Map from Settings), so a ☰ menu would only repeat those links.
 
 Entry points from outside the app still pick their tab by path (`[AppTab].home(for:)`). A tab the web drops falls back to the dashboard's, then the first.
