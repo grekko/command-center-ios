@@ -65,7 +65,7 @@ Checked on the simulator (iPhone 17, iOS 26.5, `bin/stub-server`, 2026-12-10): T
 
 What the Command Center builds for it:
 
-- `nav.main` in the layout (TB-19, not built yet: Handoff of 2026-12-16): direct `<a>` children, today Needs you `/needs_you`, Projects `/`, Chats `/chats`, Settings `/settings`. A link's whole text is the tab's title, so no count or badge inside it. At most five. Hidden by CSS, not left out, when the user agent contains `CC-iOS native-nav/`.
+- `nav.main` in the layout (TB-19, not built yet: Handoff of 2026-12-16): direct `<a>` children, today Needs you `/needs_you`, Projects `/`, Chats `/chats`, Settings `/settings`. A link's whole text is the tab's title, so no count or badge inside it. At most five. Hidden by CSS, not left out, when the user agent contains `CC-App native-nav/`.
 
 - `GET /chats`: the Chats page (TB-13). Native layout, `<title>` "Chats". Pull to refresh and the dashboard's 30 s morph. No path-configuration rule (only `.*`).
 - `GET /settings`: the Settings page (TB-12), the Dashboard Settings body as a page, showing the flash notice and alert at its top. `<title>` "Settings". No rule. Its forms keep `refresh_or_redirect_to_root`; in the app that answers `/refresh_historical_location`, which reloads `/settings` with the notice.

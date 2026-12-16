@@ -56,7 +56,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     private static func configureHotwire() {
         // The Command Center hides its top navigation only for this token, so an older build keeps it (ADR 0010).
-        Hotwire.config.applicationUserAgentPrefix = "CC-iOS native-nav/1;"
+        Hotwire.config.applicationUserAgentPrefix = "CC-App native-nav/1;"
         Hotwire.config.makeCustomWebView = { configuration in
             configuration.userContentController.addUserScript(TopNavigation.script)
             configuration.userContentController.add(TopNavigation.Messages(), name: TopNavigation.name)
