@@ -220,7 +220,7 @@ def needs_you_page():
         out += f'<h2><a href="/sessions/{sid}/chat" style="display:inline-block;min-height:44px">{NY_HEADINGS[sid]}</a></h2>'
         for k in keys:
             _, sentence, options = NY_ENTRIES[k]
-            btn = lambda label, aria, name="": (f'<form method="post" action="/needs_you/{k}" style="display:inline">{name}'
+            btn = lambda label, aria: (f'<form method="post" action="/needs_you/{k}" style="display:inline">'
                                                 f'<button aria-label="{aria}" style="min-width:44px;min-height:44px">{label}</button></form> ')
             if k == "n1":  # a recommendation: Go with, Decline
                 buttons = (btn("Go with (a)", f"Go with the recommendation: {options[0]}")

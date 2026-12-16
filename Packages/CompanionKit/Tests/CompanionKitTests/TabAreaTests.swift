@@ -41,7 +41,7 @@ struct TabAreaTests {
         ("/chats", false, .projects, true, nil), // a tab's own start: its stack is empty
         ("/", true, .projects, true, nil),
         ("/settings?x=1", false, .settings, false, .settings),
-        ("/needs_you", false, .needsYou, false, .needsYou), // the page's own 303 after a button: reload its root in place
+        ("/needs_you", false, .needsYou, false, .needsYou), // a link to it from a page pushed in the tab (the 303 after a button never reaches the router)
         ("/needs_you", false, .chats, false, .needsYou),
         ("/needs_you", false, .needsYou, true, nil),
         ("/sessions/1/chat", false, .projects, false, nil),

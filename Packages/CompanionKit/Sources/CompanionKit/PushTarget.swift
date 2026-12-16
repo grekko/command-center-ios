@@ -60,9 +60,11 @@ public enum PushTarget: Equatable, Sendable {
         return url.absoluteURL
     }
 
-    /// AP-8: what a new Navigator, which starts on the dashboard, routes to: the waiting target, else where the login landed.
+    /// AP-8: what a new Tab Bar, which starts on the first tab's root (Needs you), routes to: the waiting target, else
+    /// where the login landed. The dashboard (`/`) is routed, since Projects is not the first tab.
     public static func routeAfterStart(pending: PushTarget?, landed: URL?, base: URL) -> URL? {
-        guard let url = pending.map({ $0.url(base: base) }) ?? landed, url.path() != "/" else { return nil }
+        guard let url = pending.map({ $0.url(base: base) }) ?? landed,
+              TabArea.root(of: url.path()) != TabArea.allCases.first else { return nil }
         return url
     }
 }

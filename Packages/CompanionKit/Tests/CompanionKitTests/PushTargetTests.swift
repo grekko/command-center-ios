@@ -74,9 +74,16 @@ struct WaitingPushTargetTests {
         #expect(PushTarget.routeAfterStart(pending: nil, landed: other, base: base) == other)
     }
 
-    @Test func dashboardRoutesNothing() {
-        #expect(PushTarget.routeAfterStart(pending: nil, landed: URL(string: "https://cc.grekko.de/")!, base: base) == nil)
-        #expect(PushTarget.routeAfterStart(pending: .dashboard, landed: other, base: base) == nil)
+    @Test func theFirstTabsRootRoutesNothing() {
+        let needsYou = URL(string: "https://cc.grekko.de/needs_you")!
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: needsYou, base: base) == nil)
+        #expect(PushTarget.routeAfterStart(pending: .page("/needs_you?x=1"), landed: other, base: base) == nil)
         #expect(PushTarget.routeAfterStart(pending: nil, landed: nil, base: base) == nil)
+    }
+
+    @Test func theDashboardIsRoutedSinceProjectsIsNotFirst() {
+        let dashboard = URL(string: "https://cc.grekko.de/")!
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: dashboard, base: base) == dashboard)
+        #expect(PushTarget.routeAfterStart(pending: .dashboard, landed: URL(string: "https://cc.grekko.de/needs_you")!, base: base) == dashboard)
     }
 }
