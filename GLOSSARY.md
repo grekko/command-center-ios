@@ -11,7 +11,7 @@ The list of a Session's skills and Claude Code commands above the Composer's bar
 _Avoid_: command palette, autocomplete
 
 **Needs-you Card**:
-The Companion App's Live Activity on the Lock Screen, also shown in the paired Apple Watch's Smart Stack: how many Needs you entries are open and the top one. Tapping it opens that entry (on the watch: offers to open it on the iPhone).
+The Companion App's Live Activity on the Lock Screen, also shown in the paired Apple Watch's Smart Stack: how many Needs you entries are open and the top one. Tapping it opens the Needs you tab (on the watch: offers to open it on the iPhone).
 _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)
 
 **Card Device**:
@@ -31,11 +31,11 @@ The Companion App's Home Screen icon in the colours of the Theme (the Command Ce
 _Avoid_: alternate icon (the iOS mechanism, not the concept), app theme
 
 **Home Screen Action**:
-One of the two entries a long press on the Companion App's icon offers: "Needs you" (the dashboard) and "＋ Change Request" (the last Project's ＋ Change Request).
+One of the two entries a long press on the Companion App's icon offers: "Needs you" (the Needs you tab, approved by the Main Operator on 2026-12-16) and "＋ Change Request" (the last Project's ＋ Change Request).
 _Avoid_: quick action (ambiguous with Card Action), shortcut
 
 **Tab Bar**:
-The Companion App's bar at the bottom with three tabs, left to right: Projects (the dashboard), Chats (every live Session Chat) and Settings (what Dashboard Settings holds). Each tab keeps its own stack of pages; a link to another tab's root page switches to that tab.
+The Companion App's bar at the bottom with four tabs, left to right: Needs you (the Command Center's Needs you page, `/needs_you`), Projects (the dashboard), Chats (every live Session Chat) and Settings (what Dashboard Settings holds). Each tab keeps its own stack of pages; a link to another tab's root page switches to that tab.
 _Avoid_: menu, navigation bar (the bar at the top), sidebar
 
 **Jump Menu**:

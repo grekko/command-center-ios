@@ -51,10 +51,10 @@ public enum HomeScreenAction: String, Sendable {
     case needsYou = "de.grekko.cc-ios.needs-you"
     case newTask = "de.grekko.cc-ios.new-task"
 
-    /// What an action opens; ＋ Change Request the last Project's ＋ Change Request sheet, the dashboard if none is known. Nil for unknown types.
+    /// What an action opens: "Needs you" the Needs you page; ＋ Change Request the last Project's ＋ Change Request sheet, the dashboard if none is known. Nil for unknown types.
     public static func target(type: String, projectID: Int?) -> PushTarget? {
         switch Self(rawValue: type) {
-        case .needsYou: .dashboard
+        case .needsYou: .page("/needs_you")
         case .newTask: projectID.map { .page("/projects/\($0)/tasks/new") } ?? .dashboard
         case nil: nil
         }

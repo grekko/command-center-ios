@@ -50,6 +50,15 @@ struct PushTargetTests {
         #expect(PushTarget.dashboard.url(base: base).absoluteString == "https://cc.grekko.de/")
     }
 
+    @Test func cardTapOpensTheNeedsYouTabWhateverTheTopPath() {
+        #expect(PushTarget.cardTap == .page("/needs_you"))
+        #expect(PushTarget(deepLink: PushTarget.cardTap.deepLink) == .page("/needs_you"))
+        #expect(TabArea(path: "/needs_you") == .needsYou)
+        // a waiting card tap (cold start, behind the Access login) routes nothing extra: it is the first tab's root
+        let base = URL(string: "https://cc.grekko.de/")!
+        #expect(PushTarget.routeAfterStart(pending: PushTarget.cardTap, landed: nil, base: base) == nil)
+    }
+
     @Test func cardPath() {
         #expect(PushTarget(path: "/projects/3") == .page("/projects/3"))
         #expect(PushTarget(path: nil) == .dashboard)
@@ -74,9 +83,16 @@ struct WaitingPushTargetTests {
         #expect(PushTarget.routeAfterStart(pending: nil, landed: other, base: base) == other)
     }
 
-    @Test func dashboardRoutesNothing() {
-        #expect(PushTarget.routeAfterStart(pending: nil, landed: URL(string: "https://cc.grekko.de/")!, base: base) == nil)
-        #expect(PushTarget.routeAfterStart(pending: .dashboard, landed: other, base: base) == nil)
+    @Test func theFirstTabsRootRoutesNothing() {
+        let needsYou = URL(string: "https://cc.grekko.de/needs_you")!
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: needsYou, base: base) == nil)
+        #expect(PushTarget.routeAfterStart(pending: .page("/needs_you?x=1"), landed: other, base: base) == nil)
         #expect(PushTarget.routeAfterStart(pending: nil, landed: nil, base: base) == nil)
+    }
+
+    @Test func theDashboardIsRoutedSinceProjectsIsNotFirst() {
+        let dashboard = URL(string: "https://cc.grekko.de/")!
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: dashboard, base: base) == dashboard)
+        #expect(PushTarget.routeAfterStart(pending: .dashboard, landed: URL(string: "https://cc.grekko.de/needs_you")!, base: base) == dashboard)
     }
 }

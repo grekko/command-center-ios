@@ -203,6 +203,35 @@ ASKS = {"k1": ("1", "Look at the Backlog page.", "Two Work Items wait there.\nSo
 closed = set()  # closed entry keys, "applied12" (acknowledged), "car5" (decided)
 
 
+# The Needs you page (Command Center NeedsYou::EntriesController#index): entries of two Sessions, the second an options card.
+# A button answers with a 303 back to /needs_you, as the page's forms do; a restart reopens the entries.
+NY_ENTRIES = {"n1": ("1", "Which merge first?", ["(a) the app", "(b) the server"]),
+              "n2": ("worker7", "Which database?", ["Postgres", "SQLite"])}
+NY_HEADINGS = {"1": "Command Center iOS · Orchestrator", "worker7": "Headacy · Worker add-csv-export"}
+ny_closed = set()
+
+
+def needs_you_page():
+    out = ""
+    for sid in NY_HEADINGS:
+        keys = [k for k, e in NY_ENTRIES.items() if e[0] == sid and k not in ny_closed]
+        if not keys:
+            continue
+        out += f'<h2><a href="/sessions/{sid}/chat" style="display:inline-block;min-height:44px">{NY_HEADINGS[sid]}</a></h2>'
+        for k in keys:
+            _, sentence, options = NY_ENTRIES[k]
+            btn = lambda label, aria: (f'<form method="post" action="/needs_you/{k}" style="display:inline">'
+                                                f'<button aria-label="{aria}" style="min-width:44px;min-height:44px">{label}</button></form> ')
+            if k == "n1":  # a recommendation: Go with, Decline
+                buttons = (btn("Go with (a)", f"Go with the recommendation: {options[0]}")
+                           + btn("Decline", f"Decline the recommendation: {options[0]}"))
+            else:  # an options card: one Pick per option, Decline every option
+                buttons = "".join(btn(o, f"Pick: {o}") for o in options) + btn("Decline all", "Decline every option: " + ", ".join(options))
+            out += (f'<section aria-label="Needs you: {sentence}" style="border:1px solid #38bdf8;border-radius:8px;padding:8px;margin:8px 0">'
+                    f'<b>{sentence}</b><br>{buttons}</section>')
+    return out or "<p>Nothing needs you</p>"
+
+
 def stream(action, target, content, extra=""):
     return f'<turbo-stream action="{action}" target="{target}"{extra}><template>{content}</template></turbo-stream>'
 
@@ -495,6 +524,8 @@ class Handler(BaseHTTPRequestHandler):
                     + rows("Paperless Setup", None, None, (("paperless1", "● Worker paperless-import"),))
                     + '</div><p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a></p>')
             return self.send(200, page("Chats", body, heading=False).encode())
+        if url.path == "/needs_you":  # the Needs you page (NY-1): one sorted list, a heading link per run of one Session's entries
+            return self.send(200, page("Needs you", needs_you_page()).encode())
         if url.path == "/settings":  # the Settings page (TB-12)
             shown = notices()
             flash.clear()
@@ -603,6 +634,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(409, b'{"error":"not open"}', "application/json")
             decided.add(card[1])
             return self.send(204)
+        entry = re.fullmatch(r"/needs_you/(n\d)", url.path)  # an answer on the Needs you page
+        if entry:
+            ny_closed.add(entry[1])
+            return self.send(303, headers=[("Location", "/needs_you")])
         if url.path.endswith("/tasks"):  # ＋ Change Request: the Command Center starts the Worker before answering (seconds)
             time.sleep(float(os.environ.get("TASK_DELAY", 8)))
             failed = bool(os.environ.get("TASK_FAIL"))

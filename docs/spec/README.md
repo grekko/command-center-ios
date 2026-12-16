@@ -30,6 +30,10 @@ Every write is a `POST` with `Content-Type: application/json` (an empty body is 
 
 How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
+### The Needs you page
+
+`GET /needs_you` (Command Center merge `c734bd50`, `NeedsYou::EntriesController#index`): every open Needs you entry as one sorted list; each run of entries from one Session has a heading link "<Project> · <Session name>" to that Session's chat. It is the root of the Needs you tab (`tab-bar.md`, TB-18); no path-configuration rule (only `.*`). It morph-refreshes within about a second of an entry opening or closing (Turbo Stream over Action Cable, `NeedsYouPageChannel`), and once after every (re)connect. Answering an entry on it redirects (303) back to `/needs_you`. Accessible names: h1 "Needs you"; empty state "Nothing needs you"; each entry a section "Needs you: <sentence>"; buttons "Go with the recommendation: …", "Decline the recommendation: …", "Pick: …", "Decline every option: …", "Dismiss: …"; the heading link "<Project> · <Session name>". `bin/stub-server` plays it with two entries of two Sessions, the second an options card.
+
 ### Bridge Components
 
 `form` and `menu` (`native-controls.md` NV-1…8), and `composer`, the Session Chat's Composer (NV-9…16), whose messages are the contract in the header comment of the Command Center's `app/javascript/controllers/bridge/composer_controller.js`: `connect` `{sessionId, placeholder, commands}` (`commands`: `[{name, hint, description, project}]`, `hint` and `description` may be null; the app reads a missing one as none; since 2026-12-12 (Command Center `7a272a8f`, `5343449f`) `project` is true for the Project's own skills, false for user-level ones, and absent (`null` on the page) for Claude Code's commands, which reads as false, and the list comes in that order: Project skills, user-level skills, built-ins; NV-21), the reply `{text, images: []}`, `sent` `{ok}` (`ok: true` also for a send the Send Queue holds), and `edit` `{text}` from the page when the Send Queue's Edit takes a queued send back (NV-17; agreed with the Command Center via Handoff, 2026-11-27). Since 2026-12-10, `jump-menu`, the Jump Menu on the dashboard (NV-23…27): the dashboard's `bridge--jump-menu` element sends `connect` `{items: [{title, id}]}`, one item per Project card in the dashboard's order (`title` the Project's name, `id` the card's DOM id, `dom_id(project)`, which each card's `<section>` carries), and sends it again when the list changes after a morph; the app replies to `connect` with `{id}` and the page scrolls that card, animated, to right below the navigation bar (agreed with the Command Center via Handoff #1667, 2026-12-10). The Chats page (`/chats`, NV-28…31) sends the same `connect` with one item per Project whose group on that page holds an Orchestrator row (its current Orchestrator is a live Session), in the dashboard's order (`title` the Project's name, `id` `dom_id(project)`), and on the reply `{id}` opens that Project's current Orchestrator's Session Chat with a Turbo visit to `/sessions/<id>/chat`, which the app pushes in the Chats tab (TB-2); an Orchestrator gone since does nothing (the Command Center's `351ea93c` of 2026-12-10). A change to their names or data is agreed with the Command Center first.
@@ -105,6 +109,7 @@ Recorded defaults.
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
 | `tab.projects`, `tab.chats`, `tab.settings` | Projects, Chats, Settings | The Tab Bar's titles (approved 2026-12-10) |
+| `tab.needs-you` | Needs you | The Needs you tab's title (awaiting approval, 2026-12-16) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation
@@ -152,3 +157,5 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-12-12: the app catches up with the Command Center's three-group slash command list (its `7a272a8f`, `5343449f`): rewritten NV-21, NV-22, NV-10; sky-blue mark as on the web (Needs you entry hxt1); `composer.commandProject` approved by the Main Operator (Needs you entry k0qu).
 
 2026-12-14: NC-24, the Card's texts `.privacySensitive()`, provisional until the device test (ADR 0006 amendment, Handoff #1863).
+
+2026-12-16: the app catches up with the Command Center's Needs you page (`GET /needs_you`, merge `c734bd50`; Handoff #1923): it is the root of a new first tab "Needs you" (`tab-bar.md`, TB-18; the Main Operator's decision of 2026-12-16), and the Home Screen Action "Needs you" opens it (SB-24, TB-7) instead of the dashboard. Title `tab.needs-you` awaiting approval.

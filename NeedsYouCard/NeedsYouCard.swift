@@ -18,7 +18,7 @@ struct NeedsYouCard: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NeedsYouAttributes.self) { context in
             CardView(state: context.state)
-                .widgetURL(PushTarget(path: context.state.topPath).deepLink)
+                .widgetURL(PushTarget.cardTap.deepLink)
                 .activityBackgroundTint(nil)
         } dynamicIsland: { context in
             let state = context.state
@@ -43,7 +43,7 @@ struct NeedsYouCard: Widget {
             } minimal: {
                 Text(state.count, format: .number).monospacedDigit()
             }
-            .widgetURL(PushTarget(path: state.topPath).deepLink)
+            .widgetURL(PushTarget.cardTap.deepLink)
             .keylineTint(Color("AccentColor"))
             .contentMargins(.bottom, 12, for: .expanded)
         }
