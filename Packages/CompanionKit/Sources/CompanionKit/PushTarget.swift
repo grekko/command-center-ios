@@ -23,7 +23,10 @@ public enum PushTarget: Equatable, Sendable {
         }
     }
 
-    /// From the Needs-you Card's `top_path`.
+    /// What a tap on the Needs-you Card opens (NC-6, approved 2026-12-16): the Needs you tab, whatever the top entry is.
+    public static let cardTap = PushTarget.page(TabArea.needsYou.rootPath)
+
+    /// From a `cc-ios://open` link's `path`.
     public init(path: String?) {
         self = Self.validPath(path).map { .page($0) } ?? .dashboard
     }

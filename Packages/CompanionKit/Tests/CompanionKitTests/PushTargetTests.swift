@@ -50,6 +50,15 @@ struct PushTargetTests {
         #expect(PushTarget.dashboard.url(base: base).absoluteString == "https://cc.grekko.de/")
     }
 
+    @Test func cardTapOpensTheNeedsYouTabWhateverTheTopPath() {
+        #expect(PushTarget.cardTap == .page("/needs_you"))
+        #expect(PushTarget(deepLink: PushTarget.cardTap.deepLink) == .page("/needs_you"))
+        #expect(TabArea(path: "/needs_you") == .needsYou)
+        // a waiting card tap (cold start, behind the Access login) routes nothing extra: it is the first tab's root
+        let base = URL(string: "https://cc.grekko.de/")!
+        #expect(PushTarget.routeAfterStart(pending: PushTarget.cardTap, landed: nil, base: base) == nil)
+    }
+
     @Test func cardPath() {
         #expect(PushTarget(path: "/projects/3") == .page("/projects/3"))
         #expect(PushTarget(path: nil) == .dashboard)

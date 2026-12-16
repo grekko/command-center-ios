@@ -11,7 +11,7 @@ The list of a Session's skills and Claude Code commands above the Composer's bar
 _Avoid_: command palette, autocomplete
 
 **Needs-you Card**:
-The Companion App's Live Activity on the Lock Screen, also shown in the paired Apple Watch's Smart Stack: how many Needs you entries are open and the top one. Tapping it opens that entry (on the watch: offers to open it on the iPhone).
+The Companion App's Live Activity on the Lock Screen, also shown in the paired Apple Watch's Smart Stack: how many Needs you entries are open and the top one. Tapping it opens the Needs you tab (on the watch: offers to open it on the iPhone).
 _Avoid_: widget, Live Activity (the iOS mechanism, not the concept)
 
 **Card Device**:
