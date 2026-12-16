@@ -1,0 +1,148 @@
+import Foundation
+import Testing
+@testable import CompanionKit
+
+private let webBase = URL(string: "https://cc.grekko.de")!
+private let tabs = AppTab.initial
+private let paths = ["/needs_you", "/", "/chats", "/settings"]
+
+private func message(_ links: [(String, String)]) -> [String: Any] {
+    ["tabs": links.map { ["title": $0.0, "href": $0.1] }]
+}
+
+struct AppTabTests {
+    @Test func startsWithTheFourTabs() {
+        #expect(tabs.map(\.path) == paths)
+        #expect(tabs.map(\.title) == ["Needs you", "Projects", "Chats", "Settings"])
+    }
+
+    @Test func readsTheTopNavigationInOrder() {
+        let list = AppTab.list(message: message([(" Needs you ", "https://cc.grekko.de/needs_you"),
+                                                 ("Projects", "https://cc.grekko.de/"),
+                                                 ("Vitals", "https://cc.grekko.de/vitals?x=1")]), base: webBase)
+        #expect(list == [AppTab(path: "/needs_you", title: "Needs you"), AppTab(path: "/", title: "Projects"),
+                         AppTab(path: "/vitals", title: "Vitals")])
+    }
+
+    @Test func dropsForeignBlankAndRepeatedLinks() {
+        let list = AppTab.list(message: message([("GitHub", "https://github.com/x"), (" ", "https://cc.grekko.de/a"),
+                                                 ("Host", "https://cc.grekko.de//evil.com"),
+                                                 ("Chats", "https://cc.grekko.de/chats"),
+                                                 ("Again", "https://cc.grekko.de/chats?y=1")]), base: webBase)
+        #expect(list == [AppTab(path: "/chats", title: "Chats")])
+    }
+
+    @Test func aPageWithoutTheNavigationChangesNothing() {
+        #expect(AppTab.list(message: message([]), base: webBase) == nil)
+        #expect(AppTab.list(message: "nonsense", base: webBase) == nil)
+    }
+
+    @Test func storesTheList() {
+        let defaults = UserDefaults(suiteName: "AppTabTests")!
+        defaults.removePersistentDomain(forName: "AppTabTests")
+        #expect(AppTab.stored(in: defaults) == tabs)
+        AppTab.store([AppTab(path: "/x", title: "X")], in: defaults)
+        #expect(AppTab.stored(in: defaults) == [AppTab(path: "/x", title: "X")])
+        AppTab.store([], in: defaults)
+        #expect(AppTab.stored(in: defaults) == tabs)
+    }
+
+    @Test func theRootTabStartsAtTheBareBaseURL() {
+        // `/` matches the `clear_all` rule, which shows nothing on an empty stack.
+        #expect(tabs[1].url(base: webBase) == webBase)
+        #expect(tabs[2].url(base: webBase).absoluteString == "https://cc.grekko.de/chats")
+    }
+
+    @Test(arguments: [("/", "/"), ("/chats", "/chats"), ("/settings", "/settings"), ("/needs_you", "/needs_you"),
+                      ("/settings?a=1", "/settings"), ("/chats/", "/chats"), ("", "/")])
+    func rootPathsAreTabRoots(path: String, tab: String) {
+        #expect(tabs.root(of: path)?.path == tab)
+    }
+
+    @Test(arguments: ["/log", "/sessions/1/chat", "/projects/1", "/chatsx"])
+    func otherPagesAreNoTabRoot(path: String) {
+        #expect(tabs.root(of: path) == nil)
+    }
+
+    @Test(arguments: [("/", "/"), ("/projects/1/tasks/new", "/"), ("/popovers/popover_proposal_3", "/"),
+                      ("/needs_you", "/needs_you"), ("/sessions/abc/chat", "/chats"), ("/sessions/abc/screen", "/chats"),
+                      ("/chats", "/chats"), ("/log?project=1", "/settings"), ("/map", "/settings")])
+    func entryPointsOpenInTheirTab(path: String, tab: String) {
+        #expect(tabs.home(for: path).path == tab)
+    }
+
+    @Test func aTabAddedByTheWebTakesItsOwnPage() {
+        let more = tabs + [AppTab(path: "/log", title: "Log")]
+        #expect(more.home(for: "/log").path == "/log")
+    }
+
+    @Test func aMissingTabFallsBackToTheDashboardThenTheFirst() {
+        #expect([tabs[0], tabs[1]].home(for: "/sessions/1/chat").path == "/")
+        #expect([tabs[0], tabs[3]].home(for: "/sessions/1/chat").path == "/needs_you")
+    }
+
+    @Test(arguments: [("/chats", false, "/", false, String?.some("/chats")),
+                      ("/", false, "/chats", false, "/"),
+                      ("/needs_you", false, "/needs_you", false, "/needs_you"),
+                      // `/`'s clear_all in its own tab already resets it.
+                      ("/", true, "/", false, nil),
+                      ("/", true, "/settings", false, "/"),
+                      // a tab's own start
+                      ("/chats", false, "/chats", true, nil),
+                      ("/sessions/1/chat", false, "/", false, nil)])
+    func rootLinksSwitchTabs(path: String, clearAll: Bool, from: String, stackEmpty: Bool, target: String?) {
+        #expect(tabs.switchTarget(path: path, clearAll: clearAll, from: from, stackEmpty: stackEmpty)?.path == target)
+    }
+}
+
+struct TabPreloaderTests {
+    /// Before any signed-in page has rendered, nothing preloads (the first one may be the Access login).
+    @Test func waitsUntilASignedInPageHasRendered() {
+        var preloader = TabPreloader()
+        #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: ["/needs_you"]) == nil)
+        preloader.visitFailed(in: "/needs_you")
+        #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: ["/needs_you"]) == nil)
+    }
+
+    @Test func preloadsTheOtherTabsOneAtATimeAndOnlyOnce() {
+        var preloader = TabPreloader()
+        var loaded: Set<String> = ["/needs_you"]
+        preloader.pageRendered(in: "/needs_you")
+        for path in ["/", "/chats", "/settings"] {
+            #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: loaded) == path)
+            loaded.insert(path)
+            #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: loaded) == nil)
+            preloader.pageRendered(in: "/needs_you")  // another tab's refresh doesn't end the one in flight
+            preloader.pageRendered(in: nil)  // nor does a sheet
+            #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: loaded) == nil)
+            preloader.pageRendered(in: path)
+        }
+        #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: ["/needs_you"]) == nil)
+    }
+
+    @Test func waitsForTheSelectedTab() {
+        var preloader = TabPreloader()
+        preloader.pageRendered(in: "/needs_you")
+        #expect(preloader.next(tabs: tabs, selected: "/chats", loaded: ["/needs_you", "/chats"]) == nil)
+        preloader.pageRendered(in: "/chats")
+        #expect(preloader.next(tabs: tabs, selected: "/chats", loaded: ["/needs_you", "/chats"]) == "/")
+    }
+
+    @Test func aFailedPreloadMovesOn() {
+        var preloader = TabPreloader()
+        preloader.pageRendered(in: "/needs_you")
+        #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: ["/needs_you"]) == "/")
+        preloader.visitFailed(in: "/")
+        #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: ["/needs_you"]) == "/chats")
+    }
+
+    @Test func aDroppedTabInFlightUnblocksTheRestAndANewOnePreloads() {
+        var preloader = TabPreloader()
+        preloader.pageRendered(in: "/needs_you")
+        #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: ["/needs_you"]) == "/")
+        let changed = [tabs[0], tabs[2], AppTab(path: "/log", title: "Log")]
+        #expect(preloader.next(tabs: changed, selected: "/needs_you", loaded: ["/needs_you"]) == "/chats")
+        preloader.pageRendered(in: "/chats")
+        #expect(preloader.next(tabs: changed, selected: "/needs_you", loaded: ["/needs_you", "/chats"]) == "/log")
+    }
+}

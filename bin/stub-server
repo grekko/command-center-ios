@@ -6,10 +6,10 @@
 - http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged, its Needs you entries, button and list, SB-34, SB-35;
   `/sessions/1/chat` plays the Orchestrator, `/sessions/worker7/chat` a Worker), a Proposal's Discuss (a 303 to its Discussion Worker's chat, `/sessions/discuss<id>/chat`, as ProposalsController#discuss answers), the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), a Command Approval Request's Popover, Popovers, the ＋ Change Request
   sheet, Session rows with bridge components, Project cards with bridge--jump-menu (spec NV-23…27; on /chats the Orchestrators, NV-28…31), the Settings page's Theme buttons (a `theme`
-  cookie, spec SB-27) with Log and Map (spec SB-36), the Tab Bar's roots `/chats` and `/settings` (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
+  cookie, spec SB-27) with Log and Map (spec SB-36), the Tab Bar's roots `/chats` and `/settings` with the `nav.main` the tabs are read from (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; the tokens live in tmp/stub-tokens,
-  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu.
+  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats; bare resets) changes the top navigation; GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu.
 - Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
   for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does);
   DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DISCUSS_PROMPT=1 for a Discuss whose Worker is held at a Startup Prompt (the chat shows the flash); DECIDED_REDIRECT for a decided
@@ -153,6 +153,15 @@ def jwt():
     return f"{part({'alg': 'none'})}.{part({'exp': int(time.time()) + 730 * 3600, 'n': secrets.token_hex(4)})}.sig"
 
 
+# The Command Center's `nav.main`, the app's tabs (spec TB-19); GET /__nav?add=/log, ?drop=/chats or bare (reset).
+NAV = {"/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/settings": "Settings"}
+nav = dict(NAV)
+
+
+def top_navigation():
+    return '<nav class="main">' + " · ".join(f'<a href="{path}">{name}</a>' for path, name in nav.items()) + "</nav>"
+
+
 def page(title, body, heading=True, scripts=True):
     module = lambda src: f'<script type="module" src="{src}"></script>' if scripts else ""
     return f"""<!DOCTYPE html><html><head><title>{title}</title>
@@ -173,8 +182,9 @@ const restore = () => {{ const sent = document.body._sent; if (sent && !document
   for (const f of document.querySelectorAll("textarea")) {{ const d = localStorage.getItem(key(f)); if (d != null && f.value == f.defaultValue) f.value = d }} }};
 addEventListener("turbo:render", restore); addEventListener("DOMContentLoaded", restore)</script>
 <style>[data-theme=linear] {{ color-scheme: dark; background: #08090a; color: #f7f8f8 }} :root:has([data-theme=linear]) {{ color-scheme: dark }}
-[data-theme=paper] {{ color-scheme: light; background: #f7f5f0; color: #1c1917 }}</style></head>
-<body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))">{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
+[data-theme=paper] {{ color-scheme: light; background: #f7f5f0; color: #1c1917 }}
+body.native-nav nav.main {{ display: none }}</style></head>
+<body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))">{top_navigation() if scripts else ""}{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
 
 
 def multipart_files(content_type, body):  # (filename, bytes, content type) of each file part
@@ -430,7 +440,9 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in headers:
             self.send_header(k, v)
         if body and type.startswith("text/html"):  # the Theme, as CC's layout renders it from the cookie
-            body = body.replace(b"<body ", f'<body data-theme="{self.cookies.get("theme", "default")}" '.encode(), 1)
+            # The token hides the web's top navigation in the app only; an older build keeps it (ADR 0010).
+            token = 'class="native-nav" ' if "CC-iOS native-nav/" in self.headers.get("User-Agent", "") else ""
+            body = body.replace(b"<body ", f'<body {token}data-theme="{self.cookies.get("theme", "default")}" '.encode(), 1)
         if body:
             self.send_header("Content-Type", type)
         self.send_header("Content-Length", str(len(body)))
@@ -482,6 +494,14 @@ class Handler(BaseHTTPRequestHandler):
         if (m := re.fullmatch(r"/__jump_menu/(on|off)", url.path)):
             jump_menu[0] = m[1] == "on"
             return self.send(200, f"jump menu {m[1]}\n".encode(), "text/plain")
+        if url.path == "/__nav":
+            nav.clear()
+            nav.update(NAV)
+            for path in query.get("add", []):
+                nav[path] = path.strip("/").capitalize() or "Projects"
+            for path in query.get("drop", []):
+                nav.pop(path, None)
+            return self.send(200, f"nav: {', '.join(nav)}\n".encode(), "text/plain")
         if url.path == "/__logout":
             with tokens_lock:
                 tokens.clear()

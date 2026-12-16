@@ -24,7 +24,7 @@ public enum PushTarget: Equatable, Sendable {
     }
 
     /// What a tap on the Needs-you Card opens (NC-6, approved 2026-12-16): the Needs you tab, whatever the top entry is.
-    public static let cardTap = PushTarget.page(TabArea.needsYou.rootPath)
+    public static let cardTap = PushTarget.page(AppTab.needsYouPath)
 
     /// From a `cc-ios://open` link's `path`.
     public init(path: String?) {
@@ -63,11 +63,11 @@ public enum PushTarget: Equatable, Sendable {
         return url.absoluteURL
     }
 
-    /// AP-8: what a new Tab Bar, which starts on the first tab's root (Needs you), routes to: the waiting target, else
-    /// where the login landed. The dashboard (`/`) is routed, since Projects is not the first tab.
-    public static func routeAfterStart(pending: PushTarget?, landed: URL?, base: URL) -> URL? {
+    /// AP-8: what a new Tab Bar, which starts on the first tab's root, routes to: the waiting target, else where the
+    /// login landed. Nothing when that is the first tab's root itself (`firstTab`, its path).
+    public static func routeAfterStart(pending: PushTarget?, landed: URL?, base: URL, firstTab: String) -> URL? {
         guard let url = pending.map({ $0.url(base: base) }) ?? landed,
-              TabArea.root(of: url.path()) != TabArea.allCases.first else { return nil }
+              [AppTab(path: firstTab, title: "")].root(of: url.path()) == nil else { return nil }
         return url
     }
 }

@@ -53,10 +53,10 @@ struct PushTargetTests {
     @Test func cardTapOpensTheNeedsYouTabWhateverTheTopPath() {
         #expect(PushTarget.cardTap == .page("/needs_you"))
         #expect(PushTarget(deepLink: PushTarget.cardTap.deepLink) == .page("/needs_you"))
-        #expect(TabArea(path: "/needs_you") == .needsYou)
+        #expect(AppTab.initial.home(for: "/needs_you").path == "/needs_you")
         // a waiting card tap (cold start, behind the Access login) routes nothing extra: it is the first tab's root
         let base = URL(string: "https://cc.grekko.de/")!
-        #expect(PushTarget.routeAfterStart(pending: PushTarget.cardTap, landed: nil, base: base) == nil)
+        #expect(PushTarget.routeAfterStart(pending: PushTarget.cardTap, landed: nil, base: base, firstTab: "/needs_you") == nil)
     }
 
     @Test func cardPath() {
@@ -79,20 +79,20 @@ struct WaitingPushTargetTests {
     let other = URL(string: "https://cc.grekko.de/projects/2")!
 
     @Test func pendingWinsOverLanded() {
-        #expect(PushTarget.routeAfterStart(pending: .page("/projects/1"), landed: other, base: base) == project)
-        #expect(PushTarget.routeAfterStart(pending: nil, landed: other, base: base) == other)
+        #expect(PushTarget.routeAfterStart(pending: .page("/projects/1"), landed: other, base: base, firstTab: "/needs_you") == project)
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: other, base: base, firstTab: "/needs_you") == other)
     }
 
     @Test func theFirstTabsRootRoutesNothing() {
         let needsYou = URL(string: "https://cc.grekko.de/needs_you")!
-        #expect(PushTarget.routeAfterStart(pending: nil, landed: needsYou, base: base) == nil)
-        #expect(PushTarget.routeAfterStart(pending: .page("/needs_you?x=1"), landed: other, base: base) == nil)
-        #expect(PushTarget.routeAfterStart(pending: nil, landed: nil, base: base) == nil)
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: needsYou, base: base, firstTab: "/needs_you") == nil)
+        #expect(PushTarget.routeAfterStart(pending: .page("/needs_you?x=1"), landed: other, base: base, firstTab: "/needs_you") == nil)
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: nil, base: base, firstTab: "/needs_you") == nil)
     }
 
     @Test func theDashboardIsRoutedSinceProjectsIsNotFirst() {
         let dashboard = URL(string: "https://cc.grekko.de/")!
-        #expect(PushTarget.routeAfterStart(pending: nil, landed: dashboard, base: base) == dashboard)
-        #expect(PushTarget.routeAfterStart(pending: .dashboard, landed: URL(string: "https://cc.grekko.de/needs_you")!, base: base) == dashboard)
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: dashboard, base: base, firstTab: "/needs_you") == dashboard)
+        #expect(PushTarget.routeAfterStart(pending: .dashboard, landed: URL(string: "https://cc.grekko.de/needs_you")!, base: base, firstTab: "/needs_you") == dashboard)
     }
 }

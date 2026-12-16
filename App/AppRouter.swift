@@ -13,6 +13,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     private var tabBar: TabBarController?
     private var pending: PushTarget?
     private var submitting: Visitable?
+    private var preloader = TabPreloader()
     /// FormComponent's success haptic, waiting for the redirect that closed its sheet: on a redirect out of a sheet,
     /// Hotwire dismisses the sheet first and routes the redirect after (Navigator.session(_:didProposeVisit:)).
     var onSheetAnswer: ((URL) -> Void)?
@@ -45,12 +46,31 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     }
 
     private func startTabBar(landedAt landed: URL? = nil) {
-        let tabBar = TabBarController(navigatorDelegate: self)
+        preloader = TabPreloader()
+        let tabBar = TabBarController(AppTab.stored(in: .standard), navigatorDelegate: self)
         self.tabBar = tabBar
         window?.rootViewController = tabBar
-        tabBar.load()
         // `pending` stays until a page has loaded signed in: if Access takes over first, the next Tab Bar opens it.
-        if let target = PushTarget.routeAfterStart(pending: pending, landed: landed, base: AppConfig.base) { tabBar.show(target) }
+        if let target = PushTarget.routeAfterStart(pending: pending, landed: landed, base: AppConfig.base,
+                                                   firstTab: tabBar.appTabs[0].path) { tabBar.show(target) }
+        tabBar.startSelected()  // the first tab, unless the target already gave its tab a page
+    }
+
+    /// The page's top navigation (TB-19): another list rebuilds the Tab Bar and is stored.
+    func tabsArrived(_ body: Any) {
+        guard let tabBar, let tabs = AppTab.list(message: body, base: AppConfig.base), tabs != tabBar.appTabs else { return }
+        AppTab.store(tabs, in: .standard)
+        tabBar.update(tabs)
+        tabBar.startSelected()
+        preloadNext()
+    }
+
+    /// TB-20: the next unloaded tab loads in the background.
+    private func preloadNext() {
+        guard let tabBar, let path = preloader.next(tabs: tabBar.appTabs, selected: tabBar.selectedPath,
+                                                    loaded: tabBar.loadedPaths) else { return }
+        log.info("Preloading tab \(path, privacy: .public)")
+        tabBar.preload(path)
     }
 
     /// Back after half a minute away (spec SB-22): the visible page reloads in place, which Turbo morphs, under its
@@ -80,10 +100,10 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         }
         HomeScreenActions.noteVisit(proposal.url)
         // TB-3: a link to a tab's root switches to that tab.
-        if let tabBar, let from = tabBar.area(of: navigator),
-           let area = TabArea.switchTarget(path: proposal.url.path(), clearAll: proposal.presentation == .clearAll, from: from,
-                                           stackEmpty: navigator.rootViewController.viewControllers.isEmpty) {
-            tabBar.showRoot(area, from: navigator)
+        if let tabBar, let from = tabBar.path(of: navigator),
+           let tab = tabBar.appTabs.switchTarget(path: proposal.url.path(), clearAll: proposal.presentation == .clearAll,
+                                                 from: from, stackEmpty: navigator.rootViewController.viewControllers.isEmpty) {
+            tabBar.showRoot(tab, from: navigator)
             return .reject
         }
         if [.clearAll, .refresh].contains(proposal.presentation) {
@@ -98,10 +118,12 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// A page rendered in a Hotwire web view (`PageViewController`): the only sign of a signed-in load (SB-7). Hotwire's
     /// `requestDidFinish` also fires for a visit that was cancelled or failed (a cold boot redirected to Access, or one a
     /// deep link's route cancels) with a Command Center URL, so it asked for notifications before sign-in.
-    func pageDidRender(at url: URL) {
+    func pageDidRender(at url: URL, from controller: UIViewController) {
         log.info("Page rendered: \(url.absoluteString, privacy: .public)")
         targetSettled()
         Registrar.shared.signedInPageLoaded()
+        preloader.pageRendered(in: tabBar?.path(of: controller))
+        preloadNext()
     }
 
     /// AP-8: `open` or `startTabBar` routed the waiting target. Once a page of this Tab Bar renders or fails (404, 5xx, offline), the
@@ -127,7 +149,15 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
         log.info("Page failed: \(error.localizedDescription, privacy: .public)")
         targetSettled()
-        ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler)
+        let failed = tabBar?.path(of: visitable.visitableViewController)
+        preloader.visitFailed(in: failed)
+        ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler.map { retry in
+            { [weak self] in
+                self?.preloader.visitStarted(in: failed)  // no preload next to the retry
+                retry()
+            }
+        })
+        preloadNext()
     }
 }
 
