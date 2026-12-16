@@ -47,6 +47,7 @@ def bridge_js():  # its bare `@hotwired/stimulus` import pointed at our copy, so
 # with `destructive` as the Command Center's carry it. Controllers load only in the app (`shouldLoad`: the user agent).
 BRIDGE_CONTROLLERS = b"""import { Application } from "/stimulus.js"
 import { BridgeComponent, BridgeElement } from "/bridge.js"
+import { Controller } from "/stimulus.js"
 
 class FormController extends BridgeComponent {
   static component = "form"
@@ -134,6 +135,23 @@ class JumpMenuController extends BridgeComponent {
   }
 }
 app.register("bridge--jump-menu", JumpMenuController)
+
+// The Command Center's copy_controller.js: a Needs you card's "Copy the command" (merge b1a2cecb).
+class CopyController extends Controller {
+  static targets = ["source"]
+  async copy(event) {
+    const button = event.currentTarget
+    try {
+      await navigator.clipboard.writeText(this.sourceTarget.textContent.trim())
+      button.textContent = "Copied"
+    } catch {
+      getSelection().selectAllChildren(this.sourceTarget)
+      button.textContent = "Copy failed"
+    }
+    setTimeout(() => button.textContent = "Copy", 2000)
+  }
+}
+app.register("copy", CopyController)
 """
 BRIDGE_CSS = """<style>[data-bridge-components~=form] [data-controller~=bridge--form] [type=submit],
 [data-bridge-components~=menu] .worker-drawer, [data-bridge-components~=composer] [data-controller~=bridge--composer], html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
@@ -203,10 +221,13 @@ ASKS = {"k1": ("1", "Look at the Backlog page.", "Two Work Items wait there.\nSo
 closed = set()  # closed entry keys, "applied12" (acknowledged), "car5" (decided)
 
 
-# The Needs you page (Command Center NeedsYou::EntriesController#index): entries of two Sessions, the second an options card.
+# The Needs you page (Command Center NeedsYou::EntriesController#index): entries of two Sessions, the second an options card,
+# the third a command only the Main Operator can run (Copy and Decline only).
 # A button answers with a 303 back to /needs_you, as the page's forms do; a restart reopens the entries.
 NY_ENTRIES = {"n1": ("1", "Which merge first?", ["(a) the app", "(b) the server"]),
-              "n2": ("worker7", "Which database?", ["Postgres", "SQLite"])}
+              "n2": ("worker7", "Which database?", ["Postgres", "SQLite"]),
+              "n3": ("worker7", "Install the printer driver.", [])}
+NY_RUN = ("/Users/me/scm/headacy", "sudo installer -pkg driver.pkg -target /")  # n3's (directory, command)
 NY_HEADINGS = {"1": "Command Center iOS · Orchestrator", "worker7": "Headacy · Worker add-csv-export"}
 ny_closed = set()
 
@@ -222,7 +243,12 @@ def needs_you_page():
             _, sentence, options = NY_ENTRIES[k]
             btn = lambda label, aria: (f'<form method="post" action="/needs_you/{k}" style="display:inline">'
                                                 f'<button aria-label="{aria}" style="min-width:44px;min-height:44px">{label}</button></form> ')
-            if k == "n1":  # a recommendation: Go with, Decline
+            if k == "n3":  # a command: its `cd <dir> && <command>` with Copy, and Decline only
+                run_dir, run = NY_RUN
+                buttons = (f'<div data-controller="copy"><code data-copy-target="source" style="white-space:pre-wrap;word-break:break-all">{html.escape(f"cd {run_dir} && {run}")}</code> '
+                           '<button type="button" data-action="copy#copy" aria-label="Copy the command" style="min-width:44px;min-height:44px">Copy</button></div>'
+                           + btn("Decline", html.escape(f"Decline to run: {run}")))
+            elif k == "n1":  # a recommendation: Go with, Decline
                 buttons = (btn("Go with (a)", f"Go with the recommendation: {options[0]}")
                            + btn("Decline", f"Decline the recommendation: {options[0]}"))
             else:  # an options card: one Pick per option, Decline every option
