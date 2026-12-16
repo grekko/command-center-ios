@@ -1,12 +1,13 @@
 import Foundation
 
-/// The Tab Bar's three tabs, left to right (spec tab-bar.md).
+/// The Tab Bar's four tabs, left to right (spec tab-bar.md).
 public enum TabArea: String, CaseIterable, Sendable {
-    case projects, chats, settings
+    case needsYou, projects, chats, settings
 
     /// The page the tab starts on; a link to it switches to the tab (TB-3).
     public var rootPath: String {
         switch self {
+        case .needsYou: "/needs_you"
         case .projects: "/"
         case .chats: "/chats"
         case .settings: "/settings"
@@ -20,7 +21,7 @@ public enum TabArea: String, CaseIterable, Sendable {
         return allCases.first { $0.rootPath == bare }
     }
 
-    /// The tab an entry point from outside the app opens `path` in (TB-7): chats in Chats, Log and Map in Settings,
+    /// The tab an entry point from outside the app opens `path` in (TB-7): the Needs you page in Needs you, chats in Chats, Log and Map in Settings,
     /// every other page in Projects.
     public init(path: String) {
         let bare = Self.bare(path)

@@ -20,6 +20,7 @@
     "push.approve.failed.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@. Open to approve it in the app." } } } },
     "push.approve.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Approve didn't go through" } } } },
     "tab.chats" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Chats" } } } },
+    "tab.needs-you" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Needs you" } } } },
     "tab.projects" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Projects" } } } },
     "tab.settings" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } } } },
     "shortcut.new-task" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "＋ Change Request" } } } }

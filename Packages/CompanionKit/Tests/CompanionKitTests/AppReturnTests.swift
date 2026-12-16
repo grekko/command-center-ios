@@ -74,8 +74,8 @@ struct AppReturnTests {
 
 @Suite("Home Screen Actions (SB-24)")
 struct HomeScreenActionTests {
-    @Test func needsYouOpensTheDashboard() {
-        #expect(HomeScreenAction.target(type: HomeScreenAction.needsYou.rawValue, projectID: 3) == .dashboard)
+    @Test func needsYouOpensTheNeedsYouPage() {
+        #expect(HomeScreenAction.target(type: HomeScreenAction.needsYou.rawValue, projectID: 3) == .page("/needs_you"))
     }
 
     @Test func newTaskOpensTheLastProjectsTask() {

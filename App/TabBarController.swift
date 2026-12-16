@@ -2,8 +2,8 @@ import CompanionKit
 @preconcurrency import HotwireNative
 import UIKit
 
-/// The Tab Bar (spec tab-bar.md, ADR 0009): Projects, Chats, Settings, one Navigator each. Tabs load when first
-/// selected, so only Projects meets the Access login at launch.
+/// The Tab Bar (spec tab-bar.md, ADR 0009): Needs you, Projects, Chats, Settings, one Navigator each. Tabs load when first
+/// selected, so only Needs you (the first) meets the Access login at launch.
 @MainActor
 final class TabBarController: HotwireTabBarController {
     /// When each tab was last left, for TB-11.
@@ -23,7 +23,7 @@ final class TabBarController: HotwireTabBarController {
         load(tabs)
     }
 
-    var selectedArea: TabArea { selectedTab.flatMap { TabArea(rawValue: $0.identifier) } ?? .projects }
+    var selectedArea: TabArea { selectedTab.flatMap { TabArea(rawValue: $0.identifier) } ?? .needsYou }
 
     func navigator(_ area: TabArea) -> Navigator? { hotwireTabs[area].flatMap { navigator(for: $0) } }
 
@@ -82,6 +82,7 @@ final class TabBarController: HotwireTabBarController {
 extension TabArea {
     var title: String {
         switch self {
+        case .needsYou: String(localized: "tab.needs-you", defaultValue: "Needs you")
         case .projects: String(localized: "tab.projects", defaultValue: "Projects")
         case .chats: String(localized: "tab.chats", defaultValue: "Chats")
         case .settings: String(localized: "tab.settings", defaultValue: "Settings")
@@ -96,6 +97,7 @@ extension TabArea {
 
     var symbol: String {
         switch self {
+        case .needsYou: "bell.badge"
         case .projects: "folder"
         case .chats: "bubble.left.and.bubble.right"
         case .settings: "gearshape"
