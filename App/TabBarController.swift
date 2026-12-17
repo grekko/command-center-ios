@@ -77,6 +77,10 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
     /// An entry point from outside the app (TB-7): its tab, then the page pushed there (or a sheet by its rule).
     func show(_ url: URL) {
+        // A sheet open in any tab closes first. The target's stack can't do that: it closes only its own modal.
+        guard presentedViewController == nil else {
+            return dismiss(animated: false) { [weak self] in self?.show(url) }
+        }
         let tab = appTabs.home(for: url.path())
         if appTabs.root(of: url.path()) != nil { return showRoot(tab) }
         select(tab.path)

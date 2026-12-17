@@ -32,6 +32,12 @@ struct AppTabTests {
         #expect(list == [AppTab(path: "/chats", title: "Chats")])
     }
 
+    @Test func dropsATrailingSlashButNotTheRootItself() {
+        let list = AppTab.list(message: message([("Projects", "https://cc.grekko.de/"), ("Log", "https://cc.grekko.de/log/"),
+                                                 ("Again", "https://cc.grekko.de/log")]), base: webBase)
+        #expect(list?.map(\.path) == ["/", "/log"])
+    }
+
     @Test func aPageWithoutTheNavigationChangesNothing() {
         #expect(AppTab.list(message: message([]), base: webBase) == nil)
         #expect(AppTab.list(message: "nonsense", base: webBase) == nil)
@@ -69,6 +75,14 @@ struct AppTabTests {
                       ("/chats", "/chats"), ("/log?project=1", "/settings"), ("/map", "/settings")])
     func entryPointsOpenInTheirTab(path: String, tab: String) {
         #expect(tabs.home(for: path).path == tab)
+    }
+
+    @Test func aChangedListChangesWhatIsARootAndWhatSwitches() {
+        let changed = [tabs[0], tabs[1], tabs[3], AppTab(path: "/log", title: "Log")]
+        #expect(changed.root(of: "/log")?.path == "/log")
+        #expect(changed.switchTarget(path: "/log", clearAll: false, from: "/settings", stackEmpty: false)?.path == "/log")
+        #expect(changed.root(of: "/chats") == nil)
+        #expect(changed.switchTarget(path: "/chats", clearAll: false, from: "/", stackEmpty: false) == nil)
     }
 
     @Test func aTabAddedByTheWebTakesItsOwnPage() {

@@ -64,10 +64,10 @@ public enum PushTarget: Equatable, Sendable {
     }
 
     /// AP-8: what a new Tab Bar, which starts on the first tab's root, routes to: the waiting target, else where the
-    /// login landed. Nothing when that is the first tab's root itself (`firstTab`, its path).
-    public static func routeAfterStart(pending: PushTarget?, landed: URL?, base: URL, firstTab: String) -> URL? {
+    /// login landed. Nothing when that is the root of the first of `tabs` itself.
+    public static func routeAfterStart(pending: PushTarget?, landed: URL?, base: URL, tabs: [AppTab]) -> URL? {
         guard let url = pending.map({ $0.url(base: base) }) ?? landed,
-              [AppTab(path: firstTab, title: "")].root(of: url.path()) == nil else { return nil }
+              tabs.root(of: url.path()) != tabs.first else { return nil }
         return url
     }
 }

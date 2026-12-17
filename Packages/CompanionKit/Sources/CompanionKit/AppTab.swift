@@ -28,12 +28,18 @@ public struct AppTab: Hashable, Codable, Sendable {
             guard let title = (link["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
                   let url = (link["href"] as? String).flatMap(URL.init(string:)), LinkPolicy.sameOrigin(url, base)
             else { return nil }
-            let path = url.path().isEmpty ? "/" : url.path()
+            let path = normalized(url.path())
             // `//…` would resolve to another host.
             guard !path.hasPrefix("//"), seen.insert(path).inserted else { return nil }
             return AppTab(path: path, title: title)
         }
         return tabs.isEmpty ? nil : tabs
+    }
+
+    /// Without a trailing slash, `/` itself apart; the bare base URL's empty path is `/`.
+    fileprivate static func normalized(_ path: String) -> String {
+        if path.isEmpty { return "/" }
+        return path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
     }
 
     /// The list the last page had, so the Tab Bar is complete before the first page loads.
@@ -55,8 +61,7 @@ public struct AppTab: Hashable, Codable, Sendable {
 extension [AppTab] {
     /// The tab whose root `path` is (a query or a trailing slash ignored), nil for any other page.
     public func root(of path: String) -> AppTab? {
-        var bare = bare(path)
-        if bare.count > 1, bare.hasSuffix("/") { bare.removeLast() }
+        let bare = AppTab.normalized(bare(path))
         return first { $0.path == bare }
     }
 

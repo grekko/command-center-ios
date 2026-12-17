@@ -23,6 +23,9 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         startTabBar()
     }
 
+    /// The Tab Bar's tabs.
+    var appTabs: [AppTab] { tabBar?.appTabs ?? AppTab.initial }
+
     func open(_ target: PushTarget) {
         if case .external(let url) = target {
             UIApplication.shared.open(url)
@@ -52,7 +55,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         window?.rootViewController = tabBar
         // `pending` stays until a page has loaded signed in: if Access takes over first, the next Tab Bar opens it.
         if let target = PushTarget.routeAfterStart(pending: pending, landed: landed, base: AppConfig.base,
-                                                   firstTab: tabBar.appTabs[0].path) { tabBar.show(target) }
+                                                   tabs: tabBar.appTabs) { tabBar.show(target) }
         tabBar.startSelected()  // the first tab, unless the target already gave its tab a page
     }
 

@@ -44,7 +44,7 @@ final class JumpMenuComponent: BridgeComponent {
                 },
             ]))
             // NV-30: on Chats the menu opens an Orchestrator's chat (NV-29), not a card.
-            let onChats = URL(string: delegate?.location ?? "")?.path.hasPrefix("/chats") == true
+            let onChats = URL(string: delegate?.location ?? "")?.path == "/chats"
             button.accessibilityLabel = onChats
                 ? String(localized: "jumpMenu.button.chats", defaultValue: "Open Orchestrator Chat")
                 : String(localized: "jumpMenu.button", defaultValue: "Jump to Project")

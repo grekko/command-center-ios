@@ -69,7 +69,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // TB-6: every page but a tab's root hides the Tab Bar when pushed, as in Messages.
         Hotwire.config.defaultViewController = { url in
             let page = PageViewController(url: url)
-            page.hidesBottomBarWhenPushed = AppTab.stored(in: .standard).root(of: url.path()) == nil
+            page.hidesBottomBarWhenPushed = AppRouter.shared.appTabs.root(of: url.path()) == nil
             return page
         }
         Hotwire.config.defaultNavigationController = { MainActor.assumeIsolated { TabNavigationController() } }
