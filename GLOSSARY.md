@@ -35,8 +35,12 @@ One of the two entries a long press on the Companion App's icon offers: "Needs y
 _Avoid_: quick action (ambiguous with Card Action), shortcut
 
 **Tab Bar**:
-The Companion App's bar at the bottom with four tabs, left to right: Needs you (the Command Center's Needs you page, `/needs_you`), Projects (the dashboard), Chats (every live Session Chat) and Settings (what Dashboard Settings holds). Each tab keeps its own stack of pages; a link to another tab's root page switches to that tab.
+The Companion App's bar at the bottom, one tab per link of the Top Navigation, today four, left to right: Needs you (the Command Center's Needs you page, `/needs_you`), Projects (the dashboard), Chats (every live Session Chat) and Settings (what Dashboard Settings holds). Each tab keeps its own stack of pages; a link to another tab's root page switches to that tab.
 _Avoid_: menu, navigation bar (the bar at the top), sidebar
+
+**Top Navigation**:
+The Command Center's `nav.main`, whose direct links are the Companion App's tabs: title and page, in order. Hidden in the app, which draws the Tab Bar from it.
+_Avoid_: navigation bar (the app's bar at the top), menu
 
 **Jump Menu**:
 The native menu at the top right of the dashboard in the Projects tab and of the Chats page in the Chats tab (Bridge Component `jump-menu`). On the dashboard it lists every Project card, and a tap scrolls to that card; on Chats it lists every Project whose Orchestrator runs, and a tap opens that Orchestrator's Session Chat.

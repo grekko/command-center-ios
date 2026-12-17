@@ -108,8 +108,7 @@ Recorded defaults.
 | `jumpMenu.button.chats` | Open Orchestrator Chat | The Jump Menu's button on Chats, for VoiceOver (NV-30; added 2026-12-10, approved 2026-12-10) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
-| `tab.projects`, `tab.chats`, `tab.settings` | Projects, Chats, Settings | The Tab Bar's titles (approved 2026-12-10) |
-| `tab.needs-you` | Needs you | The Needs you tab's title (awaiting approval, 2026-12-16) |
+| Tab titles | the web's link texts; before the first page: Needs you, Projects, Chats, Settings | The Tab Bar (TB-19; the four approved as app copy on 2026-12-10, Needs you awaiting approval since 2026-12-16) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation
@@ -159,3 +158,5 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-12-14: NC-24, the Card's texts `.privacySensitive()`, provisional until the device test (ADR 0006 amendment, Handoff #1863).
 
 2026-12-16: the app catches up with the Command Center's Needs you page (`GET /needs_you`, merge `c734bd50`; Handoff #1923): it is the root of a new first tab "Needs you" (`tab-bar.md`, TB-18; the Main Operator's decision of 2026-12-16), and the Home Screen Action "Needs you" opens it (SB-24, TB-7) instead of the dashboard. Title `tab.needs-you` awaiting approval.
+
+2026-12-16: the Tab Bar follows the Depot-App's pattern (the Main Operator's decision for all their companion apps): tabs read from the Command Center's `nav.main` (`tab-bar.md`, TB-19, TB-20; ADR 0010; glossary **Top Navigation**). No fixed last tab and no ☰ (Needs you entry fl1g); the web lists Needs you first, and the app opens on the first tab (j5jn). The Command Center's part goes as a Handoff.

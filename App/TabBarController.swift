@@ -1,64 +1,130 @@
 import CompanionKit
 @preconcurrency import HotwireNative
 import UIKit
+import WebKit
 
-/// The Tab Bar (spec tab-bar.md, ADR 0009): Needs you, Projects, Chats, Settings, one Navigator each. Tabs load when first
-/// selected, so only Needs you (the first) meets the Access login at launch.
+/// The Tab Bar (spec tab-bar.md, ADR 0009, ADR 0010): one tab per link of the Command Center's top navigation, each
+/// with its own Navigator. Only the selected tab loads at launch, so a cold start meets the Access login once; the
+/// others preload after it (`TabPreloader`). Not Hotwire's `HotwireTabBarController`: it fixes its tabs at creation.
 @MainActor
-final class TabBarController: HotwireTabBarController {
-    /// When each tab was last left, for TB-11.
-    private var leftAt: [TabArea: Date] = [:]
-    private var hotwireTabs: [TabArea: HotwireTab] = [:]
+final class TabBarController: UITabBarController, UITabBarControllerDelegate {
+    private(set) var appTabs: [AppTab] = []  // `tabs` is UIKit's
+    private(set) var navigators: [String: Navigator] = [:]  // by the tab's path
+    /// When each tab was last left or preloaded, for TB-11.
+    private var leftAt: [String: Date] = [:]
+    private unowned let navigatorDelegate: NavigatorDelegate
 
-    init(navigatorDelegate: NavigatorDelegate) {
-        super.init(navigatorDelegate: navigatorDelegate, lazyLoadTabs: true)
+    init(_ appTabs: [AppTab], navigatorDelegate: NavigatorDelegate) {
+        self.navigatorDelegate = navigatorDelegate
+        super.init(nibName: nil, bundle: nil)
+        mode = .tabBar  // no sidebar on iPad
+        update(appTabs)
     }
 
-    func load() {
-        let tabs = TabArea.allCases.map { area in
-            HotwireTab(id: area.rawValue, title: area.title, image: UIImage(systemName: area.symbol),
-                       url: area.startURL)
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// `read` is the page's top navigation (TB-19). A path that stays keeps its tab, Navigator and page, and stays
+    /// selected if it was; when the selected one is gone the first tab is selected. The caller starts the selected tab.
+    /// ponytail: at most five tabs fit the iPhone before iOS's "More" list, which doesn't show a Navigator's page;
+    /// handle more when the web gets a sixth link.
+    func update(_ read: [AppTab]) {
+        let selected = selectedTab?.identifier
+        // UIKit reports a selection while the tabs change: that must not start a tab before the router has routed.
+        delegate = nil
+        defer { delegate = self }
+        appTabs = read
+        navigators = Dictionary(uniqueKeysWithValues: read.map { ($0.path, navigators[$0.path] ?? makeNavigator($0)) })
+        tabs = read.map { tab in
+            let navigator = navigators[tab.path]!
+            let item = tabs.first { $0.identifier == tab.path }
+                ?? UITab(title: tab.title, image: UIImage(systemName: tab.symbol), identifier: tab.path) { _ in
+                    navigator.rootViewController
+                }
+            item.title = tab.title
+            return item
         }
-        hotwireTabs = Dictionary(uniqueKeysWithValues: zip(TabArea.allCases, tabs))
-        load(tabs)
+        selectedTab = tabs.first { $0.identifier == selected } ?? tabs.first
     }
 
-    var selectedArea: TabArea { selectedTab.flatMap { TabArea(rawValue: $0.identifier) } ?? .needsYou }
+    private func makeNavigator(_ tab: AppTab) -> Navigator {
+        let navigator = Navigator(configuration: .init(name: tab.path, startLocation: tab.url(base: AppConfig.base)),
+                                  delegate: navigatorDelegate)
+        (navigator.rootViewController as? TabNavigationController)?.modal = navigator.modalRootViewController
+        return navigator
+    }
 
-    func navigator(_ area: TabArea) -> Navigator? { hotwireTabs[area].flatMap { navigator(for: $0) } }
+    var selectedPath: String { selectedTab?.identifier ?? appTabs[0].path }
 
-    func area(of navigator: Navigator) -> TabArea? { TabArea.allCases.first { self.navigator($0) === navigator } }
+    var activeNavigator: Navigator { navigators[selectedPath]! }
+
+    /// The path of the tab `navigator` belongs to.
+    func path(of navigator: Navigator) -> String? {
+        navigators.first { $0.value === navigator }?.key
+    }
+
+    /// The path of the tab whose navigation stack holds `controller`; nil for a sheet's page.
+    func path(of controller: UIViewController) -> String? {
+        navigators.first { $0.value.rootViewController.viewControllers.contains(controller) }?.key
+    }
+
+    /// Tabs that already have a page (shown, routed or preloading).
+    var loadedPaths: Set<String> {
+        Set(navigators.filter { !$0.value.rootViewController.viewControllers.isEmpty }.keys)
+    }
 
     /// An entry point from outside the app (TB-7): its tab, then the page pushed there (or a sheet by its rule).
     func show(_ url: URL) {
-        let area = TabArea(path: url.path())
-        if TabArea.root(of: url.path()) == area { return showRoot(area) }
-        select(area)
-        navigator(area)?.route(url)
+        // A sheet open in any tab closes first. The target's stack can't do that: it closes only its own modal.
+        guard presentedViewController == nil else {
+            return dismiss(animated: false) { [weak self] in self?.show(url) }
+        }
+        let tab = appTabs.home(for: url.path())
+        if appTabs.root(of: url.path()) != nil { return showRoot(tab) }
+        select(tab.path)
+        navigators[tab.path]?.route(url)
     }
 
     /// A link to a tab's root (TB-3): that tab, back at its root, reloaded. A sheet over `source`'s tab closes first.
-    func showRoot(_ area: TabArea, from source: Navigator? = nil) {
-        if let source, source !== navigator(area) { source.rootViewController.dismiss(animated: true) }
-        guard let navigator = navigator(area) else { return }
+    func showRoot(_ tab: AppTab, from source: Navigator? = nil) {
+        guard let navigator = navigators[tab.path] else { return }
+        if let source, source !== navigator { source.rootViewController.dismiss(animated: true) }
         let started = !navigator.rootViewController.viewControllers.isEmpty
-        select(area)
+        select(tab.path)
         if started { navigator.clearAll(animated: true) }
     }
 
-    private func select(_ area: TabArea) {
-        if area != selectedArea {
-            willSwitch(to: area)
-            selectedTab = tabs.first { $0.identifier == area.rawValue }
+    /// Starts the tab with its root page if it has none yet.
+    private func start(_ path: String) {
+        guard let navigator = navigators[path], navigator.rootViewController.viewControllers.isEmpty else { return }
+        navigator.start()
+    }
+
+    func startSelected() {
+        start(selectedPath)
+    }
+
+    /// In the background. It counts as shown now, so TB-11 reloads it when they open it half a minute later or more.
+    func preload(_ path: String) {
+        leftAt[path] = Date()
+        start(path)
+    }
+
+    private func select(_ path: String) {
+        if path != selectedPath {
+            willSwitch(to: path)
+            selectedTab = tab(forIdentifier: path)
         }
-        navigator(area)?.start() // only loads a tab that never did
+        start(path)
     }
 
     /// TB-11: a tab left half a minute ago or longer reloads its visible page as it comes back.
-    private func willSwitch(to area: TabArea) {
+    private func willSwitch(to path: String) {
         let now = Date()
-        leftAt[selectedArea] = now
-        if let left = leftAt[area], now.timeIntervalSince(left) >= AppReturn.refreshAfter, let navigator = navigator(area) {
+        leftAt[selectedPath] = now
+        if let left = leftAt[path], now.timeIntervalSince(left) >= AppReturn.refreshAfter, let navigator = navigators[path] {
             AppRouter.shared.refreshVisiblePage(of: navigator)
         }
     }
@@ -66,41 +132,71 @@ final class TabBarController: HotwireTabBarController {
     // MARK: UITabBarControllerDelegate
 
     /// TB-4: the selected tab tapped again scrolls its root to the top (pushed pages hide the Tab Bar, TB-6).
-    @objc(tabBarController:shouldSelectTab:)
     func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
-        guard let area = TabArea(rawValue: tab.identifier), let navigator = navigator(area) else { return true }
-        guard area == selectedArea else {
-            willSwitch(to: area)
+        guard let navigator = navigators[tab.identifier] else { return true }
+        guard tab.identifier == selectedPath else {
+            willSwitch(to: tab.identifier)
             return true
         }
         let scrollView = navigator.session.webView.scrollView
         scrollView.setContentOffset(CGPoint(x: 0, y: -scrollView.adjustedContentInset.top), animated: true)
         return false
     }
+
+    func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
+        startSelected()
+    }
 }
 
-extension TabArea {
-    var title: String {
-        switch self {
-        case .needsYou: String(localized: "tab.needs-you", defaultValue: "Needs you")
-        case .projects: String(localized: "tab.projects", defaultValue: "Projects")
-        case .chats: String(localized: "tab.chats", defaultValue: "Chats")
-        case .settings: String(localized: "tab.settings", defaultValue: "Settings")
+/// Every Navigator's stack. Hotwire calls `dismiss` on a stack at every visit to close the modal it may have presented;
+/// UIKit hands that to whoever presents, so a tab preloading in the background would close the sheet the selected tab
+/// has open (seen in the Depot-App, its ADR 0010). So a main stack closes only its own modal.
+final class TabNavigationController: HotwireNavigationController {
+    /// The Navigator's modal stack (`modalRootViewController`); nil on a modal stack, which dismisses as ever (UIKit
+    /// sends it the dismissal of an alert or menu over a sheet).
+    weak var modal: UIViewController?
+
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        if let modal, presentedViewController !== modal {
+            completion?()
+            return
+        }
+        super.dismiss(animated: flag, completion: completion)
+    }
+}
+
+/// Posts the Command Center's top navigation links, the tabs (TB-19), after every Turbo render: `turbo:load` (a visit)
+/// and `turbo:morph` (a same-page refresh). `textContent`, since the web hides `nav.main` in the app.
+@MainActor
+enum TopNavigation {
+    static let name = "topNavigation"
+
+    static let script = WKUserScript(source: """
+        (() => {
+          const post = () => window.webkit.messageHandlers.\(name).postMessage({
+            tabs: [...document.querySelectorAll("nav.main > a")].map(a => ({ title: a.textContent, href: a.href }))
+          })
+          document.addEventListener("turbo:load", post)
+          document.addEventListener("turbo:morph", post)
+        })()
+        """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+
+    final class Messages: NSObject, WKScriptMessageHandler {
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            MainActor.assumeIsolated { AppRouter.shared.tabsArrived(message.body) }
         }
     }
+}
 
-    /// Projects starts at the bare base URL, as the single Navigator did: `/` matches the `clear_all` rule, which
-    /// shows nothing on an empty stack.
-    var startURL: URL {
-        self == .projects ? AppConfig.base : URL(string: rootPath, relativeTo: AppConfig.base)!.absoluteURL
-    }
-
+extension AppTab {
+    /// The page has no symbol: the app's own for the known tabs, one neutral symbol for any other (ADR 0010).
     var symbol: String {
-        switch self {
-        case .needsYou: "bell.badge"
-        case .projects: "folder"
-        case .chats: "bubble.left.and.bubble.right"
-        case .settings: "gearshape"
+        switch path {
+        case Self.needsYouPath: "bell.badge"
+        case "/": "folder"
+        case "/chats": "bubble.left.and.bubble.right"
+        case "/settings": "gearshape"
+        default: "doc.text"
         }
     }
 }

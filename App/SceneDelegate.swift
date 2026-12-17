@@ -55,7 +55,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     private static func configureHotwire() {
+        // The Command Center hides its top navigation only for this token, so an older build keeps it (ADR 0010).
+        Hotwire.config.applicationUserAgentPrefix = "CC-App native-nav/1;"
         Hotwire.config.makeCustomWebView = { configuration in
+            configuration.userContentController.addUserScript(TopNavigation.script)
+            configuration.userContentController.add(TopNavigation.Messages(), name: TopNavigation.name)
             let webView = WKWebView(frame: .zero, configuration: configuration)
             #if DEBUG
             webView.isInspectable = true
@@ -65,9 +69,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // TB-6: every page but a tab's root hides the Tab Bar when pushed, as in Messages.
         Hotwire.config.defaultViewController = { url in
             let page = PageViewController(url: url)
-            page.hidesBottomBarWhenPushed = TabArea.root(of: url.path()) == nil
+            page.hidesBottomBarWhenPushed = AppRouter.shared.appTabs.root(of: url.path()) == nil
             return page
         }
+        Hotwire.config.defaultNavigationController = { MainActor.assumeIsolated { TabNavigationController() } }
         Hotwire.registerRouteDecisionHandlers([LinkPolicyRouteHandler()])
         // Before any web view exists: their user agent names the components, which the page's controllers check.
         Hotwire.registerBridgeComponents([FormComponent.self, MenuComponent.self, ComposerComponent.self, JumpMenuComponent.self])
