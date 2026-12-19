@@ -11,6 +11,17 @@ final class PageViewController: HotwireWebViewController {
     private var urlObservation: NSKeyValueObservation?
     private var loadingObservation: NSKeyValueObservation?
 
+    /// On iPad the top Tab Bar takes the bar's centre, so the title goes to the leading edge (ADR 0011).
+    override init(url: URL) {
+        super.init(url: url)
+        if UIDevice.current.userInterfaceIdiom == .pad { navigationItem.style = .editor }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     /// Back to a page whose `<head>` tracks other elements (from the Map, or after a deploy) makes Turbo invalidate the
     /// page. Hotwire 1.3.1 then reloads its topmost visitable, which is still the page just left while the pop animates: an
     /// answer faster than the animation left this one under a spinner for good (spec SB-36). Once it has appeared, load it.
