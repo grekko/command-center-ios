@@ -47,6 +47,7 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleURLTypes:
           - CFBundleURLName: de.grekko.cc-ios
             CFBundleURLSchemes: [cc-ios]
@@ -72,7 +73,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.grekko.cc-ios
         PRODUCT_NAME: CCiOS
-        TARGETED_DEVICE_FAMILY: "1"  # iPhone only; XcodeGen's target preset would set 1,2
+        TARGETED_DEVICE_FAMILY: "1,2"  # iPhone and iPad (ADR 0011)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # One Theme Icon per Command Center Theme but Default (spec SB-27, ADR 0007).
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-Glass AppIcon-Linear AppIcon-Paper
@@ -111,7 +112,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.grekko.cc-ios.NeedsYouCard
         PRODUCT_NAME: NeedsYouCard
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:

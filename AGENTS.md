@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repo builds the iPhone App CC-iOS (display name "CC"; App Store Connect / TestFlight name "CC - grekko"): the Command Center's Companion App for the Main Operator, bundle `de.grekko.cc-ios`, team `G42DG8HWAK`.
+This repo builds the iPhone and iPad App CC-iOS (display name "CC"; App Store Connect / TestFlight name "CC - grekko"): the Command Center's Companion App for the Main Operator, bundle `de.grekko.cc-ios`, team `G42DG8HWAK`.
 
 The App follows the `ios-app-pipeline` skill with only these Stages: Specification, Implementation, TestFlight (Audit, Design System, Journeys and Mockups are skipped: it shows the existing web UI). The current Stage is the `Stage:` line in `README.md`.
 
