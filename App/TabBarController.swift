@@ -131,12 +131,17 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
     // MARK: UITabBarControllerDelegate
 
-    /// TB-4: the selected tab tapped again scrolls its root to the top (pushed pages hide the Tab Bar, TB-6).
+    /// TB-4: the selected tab tapped again pops a pushed page to the tab's root (UIKit's own behaviour for a tab re-tap;
+    /// the iPad's top Tab Bar stays over pushed pages, TB-6), else scrolls the root to the top.
     func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         guard let navigator = navigators[tab.identifier] else { return true }
         guard tab.identifier == selectedPath else {
             willSwitch(to: tab.identifier)
             return true
+        }
+        if navigator.rootViewController.viewControllers.count > 1 {
+            navigator.rootViewController.popToRootViewController(animated: true)
+            return false
         }
         let scrollView = navigator.session.webView.scrollView
         scrollView.setContentOffset(CGPoint(x: 0, y: -scrollView.adjustedContentInset.top), animated: true)
@@ -155,6 +160,13 @@ final class TabNavigationController: HotwireNavigationController {
     /// The Navigator's modal stack (`modalRootViewController`); nil on a modal stack, which dismisses as ever (UIKit
     /// sends it the dismissal of an alert or menu over a sheet).
     weak var modal: UIViewController?
+
+    /// ADR 0011: Hotwire's `medium` sheet (`modal_style`) has a medium and a large detent, which a regular-width iPad
+    /// docks at the bottom. With the large detent alone it is the centred page sheet of every other sheet.
+    override func present(_ viewController: UIViewController, animated flag: Bool, completion: (() -> Void)? = nil) {
+        if UIDevice.current.userInterfaceIdiom == .pad { viewController.sheetPresentationController?.detents = [.large()] }
+        super.present(viewController, animated: flag, completion: completion)
+    }
 
     override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
         if let modal, presentedViewController !== modal {
