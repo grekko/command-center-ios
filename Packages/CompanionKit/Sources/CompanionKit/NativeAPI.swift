@@ -78,8 +78,8 @@ public struct NativeAPI: Sendable {
     }
 }
 
-/// iPhone or iPad (NC-21). The app is iPhone-only, so on an iPad iOS reports the iPhone idiom; the hardware
-/// identifier (`utsname.machine`, e.g. "iPad13,4") tells the truth.
+/// iPhone or iPad (NC-21). The hardware identifier (`utsname.machine`, e.g. "iPad13,4") names the device without UIKit,
+/// which a Kit test can map; kept from when the app was iPhone-only and iOS reported the iPhone idiom on an iPad (ADR 0011).
 public enum DeviceModel: String, Sendable {
     case iPhone, iPad
 

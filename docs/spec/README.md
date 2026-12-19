@@ -60,7 +60,7 @@ How the app reads the approves' answers: `needs-you-card.md` NC-19.
 Recorded defaults.
 
 1. **Hotwire Native iOS 1.3.1 via SPM.** It is the latest release (checked 2026-11-07 on GitHub `hotwired/hotwire-native-ios`: 1.3.1 of 2026-08-14), the same as the reference apps.
-2. **Minimum iOS 26**, iPhone only, portrait and landscape, Swift 6 strict concurrency. (Blueprint default is iOS 18; the Main Operator chose 26.)
+2. **Minimum iOS 26**, iPhone and iPad (ADR 0011; iPhone without upside down, iPad in all four orientations), Swift 6 strict concurrency. (Blueprint default is iOS 18; the Main Operator chose 26.)
 3. **XcodeGen** `project.yml`; the `.xcodeproj` is git-ignored.
 4. **Targets:** app `de.grekko.cc-ios` (display name "CC") and Widget Extension `de.grekko.cc-ios.NeedsYouCard` (the Needs-you Card). Both need their own App Store provisioning profile under manual signing; `bin/testflight` exports both.
 5. **A pure Kit package `Packages/CompanionKit`** holds everything that is not UIKit/WebKit glue: push payload parsing, link validation and routing, the native API client (request building, response classification), `NeedsYouAttributes`. `swift test` runs it on macOS in seconds. The app target holds only glue: scene, Navigator, notification delegate, ActivityKit token observation.
