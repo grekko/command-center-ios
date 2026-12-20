@@ -108,7 +108,7 @@ Recorded defaults.
 | `jumpMenu.button.chats` | Open Orchestrator Chat | The Jump Menu's button on Chats, for VoiceOver (NV-30; added 2026-12-10, approved 2026-12-10) |
 | Home Screen Action "Needs you" | Needs you | Long press on the icon (approved 2026-11-08) |
 | `shortcut.new-task` | ＋ Change Request | Long press on the icon (approved 2026-11-23; was ＋ Task, approved 2026-11-08) |
-| Tab titles | the web's link texts; before the first page: Needs you, Projects, Chats, Settings | The Tab Bar (TB-19; the four approved as app copy on 2026-12-10, Needs you awaiting approval since 2026-12-16) |
+| Tab titles | the web's link texts; before the first page: Needs you, Projects, Chats, Consumption, Settings | The Tab Bar (TB-19; Consumption approved with Handoff #2159 on 2026-12-20; the four approved as app copy on 2026-12-10, Needs you awaiting approval since 2026-12-16) |
 | Extension display name | Needs-you Card | Settings › CC › Live Activities, added in Implementation |
 
 ## Approved during Implementation

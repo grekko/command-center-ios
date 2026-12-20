@@ -4,7 +4,7 @@ Persona: the Main Operator, on their iPhone or iPad. Asked for on 2026-12-10 (th
 
 ## Behaviour
 
-CC opens on a native Tab Bar at the bottom on iPhone, at the top on iPad (TB-15). Its tabs are the Command Center's Top Navigation (`nav.main > a`, TB-19, ADR 0010), today four, left to right: Needs you (selected at launch), Projects, Chats, Settings. Each tab is a Hotwire Native Navigator with its own stack of pages and its own root page, served by the Command Center for the app (`### Contract`). A page opened in a tab is pushed in that tab; switching tabs keeps each stack as it was. The Access login, the App Lock and the connection error screen behave as before, the first two over the whole app (ADR 0009).
+CC opens on a native Tab Bar at the bottom on iPhone, at the top on iPad (TB-15). Its tabs are the Command Center's Top Navigation (`nav.main > a`, TB-19, ADR 0010), today five, left to right: Needs you (selected at launch), Projects, Chats, Consumption, Settings. Each tab is a Hotwire Native Navigator with its own stack of pages and its own root page, served by the Command Center for the app (`### Contract`). A page opened in a tab is pushed in that tab; switching tabs keeps each stack as it was. The Access login, the App Lock and the connection error screen behave as before, the first two over the whole app (ADR 0009).
 
 ## The tabs
 
@@ -15,15 +15,16 @@ Today's Top Navigation, also the list of a fresh install:
 | 1 | Needs you | `bell.badge` | `/needs_you` | New: the Command Center's Needs you page, every open Needs you entry in one sorted list, each run of entries from one Session under a heading link "<Project> · <Session name>" (`TB-18`). |
 | 2 | Projects | `folder` | `/` | The dashboard's Native Variant without its Dashboard Settings gear: Needs you, Lessons, the Project cards. |
 | 3 | Chats | `bubble.left.and.bubble.right` | `/chats` | New: every live managed Session's Session Chat (Orchestrators and Workers), grouped by Project. |
-| 4 | Settings | `gearshape` | `/settings` | New: the body of Dashboard Settings as a page, in the Command Center's groups: Usage (Quota, API Costs), Core and Satellites (Vitals), Improvement Numbers, This device (Theme, Needs-you Card on this device), More (Log, Map). |
+| 4 | Consumption | `chart.bar` | `/consumption` | The Command Center's Consumption page: where the Claude quota went. |
+| 5 | Settings | `gearshape` | `/settings` | New: the body of Dashboard Settings as a page, in the Command Center's groups: Usage (Quota, API Costs), Core and Satellites (Vitals), Improvement Numbers, This device (Theme, Needs-you Card on this device), More (Log, Map). |
 
 Projects keeps `/` as its root because every Sheet Redirect, `clear_all` on `^/$` and `/refresh_historical_location` lead back to it.
 
 ## Acceptance criteria
 
-- **TB-1** Given the app opens signed in, then the Tab Bar shows Needs you, Projects, Chats, Settings in that order with the symbols above, Needs you selected, its root `/needs_you` loaded. Projects, Chats and Settings don't load at launch but after it (TB-20), or at once when selected first; Projects starts at the bare base URL, as before.
+- **TB-1** Given the app opens signed in, then the Tab Bar shows Needs you, Projects, Chats, Consumption (`chart.bar`, `/consumption`), Settings in that order with the symbols above, Needs you selected, its root `/needs_you` loaded. Projects, Chats, Consumption and Settings don't load at launch but after it (TB-20), or at once when selected first; Projects starts at the bare base URL, as before.
 - **TB-2** Given a page in any tab, when they tap a link to a page that is not a tab root, then it is pushed in the same tab, whatever its path (a Session row on the dashboard pushes its Session Chat in Projects; a row on the Chats page pushes it in Chats). Sheets (the path configuration's `modal` rules) open over the current tab.
-- **TB-3** Given any tab, when a link, a form's redirect or an entry point goes to a tab root (today `/needs_you`, `/`, `/chats`, `/settings`, with or without a query), then that tab is selected, its stack pops to its root and the root reloads (a Turbo morph, as `clear_all` does on `/` today); nothing is pushed. That includes a link to `/needs_you` from a page pushed in that tab. (The page's own 303 after a button is a same-URL Turbo refresh in the page and never reaches this rule.) A sheet open over the tab it came from closes first (SB-13's Sheet Redirect, unchanged).
+- **TB-3** Given any tab, when a link, a form's redirect or an entry point goes to a tab root (today `/needs_you`, `/`, `/chats`, `/consumption`, `/settings`, with or without a query), then that tab is selected, its stack pops to its root and the root reloads (a Turbo morph, as `clear_all` does on `/` today); nothing is pushed. That includes a link to `/needs_you` from a page pushed in that tab. (The page's own 303 after a button is a same-URL Turbo refresh in the page and never reaches this rule.) A sheet open over the tab it came from closes first (SB-13's Sheet Redirect, unchanged).
 - **TB-4** A tap on the selected tab, with a page pushed in it, pops back to the tab's root (UIKit's own re-tap behaviour; the iPad's top Tab Bar stays over pushed pages, TB-6, so the tab is tapped there); on the root it scrolls to the top.
 - **TB-5** Given they switch to another tab and back, then each tab shows the page it showed, at its scroll position, with any typed draft (the Composer's, a Work Item's edit form).
 - **TB-6** Given a page pushed in any tab, then on iPhone the Tab Bar hides (as in Messages: `hidesBottomBarWhenPushed`) and shows again on the tab's root; on iPad the top Tab Bar stays over pushed pages (Apple's iPad idiom: `hidesBottomBarWhenPushed` doesn't touch it; ADR 0011); the back button returns on both. The Session Chat's Composer stays pinned to the bottom as in `NV-9`…`NV-16`.
@@ -67,7 +68,7 @@ Checked on the iPad simulator (iPad Pro 11-inch (M5), iOS 27.3, `bin/stub-server
 
 What the Command Center builds for it:
 
-- `nav.main` in the layout (TB-19, not built yet: Handoff of 2026-12-16): direct `<a>` children, today Needs you `/needs_you`, Projects `/`, Chats `/chats`, Settings `/settings`. A link's whole text is the tab's title, so no count or badge inside it. At most five. Hidden by CSS, not left out, when the user agent contains `CC-App native-nav/`.
+- `nav.main` in the layout (TB-19, not built yet: Handoff of 2026-12-16): direct `<a>` children, today Needs you `/needs_you`, Projects `/`, Chats `/chats`, Consumption `/consumption`, Settings `/settings`. A link's whole text is the tab's title, so no count or badge inside it. At most five. Hidden by CSS, not left out, when the user agent contains `CC-App native-nav/`.
 
 - `GET /chats`: the Chats page (TB-13). Native layout, `<title>` "Chats". Pull to refresh and the dashboard's 30 s morph. No path-configuration rule (only `.*`).
 - `GET /settings`: the Settings page (TB-12), the Dashboard Settings body as a page, showing the flash notice and alert at its top. `<title>` "Settings". No rule. Its forms keep `refresh_or_redirect_to_root`; in the app that answers `/refresh_historical_location`, which reloads `/settings` with the notice.

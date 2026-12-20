@@ -15,7 +15,20 @@ public struct AppTab: Hashable, Codable, Sendable {
 
     /// The tabs before any page has been read.
     public static let initial = [AppTab(path: needsYouPath, title: "Needs you"), AppTab(path: "/", title: "Projects"),
-                                 AppTab(path: "/chats", title: "Chats"), AppTab(path: "/settings", title: "Settings")]
+                                 AppTab(path: "/chats", title: "Chats"), AppTab(path: "/consumption", title: "Consumption"),
+                                 AppTab(path: "/settings", title: "Settings")]
+
+    /// The page has no symbol: the app's own for the known tabs, one neutral symbol for any other (ADR 0010).
+    public var symbol: String {
+        switch path {
+        case Self.needsYouPath: "bell.badge"
+        case "/": "folder"
+        case "/chats": "bubble.left.and.bubble.right"
+        case "/consumption": "chart.bar"
+        case "/settings": "gearshape"
+        default: "doc.text"
+        }
+    }
 
     private static let defaultsKey = "tabs"
 
