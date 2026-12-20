@@ -61,11 +61,18 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
 
     /// The page's top navigation (TB-19): another list rebuilds the Tab Bar and is stored.
     func tabsArrived(_ body: Any) {
+        if let on = LowQuota.isOn(message: body) { lowQuota = on }
         guard let tabBar, let tabs = AppTab.list(message: body, base: AppConfig.base), tabs != tabBar.appTabs else { return }
         AppTab.store(tabs, in: .standard)
         tabBar.update(tabs)
         tabBar.startSelected()
         preloadNext()
+    }
+
+    /// TB-21: the Command Center's Low Quota Mode as the latest page render told it; every page's bar follows it. Not stored: a
+    /// label from yesterday would claim a mode that may be over.
+    private(set) var lowQuota = false {
+        didSet { if lowQuota != oldValue { NotificationCenter.default.post(name: .lowQuotaChanged, object: nil) } }
     }
 
     /// TB-20: the next unloaded tab loads in the background.
@@ -191,4 +198,8 @@ struct LinkPolicyRouteHandler: RouteDecisionHandler {
         }
         return .cancel
     }
+}
+
+extension Notification.Name {
+    static let lowQuotaChanged = Notification.Name("lowQuotaChanged")
 }

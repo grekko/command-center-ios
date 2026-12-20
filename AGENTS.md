@@ -9,17 +9,18 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 ## Layout
 
-`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `bin/` (helpers: `check`, `deploy`, `asc`, `testflight`, `testflight-wait`, `release-gate`, `md-size`, `git-hooks/`, `stub-server`, `mcp.py`, `simulator`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored).
+`docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `bin/` (helpers: `check`, `deploy`, `asc`, `testflight`, `testflight-wait`, `release-gate`, `md-size`, `git-hooks/`, `stub-server`, `mcp.py`, `simulator`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored). `bin/git-hooks/` regenerates it after every merge, commit and checkout (setup: the header of `bin/git-hooks/xcodegen`). Without the hooks, run `xcodegen generate` yourself.
 
 ## Where code goes
 
 - Logic without UIKit, WebKit or ActivityKit goes in `Packages/CompanionKit`, test-first: `cd Packages/CompanionKit && swift test --disable-sandbox --scratch-path ../../build/kit`.
 - `App/` is glue only. Debug-only hooks live in `App/Debug/` (files named `Debug*.swift`, excluded from Release) behind `#if DEBUG`; `App/ReleaseHooks.swift` holds their empty Release counterparts.
+- Release builds always use `https://cc.grekko.de`; Debug builds take `xcrun simctl spawn <udid> defaults write de.grekko.cc-ios baseURL http://localhost:<port>` (never a launch argument).
 - Build with `-derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages`.
 
 ## Simulators
 
-- Create, boot and shut down simulators only with `bin/simulator` (skill `ios-app-pipeline`, `reference/devices.md`): `SIMULATOR_RUNTIME=27.3 bin/simulator create "<device>"` (the tap coordinates in `docs/simulator-checks.md` were measured on iOS 27.3; the pin holds per call, so every `create` needs it), `boot <udid>` (returns once booted; exit 75: the Mac-wide cap is reached, wait), `down` before `cc done`. Drive them through `bin/mcp.py`, with a Bash timeout of 600000 ms and no `timeout` wrapper: it caps every answer and the whole run (540 s; split long tool lists across calls), waits for an `agent install` an earlier call left running, and TaskStop or Ctrl-C stops it cleanly (it kills the server and its install). It checks the agent's port before every call and stops on a shared one; when it stops, follow its message (agent won't start: blueprint `reference/devices.md`, "Agent won't start").
+- Create, boot and shut down simulators only with `bin/simulator` (skill `ios-app-pipeline`, `reference/devices.md`): `SIMULATOR_RUNTIME=27.3 bin/simulator create "<device>"` (the tap coordinates in `docs/simulator-checks.md` were measured on iOS 27.3; the pin holds per call, so every `create` needs it), `boot <udid>` (borrows the Simulator Loan, starts mobile-mcp's agent and returns once booted, with the agent app in front: press HOME or launch CC before the first listing; exit 75: the local cap on a Satellite is reached, or the simulator was shut down from outside while booting; run it again), `down` before `cc done`. Drive them through `bin/mcp.py`, with a Bash timeout of 600000 ms and no `timeout` wrapper: it caps every answer and the whole run (540 s; split long tool lists across calls), waits for an `agent install` an earlier call left running, and TaskStop or Ctrl-C stops it cleanly (it kills the server and its install). It checks the agent's port before every call and stops on a shared one; when it stops, follow its message (agent won't start: blueprint `reference/devices.md`, "Agent won't start").
 
 - Steps, stub server and tap coordinates: `docs/simulator-checks.md`. Never run `simctl launch --console` or `--console-pty`, even under `timeout`: killing it panicked this Mac's kernel three times, cutting off every Session. Read the app's output with `xcrun simctl spawn <udid> log show`.
 

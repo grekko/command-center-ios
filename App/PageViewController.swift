@@ -15,6 +15,29 @@ final class PageViewController: HotwireWebViewController {
     override init(url: URL) {
         super.init(url: url)
         if UIDevice.current.userInterfaceIdiom == .pad { navigationItem.style = .editor }
+        showLowQuota()
+        NotificationCenter.default.addObserver(self, selector: #selector(showLowQuota), name: .lowQuotaChanged, object: nil)
+    }
+
+    private lazy var lowQuotaItem: UIBarButtonItem = {
+        let item = UIBarButtonItem(customView: makeLowQuotaLabel())
+        item.hidesSharedBackground = true  // glass behind it would turn its amber to a mask
+        return item
+    }()
+
+    /// TB-21: the "Low quota" capsule, a non-interactive bar item, while Low Quota Mode is on. iPhone: left, beside the
+    /// Back button. iPad: the Back button, capsule and leading title (ADR 0011) don't all fit left of the centred top
+    /// Tab Bar, so it goes right, inside the Jump Menu's and a form's Save. Those two replace the right items, so they
+    /// call this again after they do.
+    @objc func showLowQuota() {
+        let on = AppRouter.shared.lowQuota
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let others = (navigationItem.rightBarButtonItems ?? []).filter { $0 !== lowQuotaItem }
+            navigationItem.rightBarButtonItems = on ? others + [lowQuotaItem] : others
+        } else {
+            navigationItem.leftBarButtonItem = on ? lowQuotaItem : nil
+            navigationItem.leftItemsSupplementBackButton = true
+        }
     }
 
     @available(*, unavailable)

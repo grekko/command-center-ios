@@ -28,6 +28,4 @@ git worktree remove --force tmp/tf; git worktree prune
 
 Limitation: after an upload from a branch, its build number can equal the count of a different commit on `main`, so `bin/deploy` on `main` may skip until the next app change.
 
-By hand, poll `bin/asc GET '/v1/builds?filter[app]=6832003961&sort=-uploadedDate'` until `processingState` is `VALID`.
-Then `bin/asc GET /v1/builds/<id>/buildBetaDetail` shows whether the internal group has it: `internalBuildState` `IN_BETA_TESTING`.
-`/v1/builds/<id>/betaGroups` can't tell you: it answers 403 (that relationship allows only CREATE and DELETE).
+By hand, write the build's notes to a file and run `bin/testflight-wait --build <n> --notes <file>` (see AGENTS.md "TestFlight"); it waits for `VALID` and `IN_BETA_TESTING`. `/v1/builds/<id>/betaGroups` can't tell you: it answers 403 (that relationship allows only CREATE and DELETE).

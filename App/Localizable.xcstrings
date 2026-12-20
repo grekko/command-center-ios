@@ -16,6 +16,7 @@
     "composer.takePhoto" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Take Photo" } } } },
     "jumpMenu.button" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Jump to Project" } } } },
     "jumpMenu.button.chats" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Orchestrator Chat" } } } },
+    "lowQuota.label" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Low quota" } } } },
     "menu.cancel" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } } } },
     "push.approve.failed.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@. Open to approve it in the app." } } } },
     "push.approve.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Approve didn't go through" } } } },
