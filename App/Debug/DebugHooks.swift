@@ -7,7 +7,7 @@ import Foundation
 // Launch arguments arrive through UserDefaults' argument domain.
 
 extension AppConfig {
-    /// `-baseURL http://localhost:<port>`: the stub server instead of cc.grekko.de.
+    /// Defaults key `baseURL` (`xcrun simctl spawn <udid> defaults write de.grekko.cc-ios baseURL http://localhost:<port>`): the stub server instead of cc.grekko.de.
     static var debugBase: URL? { UserDefaults.standard.string(forKey: "baseURL").flatMap(URL.init(string:)) }
 
     /// The stub plays Cloudflare Access on 127.0.0.1 at the same port (`bin/stub-server`).

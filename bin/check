@@ -1,7 +1,9 @@
 #!/bin/bash
 # Proves a change is safe to merge and to ship: CompanionKit's tests, bin/tap's and bin/push-tap's self-tests, a Debug and a
-# Release build, and that the Release build holds none of the Debug test hooks (App/Debug/). Run it before handing back.
-#   bin/check    everything, building into build/ (bin/release-gate is the archive gate bin/testflight runs)
+# Release build, that the Release build holds none of the Debug test hooks (App/Debug/), and bin/release-gate (a clean
+# Release build checked against bin/release-gate-list.txt, the privacy manifests, the icon and the compiler warnings).
+# Run it before handing back; it runs past 10 minutes, so run it in the background.
+#   bin/check    everything, building into build/ (bin/testflight runs the same gate on the archive)
 #
 # What the scan looks for in every Mach-O of the app (executables and dylibs, the Card extension's too):
 # - "cc-debug-hooks-compiled", the log line DebugHooks.run() writes: survives stripping, so it guards archives;
@@ -108,3 +110,5 @@ grep -q 'cc-debug-hooks-compiled' <<<"$self" || fail "self-test: sentinel cc-deb
 echo "ok  self-test: scan sees the Debug hooks ($(echo "$self" | wc -l | tr -d ' ') hits in the Debug build)"
 build Release 'generic/platform=iOS'
 scan build/Build/Products/Release-iphoneos/CCiOS.app
+
+bin/release-gate || fail "release gate"
