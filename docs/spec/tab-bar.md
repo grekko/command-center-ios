@@ -4,7 +4,7 @@ Persona: the Main Operator, on their iPhone or iPad. Asked for on 2026-12-10 (th
 
 ## Behaviour
 
-CC opens on a native Tab Bar at the bottom on iPhone, at the top on iPad (TB-15). Its tabs are the Command Center's Top Navigation (`nav.main > a`, TB-19, ADR 0010), today four, left to right: Needs you (selected at launch), Projects, Chats, Settings. Each tab is a Hotwire Native Navigator with its own stack of pages and its own root page, served by the Command Center for the app (`### Contract`). A page opened in a tab is pushed in that tab; switching tabs keeps each stack as it was. The Access login, the App Lock and the connection error screen behave as before, the first two over the whole app (ADR 0009).
+CC opens on a native Tab Bar at the bottom on iPhone, at the top on iPad (TB-15). Its tabs are the Command Center's Top Navigation (`nav.main > a`, TB-19, ADR 0010), today five, left to right: Needs you (selected at launch), Projects, Chats, Consumption, Settings. Each tab is a Hotwire Native Navigator with its own stack of pages and its own root page, served by the Command Center for the app (`### Contract`). A page opened in a tab is pushed in that tab; switching tabs keeps each stack as it was. The Access login, the App Lock and the connection error screen behave as before, the first two over the whole app (ADR 0009).
 
 ## The tabs
 
@@ -21,7 +21,7 @@ Projects keeps `/` as its root because every Sheet Redirect, `clear_all` on `^/$
 
 ## Acceptance criteria
 
-- **TB-1** Given the app opens signed in, then the Tab Bar shows Needs you, Projects, Chats, Settings in that order with the symbols above, Needs you selected, its root `/needs_you` loaded. Projects, Chats and Settings don't load at launch but after it (TB-20), or at once when selected first; Projects starts at the bare base URL, as before.
+- **TB-1** Given the app opens signed in, then the Tab Bar shows Needs you, Projects, Chats, Consumption (`chart.bar`, `/consumption`), Settings in that order with the symbols above, Needs you selected, its root `/needs_you` loaded. Projects, Chats and Settings don't load at launch but after it (TB-20), or at once when selected first; Projects starts at the bare base URL, as before.
 - **TB-2** Given a page in any tab, when they tap a link to a page that is not a tab root, then it is pushed in the same tab, whatever its path (a Session row on the dashboard pushes its Session Chat in Projects; a row on the Chats page pushes it in Chats). Sheets (the path configuration's `modal` rules) open over the current tab.
 - **TB-3** Given any tab, when a link, a form's redirect or an entry point goes to a tab root (today `/needs_you`, `/`, `/chats`, `/settings`, with or without a query), then that tab is selected, its stack pops to its root and the root reloads (a Turbo morph, as `clear_all` does on `/` today); nothing is pushed. That includes a link to `/needs_you` from a page pushed in that tab. (The page's own 303 after a button is a same-URL Turbo refresh in the page and never reaches this rule.) A sheet open over the tab it came from closes first (SB-13's Sheet Redirect, unchanged).
 - **TB-4** A tap on the selected tab, with a page pushed in it, pops back to the tab's root (UIKit's own re-tap behaviour; the iPad's top Tab Bar stays over pushed pages, TB-6, so the tab is tapped there); on the root it scrolls to the top.
