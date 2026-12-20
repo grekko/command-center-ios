@@ -4,16 +4,21 @@ import Testing
 
 private let webBase = URL(string: "https://cc.grekko.de")!
 private let tabs = AppTab.initial
-private let paths = ["/needs_you", "/", "/chats", "/settings"]
+private let paths = ["/needs_you", "/", "/chats", "/consumption", "/settings"]
 
 private func message(_ links: [(String, String)]) -> [String: Any] {
     ["tabs": links.map { ["title": $0.0, "href": $0.1] }]
 }
 
 struct AppTabTests {
-    @Test func startsWithTheFourTabs() {
+    @Test func consumptionHasItsOwnSymbol() {
+        #expect(tabs.map(\.symbol) == ["bell.badge", "folder", "bubble.left.and.bubble.right", "chart.bar", "gearshape"])
+        #expect(AppTab(path: "/x", title: "X").symbol == "doc.text")
+    }
+
+    @Test func startsWithTheFiveTabs() {
         #expect(tabs.map(\.path) == paths)
-        #expect(tabs.map(\.title) == ["Needs you", "Projects", "Chats", "Settings"])
+        #expect(tabs.map(\.title) == ["Needs you", "Projects", "Chats", "Consumption", "Settings"])
     }
 
     @Test func readsTheTopNavigationInOrder() {
@@ -78,7 +83,7 @@ struct AppTabTests {
     }
 
     @Test func aChangedListChangesWhatIsARootAndWhatSwitches() {
-        let changed = [tabs[0], tabs[1], tabs[3], AppTab(path: "/log", title: "Log")]
+        let changed = [tabs[0], tabs[1], tabs[4], AppTab(path: "/log", title: "Log")]
         #expect(changed.root(of: "/log")?.path == "/log")
         #expect(changed.switchTarget(path: "/log", clearAll: false, from: "/settings", stackEmpty: false)?.path == "/log")
         #expect(changed.root(of: "/chats") == nil)
@@ -92,7 +97,7 @@ struct AppTabTests {
 
     @Test func aMissingTabFallsBackToTheDashboardThenTheFirst() {
         #expect([tabs[0], tabs[1]].home(for: "/sessions/1/chat").path == "/")
-        #expect([tabs[0], tabs[3]].home(for: "/sessions/1/chat").path == "/needs_you")
+        #expect([tabs[0], tabs[4]].home(for: "/sessions/1/chat").path == "/needs_you")
     }
 
     @Test(arguments: [("/chats", false, "/", false, String?.some("/chats")),
@@ -122,7 +127,7 @@ struct TabPreloaderTests {
         var preloader = TabPreloader()
         var loaded: Set<String> = ["/needs_you"]
         preloader.pageRendered(in: "/needs_you")
-        for path in ["/", "/chats", "/settings"] {
+        for path in ["/", "/chats", "/consumption", "/settings"] {
             #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: loaded) == path)
             loaded.insert(path)
             #expect(preloader.next(tabs: tabs, selected: "/needs_you", loaded: loaded) == nil)

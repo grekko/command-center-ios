@@ -172,7 +172,7 @@ def jwt():
 
 
 # The Command Center's `nav.main`, the app's tabs (spec TB-19); GET /__nav?add=/log, ?drop=/chats or bare (reset).
-NAV = {"/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/settings": "Settings"}
+NAV = {"/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/consumption": "Consumption", "/settings": "Settings"}
 nav = dict(NAV)
 
 
@@ -576,6 +576,8 @@ class Handler(BaseHTTPRequestHandler):
                     + rows("Paperless Setup", None, None, (("paperless1", "● Worker paperless-import"),))
                     + '</div><p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a></p>')
             return self.send(200, page("Chats", body, heading=False).encode())
+        if url.path == "/consumption":  # the Consumption page: a stand-in for the Command Center's
+            return self.send(200, page("Consumption", "<p>Where the Claude quota went.</p>").encode())
         if url.path == "/needs_you":  # the Needs you page (NY-1): one sorted list, a heading link per run of one Session's entries
             return self.send(200, page("Needs you", needs_you_page()).encode())
         if url.path == "/settings":  # the Settings page (TB-12)

@@ -201,16 +201,3 @@ enum TopNavigation {
         }
     }
 }
-
-extension AppTab {
-    /// The page has no symbol: the app's own for the known tabs, one neutral symbol for any other (ADR 0010).
-    var symbol: String {
-        switch path {
-        case Self.needsYouPath: "bell.badge"
-        case "/": "folder"
-        case "/chats": "bubble.left.and.bubble.right"
-        case "/settings": "gearshape"
-        default: "doc.text"
-        }
-    }
-}
