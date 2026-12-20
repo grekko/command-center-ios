@@ -1,6 +1,6 @@
 # `bin/tap` stays next to `bin/mcp.py tap`
 
-Status: proposed 2026-12-20 by a Worker (companion app retrofit); the Main Operator decides.
+Status: accepted 2026-12-20 by the Main Operator (Needs you entry f4js): keep `bin/tap` until the Blueprint's `bin/mcp.py tap` matches part of a name and takes `--nth`. Proposed the same day by a Worker (companion app retrofit).
 
 The blueprint's retrofit check asks to drop `bin/tap`, since `bin/mcp.py tap` taps by name too. The two differ:
 
