@@ -65,6 +65,11 @@ public struct AppTab: Hashable, Codable, Sendable {
         defaults.set(try? JSONEncoder().encode(tabs), forKey: defaultsKey)
     }
 
+    /// TB-3: what a link to this tab's root shows: the link itself with a query, else the tab's start.
+    public func rootURL(for link: URL, base: URL) -> URL {
+        link.query() == nil ? url(base: base) : link
+    }
+
     /// `/` starts at the bare base URL: `/` matches the `clear_all` rule, which shows nothing on an empty stack.
     public func url(base: URL) -> URL {
         path == "/" ? base : URL(string: path, relativeTo: base)!.absoluteURL
@@ -87,11 +92,19 @@ extension [AppTab] {
         return root(of: parent) ?? root(of: "/") ?? self[0]
     }
 
-    /// TB-3: the tab a link to `path`, proposed in the tab `from`, switches to, or nil when it stays a visit there.
-    /// Not a tab's own start (its stack is empty) nor `/`'s `clear_all` in its own tab, which already resets it.
-    public func switchTarget(path: String, clearAll: Bool, from: String, stackEmpty: Bool) -> AppTab? {
-        guard !stackEmpty, let tab = root(of: path), !(clearAll && from == tab.path) else { return nil }
+    /// TB-3: the tab a link to `path` (`hasQuery`: it has one), proposed in the tab `from` whose stack holds `stackDepth` pages,
+    /// switches to, or nil when it stays a visit there. Not a tab's own start (its stack is empty), nor `/`'s `clear_all`
+    /// in its own tab, which already resets it, nor an in-page switch.
+    public func switchTarget(path: String, hasQuery: Bool, clearAll: Bool, from: String, stackDepth: Int) -> AppTab? {
+        guard stackDepth > 0, let tab = root(of: path), !(clearAll && from == tab.path),
+              !isInPageSwitch(path: path, hasQuery: hasQuery, from: from, stackDepth: stackDepth) else { return nil }
         return tab
+    }
+
+    /// A link with a query to the root of the tab it is followed in, on a stack of just that root: the page's own
+    /// switch (`/consumption?by=model`), shown in place. From a pushed page it is a TB-3 switch.
+    public func isInPageSwitch(path: String, hasQuery: Bool, from: String, stackDepth: Int) -> Bool {
+        hasQuery && stackDepth == 1 && root(of: path)?.path == from
     }
 
     /// The path without query or fragment; the bare base URL's empty path is `/`.
