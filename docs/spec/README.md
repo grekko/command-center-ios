@@ -30,6 +30,10 @@ Every write is a `POST` with `Content-Type: application/json` (an empty body is 
 
 How the app reads the approves' answers: `needs-you-card.md` NC-19.
 
+### Low Quota Mode
+
+2026-12-20 (Handoff to the Command Center, not built yet): the layout's `nav.main` carries `data-low-quota="on"` while its Low Quota Mode (ADR 0065) is on and no such attribute while off, on every page. The app posts it with the tabs after every Turbo render and shows the Low Quota Label (`tab-bar.md`, TB-21). Until the Command Center serves it, the app shows no label.
+
 ### The Needs you page
 
 `GET /needs_you` (Command Center merge `c734bd50`, `NeedsYou::EntriesController#index`): every open Needs you entry as one sorted list; each run of entries from one Session has a heading link "<Project> · <Session name>" to that Session's chat. It is the root of the Needs you tab (`tab-bar.md`, TB-18); no path-configuration rule (only `.*`). It morph-refreshes within about a second of an entry opening or closing (Turbo Stream over Action Cable, `NeedsYouPageChannel`), and once after every (re)connect. Answering an entry on it redirects (303) back to `/needs_you`. Accessible names: h1 "Needs you"; empty state "Nothing needs you"; each entry a section "Needs you: <sentence>"; buttons "Go with the recommendation: …", "Decline the recommendation: …", "Pick: …", "Decline every option: …", "Dismiss: …", "Copy the command", "Decline to run: <command>"; the heading link "<Project> · <Session name>". The last two belong to a step only the Main Operator can do in their own terminal (Command Center merge `b1a2cecb`, 2026-12-16; the Session Chat renders it the same): a `<code>` holds `cd <dir> && <command>` (`<command>` alone without a directory), and the card has Decline only, no Go with. "Copy the command" shows "Copy", then for 2 s "Copied" or "Copy failed"; on failure the command text is selected. `bin/stub-server` plays the page with three entries of two Sessions, the second an options card, the third such a command.

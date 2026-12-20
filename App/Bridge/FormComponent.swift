@@ -58,5 +58,6 @@ final class FormComponent: BridgeComponent {
         item.style = .prominent
         viewController?.navigationItem.rightBarButtonItem = item
         submitItem = item
+        (viewController as? PageViewController)?.showLowQuota()
     }
 }
