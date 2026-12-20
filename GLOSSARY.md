@@ -42,6 +42,10 @@ _Avoid_: menu, navigation bar (the bar at the top), sidebar
 The Command Center's `nav.main`, whose direct links are the Companion App's tabs: title and page, in order. Hidden in the app, which draws the Tab Bar from it.
 _Avoid_: navigation bar (the app's bar at the top), menu
 
+**Low Quota Label**:
+The amber "Low quota" capsule in the leading edge of every page's navigation bar while the Command Center's Low Quota Mode (its term) is on. Not interactive; the words are the signal, the colour is extra. Follows the latest page render of any tab; off until a page says otherwise.
+_Avoid_: badge (the web dashboard's `#low-quota-badge`), status bar item (the system status bar can't carry app content)
+
 **Jump Menu**:
 The native menu at the top right of the dashboard in the Projects tab and of the Chats page in the Chats tab (Bridge Component `jump-menu`). On the dashboard it lists every Project card, and a tap scrolls to that card; on Chats it lists every Project whose Orchestrator runs, and a tap opens that Orchestrator's Session Chat.
 _Avoid_: shortcut menu, project picker

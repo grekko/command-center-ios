@@ -177,8 +177,9 @@ final class TabNavigationController: HotwireNavigationController {
     }
 }
 
-/// Posts the Command Center's top navigation links, the tabs (TB-19), after every Turbo render: `turbo:load` (a visit)
-/// and `turbo:morph` (a same-page refresh). `textContent`, since the web hides `nav.main` in the app.
+/// Posts the Command Center's top navigation links, the tabs (TB-19), and its `data-low-quota` (TB-21) after every Turbo
+/// render: `turbo:load` (a visit) and `turbo:morph` (a same-page refresh). `textContent`, since the web hides `nav.main`
+/// in the app. `lowQuota` is "" without the attribute and null without `nav.main`.
 @MainActor
 enum TopNavigation {
     static let name = "topNavigation"
@@ -186,7 +187,8 @@ enum TopNavigation {
     static let script = WKUserScript(source: """
         (() => {
           const post = () => window.webkit.messageHandlers.\(name).postMessage({
-            tabs: [...document.querySelectorAll("nav.main > a")].map(a => ({ title: a.textContent, href: a.href }))
+            tabs: [...document.querySelectorAll("nav.main > a")].map(a => ({ title: a.textContent, href: a.href })),
+            lowQuota: document.querySelector("nav.main")?.dataset.lowQuota ?? (document.querySelector("nav.main") ? "" : null)
           })
           document.addEventListener("turbo:load", post)
           document.addEventListener("turbo:morph", post)
