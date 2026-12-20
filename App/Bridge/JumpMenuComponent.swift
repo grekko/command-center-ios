@@ -51,5 +51,6 @@ final class JumpMenuComponent: BridgeComponent {
             navigationItem.rightBarButtonItem = button
             self.button = button
         }
+        (viewController as? PageViewController)?.showLowQuota()
     }
 }

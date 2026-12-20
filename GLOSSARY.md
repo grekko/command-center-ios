@@ -43,7 +43,7 @@ The Command Center's `nav.main`, whose direct links are the Companion App's tabs
 _Avoid_: navigation bar (the app's bar at the top), menu
 
 **Low Quota Label**:
-The amber "Low quota" capsule in the leading edge of every page's navigation bar while the Command Center's Low Quota Mode (its term) is on. Not interactive; the words are the signal, the colour is extra. Follows the latest page render of any tab; off until a page says otherwise.
+The amber "Low quota" capsule in every page's navigation bar while the Command Center's Low Quota Mode (its term) is on: leading, beside the Back button, on iPhone; trailing, inside the Jump Menu button, on iPad. Not interactive; the words are the signal, the colour is extra. Follows the latest fresh page render of any tab; off until a page says otherwise.
 _Avoid_: badge (the web dashboard's `#low-quota-badge`), status bar item (the system status bar can't carry app content)
 
 **Jump Menu**:

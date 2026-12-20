@@ -179,19 +179,24 @@ final class TabNavigationController: HotwireNavigationController {
 
 /// Posts the Command Center's top navigation links, the tabs (TB-19), and its `data-low-quota` (TB-21) after every Turbo
 /// render: `turbo:load` (a visit) and `turbo:morph` (a same-page refresh). `textContent`, since the web hides `nav.main`
-/// in the app. `lowQuota` is "" without the attribute and null without `nav.main`.
+/// in the app. `lowQuota` is "" without the attribute and null without `nav.main` or on a restoration visit (Back).
 @MainActor
 enum TopNavigation {
     static let name = "topNavigation"
 
     static let script = WKUserScript(source: """
         (() => {
-          const post = () => window.webkit.messageHandlers.\(name).postMessage({
-            tabs: [...document.querySelectorAll("nav.main > a")].map(a => ({ title: a.textContent, href: a.href })),
-            lowQuota: document.querySelector("nav.main")?.dataset.lowQuota ?? (document.querySelector("nav.main") ? "" : null)
-          })
+          let action  // the latest visit's: a "restore" renders Turbo's cached snapshot, whose data-low-quota may be stale
+          const post = () => {
+            const nav = document.querySelector("nav.main")
+            window.webkit.messageHandlers.\(name).postMessage({
+              tabs: [...document.querySelectorAll("nav.main > a")].map(a => ({ title: a.textContent, href: a.href })),
+              lowQuota: action == "restore" ? null : nav && (nav.dataset.lowQuota ?? "")
+            })
+          }
+          document.addEventListener("turbo:visit", event => action = event.detail.action)
           document.addEventListener("turbo:load", post)
-          document.addEventListener("turbo:morph", post)
+          document.addEventListener("turbo:morph", () => { action = null; post() })
         })()
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
 

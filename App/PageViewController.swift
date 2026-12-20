@@ -10,33 +10,34 @@ final class PageViewController: HotwireWebViewController {
     private var titleObservation: NSKeyValueObservation?
     private var urlObservation: NSKeyValueObservation?
     private var loadingObservation: NSKeyValueObservation?
-    nonisolated(unsafe) private var lowQuotaObserver: NSObjectProtocol?  // read in deinit
 
     /// On iPad the top Tab Bar takes the bar's centre, so the title goes to the leading edge (ADR 0011).
     override init(url: URL) {
         super.init(url: url)
         if UIDevice.current.userInterfaceIdiom == .pad { navigationItem.style = .editor }
         showLowQuota()
-        lowQuotaObserver = NotificationCenter.default.addObserver(forName: .lowQuotaChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.showLowQuota() }
-        }
+        NotificationCenter.default.addObserver(self, selector: #selector(showLowQuota), name: .lowQuotaChanged, object: nil)
     }
 
-    deinit {
-        lowQuotaObserver.map(NotificationCenter.default.removeObserver)
-    }
-
-    /// TB-21: the "Low quota" capsule, a non-interactive left item beside the Back button (the trailing side is the Jump
-    /// Menu's and the form's Save), while Low Quota Mode is on. No glass behind it: that would turn its amber to a mask.
-    private func showLowQuota() {
-        guard AppRouter.shared.lowQuota else {
-            navigationItem.leftBarButtonItem = nil
-            return
-        }
+    private lazy var lowQuotaItem: UIBarButtonItem = {
         let item = UIBarButtonItem(customView: makeLowQuotaLabel())
-        item.hidesSharedBackground = true
-        navigationItem.leftBarButtonItem = item
-        navigationItem.leftItemsSupplementBackButton = true
+        item.hidesSharedBackground = true  // glass behind it would turn its amber to a mask
+        return item
+    }()
+
+    /// TB-21: the "Low quota" capsule, a non-interactive bar item, while Low Quota Mode is on. iPhone: left, beside the
+    /// Back button. iPad: the Back button, capsule and leading title (ADR 0011) don't all fit left of the centred top
+    /// Tab Bar, so it goes right, inside the Jump Menu's and a form's Save. Those two replace the right items, so they
+    /// call this again after they do.
+    @objc func showLowQuota() {
+        let on = AppRouter.shared.lowQuota
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let others = (navigationItem.rightBarButtonItems ?? []).filter { $0 !== lowQuotaItem }
+            navigationItem.rightBarButtonItems = on ? others + [lowQuotaItem] : others
+        } else {
+            navigationItem.leftBarButtonItem = on ? lowQuotaItem : nil
+            navigationItem.leftItemsSupplementBackButton = true
+        }
     }
 
     @available(*, unavailable)
