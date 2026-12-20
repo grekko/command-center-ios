@@ -102,9 +102,15 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             onSheetAnswer(proposal.url)
         }
         HomeScreenActions.noteVisit(proposal.url)
-        // TB-3: a link to a tab's root switches to that tab.
+        // TB-3: a link to a tab's root switches to that tab; with a query, within its own tab, it replaces the page.
+        let target = proposal.url.path() + (proposal.url.query().map { "?" + $0 } ?? "")
         if let tabBar, let from = tabBar.path(of: navigator),
-           let tab = tabBar.appTabs.switchTarget(path: proposal.url.path(), clearAll: proposal.presentation == .clearAll,
+           tabBar.appTabs.isInPageSwitch(path: target, from: from), proposal.options.action == .advance {
+            navigator.route(proposal.url, options: VisitOptions(action: .replace))
+            return .reject
+        }
+        if let tabBar, let from = tabBar.path(of: navigator),
+           let tab = tabBar.appTabs.switchTarget(path: target, clearAll: proposal.presentation == .clearAll,
                                                  from: from, stackEmpty: navigator.rootViewController.viewControllers.isEmpty) {
             tabBar.showRoot(tab, from: navigator)
             return .reject

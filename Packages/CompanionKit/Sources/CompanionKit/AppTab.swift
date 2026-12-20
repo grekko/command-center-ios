@@ -89,9 +89,16 @@ extension [AppTab] {
 
     /// TB-3: the tab a link to `path`, proposed in the tab `from`, switches to, or nil when it stays a visit there.
     /// Not a tab's own start (its stack is empty) nor `/`'s `clear_all` in its own tab, which already resets it.
+    /// `path` carries its query: in its own tab a root link with a query is the page's own switch (`/consumption?by=model`).
     public func switchTarget(path: String, clearAll: Bool, from: String, stackEmpty: Bool) -> AppTab? {
-        guard !stackEmpty, let tab = root(of: path), !(clearAll && from == tab.path) else { return nil }
+        guard !stackEmpty, let tab = root(of: path), !(clearAll && from == tab.path),
+              !(from == tab.path && path.contains("?")) else { return nil }
         return tab
+    }
+
+    /// A link in its own tab to that tab's root with a query: a switch of the page, not a new page.
+    public func isInPageSwitch(path: String, from: String) -> Bool {
+        path.contains("?") && root(of: path)?.path == from
     }
 
     /// The path without query or fragment; the bare base URL's empty path is `/`.

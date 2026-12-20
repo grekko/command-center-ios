@@ -108,9 +108,22 @@ struct AppTabTests {
                       ("/", true, "/settings", false, "/"),
                       // a tab's own start
                       ("/chats", false, "/chats", true, nil),
-                      ("/sessions/1/chat", false, "/", false, nil)])
+                      ("/sessions/1/chat", false, "/", false, nil),
+                      // TB-3: a query link within its own tab is a visit, from another tab it still switches
+                      ("/consumption?by=model", false, "/consumption", false, nil),
+                      ("/consumption?by=model", false, "/chats", false, "/consumption"),
+                      ("/consumption", false, "/consumption", false, "/consumption")])
     func rootLinksSwitchTabs(path: String, clearAll: Bool, from: String, stackEmpty: Bool, target: String?) {
         #expect(tabs.switchTarget(path: path, clearAll: clearAll, from: from, stackEmpty: stackEmpty)?.path == target)
+    }
+}
+
+struct InPageSwitchTests {
+    @Test func onlyAQueryLinkInItsOwnTab() {
+        let tabs = AppTab.initial
+        #expect(tabs.isInPageSwitch(path: "/consumption?range=30d", from: "/consumption"))
+        #expect(!tabs.isInPageSwitch(path: "/consumption", from: "/consumption"))
+        #expect(!tabs.isInPageSwitch(path: "/consumption?range=30d", from: "/chats"))
     }
 }
 
