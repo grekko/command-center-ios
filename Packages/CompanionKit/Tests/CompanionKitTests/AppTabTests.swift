@@ -85,9 +85,9 @@ struct AppTabTests {
     @Test func aChangedListChangesWhatIsARootAndWhatSwitches() {
         let changed = [tabs[0], tabs[1], tabs[4], AppTab(path: "/log", title: "Log")]
         #expect(changed.root(of: "/log")?.path == "/log")
-        #expect(changed.switchTarget(path: "/log", clearAll: false, from: "/settings", stackEmpty: false)?.path == "/log")
+        #expect(changed.switchTarget(path: "/log", hasQuery: false, clearAll: false, from: "/settings", stackDepth: 1)?.path == "/log")
         #expect(changed.root(of: "/chats") == nil)
-        #expect(changed.switchTarget(path: "/chats", clearAll: false, from: "/", stackEmpty: false) == nil)
+        #expect(changed.switchTarget(path: "/chats", hasQuery: false, clearAll: false, from: "/", stackDepth: 1) == nil)
     }
 
     @Test func aTabAddedByTheWebTakesItsOwnPage() {
@@ -100,30 +100,35 @@ struct AppTabTests {
         #expect([tabs[0], tabs[4]].home(for: "/sessions/1/chat").path == "/needs_you")
     }
 
-    @Test(arguments: [("/chats", false, "/", false, String?.some("/chats")),
-                      ("/", false, "/chats", false, "/"),
-                      ("/needs_you", false, "/needs_you", false, "/needs_you"),
+    @Test(arguments: [("/chats", false, false, "/", 1, String?.some("/chats")),
+                      ("/", false, false, "/chats", 1, "/"),
+                      ("/needs_you", false, false, "/needs_you", 2, "/needs_you"),
                       // `/`'s clear_all in its own tab already resets it.
-                      ("/", true, "/", false, nil),
-                      ("/", true, "/settings", false, "/"),
+                      ("/", false, true, "/", 2, nil),
+                      ("/", false, true, "/settings", 1, "/"),
                       // a tab's own start
-                      ("/chats", false, "/chats", true, nil),
-                      ("/sessions/1/chat", false, "/", false, nil),
-                      // TB-3: a query link within its own tab is a visit, from another tab it still switches
-                      ("/consumption?by=model", false, "/consumption", false, nil),
-                      ("/consumption?by=model", false, "/chats", false, "/consumption"),
-                      ("/consumption", false, "/consumption", false, "/consumption")])
-    func rootLinksSwitchTabs(path: String, clearAll: Bool, from: String, stackEmpty: Bool, target: String?) {
-        #expect(tabs.switchTarget(path: path, clearAll: clearAll, from: from, stackEmpty: stackEmpty)?.path == target)
+                      ("/chats", false, false, "/chats", 0, nil),
+                      ("/sessions/1/chat", false, false, "/", 1, nil),
+                      // a query link: in its own tab at its root it is a visit (also `/`, whose clear_all rule doesn't match
+                      // `/?x`), from a pushed page or another tab it switches, bare it always does
+                      ("/consumption", true, false, "/consumption", 1, nil),
+                      ("/", true, false, "/", 1, nil),
+                      ("/consumption", true, false, "/consumption", 2, "/consumption"),
+                      ("/", true, false, "/", 3, "/"),
+                      ("/consumption", true, false, "/chats", 1, "/consumption"),
+                      ("/consumption", false, false, "/consumption", 1, "/consumption")])
+    func rootLinksSwitchTabs(path: String, hasQuery: Bool, clearAll: Bool, from: String, depth: Int, target: String?) {
+        #expect(tabs.switchTarget(path: path, hasQuery: hasQuery, clearAll: clearAll, from: from, stackDepth: depth)?.path == target)
     }
-}
 
-struct InPageSwitchTests {
-    @Test func onlyAQueryLinkInItsOwnTab() {
-        let tabs = AppTab.initial
-        #expect(tabs.isInPageSwitch(path: "/consumption?range=30d", from: "/consumption"))
-        #expect(!tabs.isInPageSwitch(path: "/consumption", from: "/consumption"))
-        #expect(!tabs.isInPageSwitch(path: "/consumption?range=30d", from: "/chats"))
+    @Test(arguments: [("/consumption?range=30d&by=model", "/consumption?range=30d&by=model"),
+                      ("/consumption", "/consumption"), ("/consumption/", "/consumption"), ("/", "https://cc.test"),
+                      ("/?x=1", "/?x=1")])
+    func aRootLinkShowsWhatItNames(link: String, shown: String) {
+        let base = URL(string: "https://cc.test")!
+        let tab = tabs.root(of: link)!
+        #expect(tab.rootURL(for: URL(string: link, relativeTo: base)!.absoluteURL, base: base).absoluteString
+                == URL(string: shown, relativeTo: base)!.absoluteURL.absoluteString)
     }
 }
 

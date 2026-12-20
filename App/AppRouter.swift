@@ -109,18 +109,21 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
             onSheetAnswer(proposal.url)
         }
         HomeScreenActions.noteVisit(proposal.url)
-        // TB-3: a link to a tab's root switches to that tab; with a query, within its own tab, it replaces the page.
-        let target = proposal.url.path() + (proposal.url.query().map { "?" + $0 } ?? "")
-        if let tabBar, let from = tabBar.path(of: navigator),
-           tabBar.appTabs.isInPageSwitch(path: target, from: from), proposal.options.action == .advance {
-            navigator.route(proposal.url, options: VisitOptions(action: .replace))
-            return .reject
-        }
-        if let tabBar, let from = tabBar.path(of: navigator),
-           let tab = tabBar.appTabs.switchTarget(path: target, clearAll: proposal.presentation == .clearAll,
-                                                 from: from, stackEmpty: navigator.rootViewController.viewControllers.isEmpty) {
-            tabBar.showRoot(tab, from: navigator)
-            return .reject
+        // TB-3: a link to a tab's root shows what it names there. With a query, in its own tab at its root, it replaces the
+        // page in place; `showRoot`'s own visit passes.
+        if let tabBar, let from = tabBar.path(of: navigator), !tabBar.takeRootVisit(proposal.url) {
+            let tabs = tabBar.appTabs, path = proposal.url.path(), hasQuery = proposal.url.query() != nil
+            let depth = navigator.rootViewController.viewControllers.count
+            if tabs.isInPageSwitch(path: path, hasQuery: hasQuery, from: from, stackDepth: depth) {
+                if proposal.options.action == .advance {
+                    navigator.route(proposal.url, options: VisitOptions(action: .replace))
+                    return .reject
+                }
+            } else if let tab = tabs.switchTarget(path: path, hasQuery: hasQuery, clearAll: proposal.presentation == .clearAll,
+                                                  from: from, stackDepth: depth) {
+                tabBar.showRoot(tab, link: proposal.url, from: navigator)
+                return .reject
+            }
         }
         if [.clearAll, .refresh].contains(proposal.presentation) {
             (navigator.rootViewController.topViewController as? Visitable)?.visitableView.updateScreenshot()

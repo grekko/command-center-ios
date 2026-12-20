@@ -82,18 +82,30 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
             return dismiss(animated: false) { [weak self] in self?.show(url) }
         }
         let tab = appTabs.home(for: url.path())
-        if appTabs.root(of: url.path()) != nil { return showRoot(tab) }
+        if appTabs.root(of: url.path()) != nil { return showRoot(tab, link: url) }
         select(tab.path)
         navigators[tab.path]?.route(url)
     }
 
-    /// A link to a tab's root (TB-3): that tab, back at its root, reloaded. A sheet over `source`'s tab closes first.
-    func showRoot(_ tab: AppTab, from source: Navigator? = nil) {
+    /// The URL `showRoot` is routing; `takeRootVisit` lets that one visit pass the TB-3 check.
+    private var rootVisit: URL?
+
+    func takeRootVisit(_ url: URL) -> Bool {
+        defer { rootVisit = nil }
+        return rootVisit == url
+    }
+
+    /// A link to a tab's root (TB-3): that tab, back at its root, showing what the link names: its query view, else the
+    /// tab's start page. A sheet over `source`'s tab closes first.
+    func showRoot(_ tab: AppTab, link: URL, from source: Navigator? = nil) {
         guard let navigator = navigators[tab.path] else { return }
         if let source, source !== navigator { source.rootViewController.dismiss(animated: true) }
-        let started = !navigator.rootViewController.viewControllers.isEmpty
         select(tab.path)
-        if started { navigator.clearAll(animated: true) }
+        navigator.rootViewController.dismiss(animated: true)
+        navigator.rootViewController.popToRootViewController(animated: true)
+        let url = tab.rootURL(for: link, base: AppConfig.base)
+        rootVisit = url
+        navigator.route(url, options: VisitOptions(action: .replace))
     }
 
     /// Starts the tab with its root page if it has none yet.

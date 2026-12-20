@@ -574,10 +574,17 @@ class Handler(BaseHTTPRequestHandler):
                     + rows("Command Center iOS", "5", "1", (("worker7", "● Worker add-csv-export"), ("abc123", "○ Worker bridge-components")))
                     + rows("Headacy", "1", "orca-headacy", [(f"headacy{i}", f"● Worker headacy-{i}") for i in range(12)])
                     + rows("Paperless Setup", None, None, (("paperless1", "● Worker paperless-import"),))
-                    + '</div><p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a></p>')
+                    + '</div><p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a> · <a href="/consumption">Bare consumption</a> · <a href="/consumption?project=1">Project consumption</a></p>')
             return self.send(200, page("Chats", body, heading=False).encode())
         if url.path == "/consumption":  # the Consumption page: a stand-in for the Command Center's
-            return self.send(200, page("Consumption", "<p>Where the Claude quota went.</p>").encode())
+            rng, by = query.get("range", ["7d"])[0], query.get("by", ["kind"])[0]
+            pills = lambda key, vals: " · ".join(f'<a href="/consumption?range={v if key == "range" else rng}&by={v if key == "by" else by}">{key} {v}</a>' for v in vals)
+            return self.send(200, page("Consumption", f"<p>Where the Claude quota went. Showing range={rng} by={by}"
+                                       f"{' project=' + query['project'][0] if 'project' in query else ''}.</p>"
+                                       f"<p>{pills('range', ('7d', '30d', '90d'))}</p><p>{pills('by', ('kind', 'project', 'model'))}</p>"
+                                       '<p><a href="/consumption/detail">Consumption detail</a></p>').encode())
+        if url.path == "/consumption/detail":  # a page pushed in Consumption that links back to its root with a query
+            return self.send(200, page("Consumption detail", '<p><a href="/consumption?range=90d&by=project">Detail to 90d</a></p>').encode())
         if url.path == "/needs_you":  # the Needs you page (NY-1): one sorted list, a heading link per run of one Session's entries
             return self.send(200, page("Needs you", needs_you_page()).encode())
         if url.path == "/settings":  # the Settings page (TB-12)
