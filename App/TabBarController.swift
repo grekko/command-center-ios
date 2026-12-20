@@ -100,10 +100,19 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     func showRoot(_ tab: AppTab, link: URL, from source: Navigator? = nil) {
         guard let navigator = navigators[tab.path] else { return }
         if let source, source !== navigator { source.rootViewController.dismiss(animated: true) }
-        select(tab.path)
-        navigator.rootViewController.dismiss(animated: true)
-        navigator.rootViewController.popToRootViewController(animated: true)
         let url = tab.rootURL(for: link, base: AppConfig.base)
+        let root = navigator.rootViewController
+        guard let shown = (root.viewControllers.first as? Visitable)?.initialVisitableURL else {
+            // Not started yet: it starts at the link's URL, one load.
+            rootVisit = url
+            navigator.route(url)
+            return select(tab.path)
+        }
+        select(tab.path)
+        if shown == url { return navigator.clearAll(animated: true) }  // the root already shows it: pop and refresh
+        // Without animation: an animated pop still running when the replace lands left the popped page's content as the root.
+        root.dismiss(animated: false)
+        root.popToRootViewController(animated: false)
         rootVisit = url
         navigator.route(url, options: VisitOptions(action: .replace))
     }
