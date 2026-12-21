@@ -8,7 +8,7 @@
 #   bin/deploy --dry-run   only say whether it would upload and why
 #   bin/deploy --self-test the same logic against fake asc and testflight in a throwaway repo
 # The canonical companion-app copy (rails-companion-ios skill, files/bin/deploy, from command-center-ios bin/deploy);
-# depot-ios adopts it through that skill's reference/retrofit-checks.md. No placeholders: the App Store Connect app ID
+# other companion apps adopt it through that skill's reference/retrofit-checks.md. No placeholders: the App Store Connect app ID
 # is bin/asc's app_id() (project.yml's application bundle ID; ASC_APP_ID overrides it), and the app code is every folder
 # a target's `sources` in project.yml names, plus Packages and project.yml.
 # Needs the ios-app-pipeline skill's files/bin/asc as bin/asc: an older bin/asc without app_id() stops it with a message.

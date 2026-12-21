@@ -10,3 +10,23 @@ xcuserdata/
 tmp/
 *.xcodeproj/
 __pycache__/
+
+# Secrets, keys, signing material, local env
+*.p8
+*.p12
+*.cer
+*.crt
+*.pem
+*.key
+*.pfx
+*.mobileprovision
+*.keychain
+*.keychain-db
+.env
+.env.*
+*.xcconfig.local
+ExportOptions.plist
+
+# Local build/export artifacts
+*.xcarchive/
+*.ipa

@@ -13,7 +13,7 @@ Internal TestFlight only, for the Main Operator (standing permission for interna
 
 ## Signing
 
-Manual, Apple Distribution certificate `2S8KFH6D3N` (team `G42DG8HWAK`, expires 2027-10-29) in `~/.appstoreconnect/signing/elternmonate.keychain-db`. `bin/testflight` finds the keychain as `ASC_KEYCHAIN`, else `ccios.keychain-db`, else the only `*.keychain-db` there; a second keychain in that folder needs `ASC_KEYCHAIN=elternmonate.keychain-db`. Profiles "CC-iOS App Store" (`de.grekko.cc-ios`) and "CC-iOS Needs-you Card App Store" (`de.grekko.cc-ios.NeedsYouCard`), made by `bin/make-profiles`.
+Manual, Apple Distribution certificate (team `G42DG8HWAK`) in a dedicated signing keychain under `~/.appstoreconnect/signing/`. `bin/testflight` finds the keychain as `ASC_KEYCHAIN`, else `ccios.keychain-db`, else the only `*.keychain-db` there; if more than one keychain lives in that folder, set `ASC_KEYCHAIN` in `~/.appstoreconnect/config` or the environment. Profiles "CC-iOS App Store" (`de.grekko.cc-ios`) and "CC-iOS Needs-you Card App Store" (`de.grekko.cc-ios.NeedsYouCard`), made by `bin/make-profiles`.
 
 ## Upload
 

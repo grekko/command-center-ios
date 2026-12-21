@@ -261,7 +261,7 @@ private extension NeedsYouState {
         topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
     static let previewCommandRequest = NeedsYouState(
         count: 2, topTitle: "Command Center iOS · wants to run a command",
-        topBody: "cd /Users/gregoryigelmund/scm/command-center-ios && xcodegen generate · tap to see all", topPath: "/",
+        topBody: "cd /Users/operator/scm/command-center-ios && xcodegen generate · tap to see all", topPath: "/",
         topWhy: "the sandbox refused writing .claude/settings.json; needed to add a permission rule so xcodegen can run in this worktree",
         topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
 }

@@ -20,7 +20,8 @@ if [ "$1" = --self-test ]; then
   mkdir "$tmp/fake" "$tmp/repo" "$tmp/repo/bin"
   printf '#!/bin/sh\necho "git-lfs $*" >> "$HOOK_LOG"\n' > "$tmp/fake/git-lfs"
   printf '#!/bin/sh\necho "xcodegen $*" >> "$HOOK_LOG"\n' > "$tmp/fake/xcodegen"
-  chmod +x "$tmp/fake/git-lfs" "$tmp/fake/xcodegen"
+  printf '#!/bin/sh\necho "gitleaks $*" >> "$HOOK_LOG"\n[ -z "${GITLEAKS_FAIL:-}" ] || { echo "leak detected" >&2; exit 1; }\n' > "$tmp/fake/gitleaks"
+  chmod +x "$tmp/fake/git-lfs" "$tmp/fake/xcodegen" "$tmp/fake/gitleaks"
   PATH="$tmp/fake:$PATH" HOOK_LOG="$tmp/log" && export PATH HOOK_LOG
   cp -R "$hooks" "$tmp/repo/bin/git-hooks" && cp "$hooks/../md-size" "$tmp/repo/bin/"
   cd "$tmp/repo" || exit 1
@@ -31,6 +32,7 @@ if [ "$1" = --self-test ]; then
   step() { : > "$HOOK_LOG"; "$@" >"$tmp/out" 2>&1; }
 
   step git commit -q --allow-empty -m none || fail "commit without project.yml"
+  logged "gitleaks git --pre-commit --staged --redact --no-banner --verbose --log-level warn" || fail "pre-commit did not call gitleaks"
   logged "git-lfs post-commit" || fail "post-commit did not call git lfs"
   ! grep -q '^xcodegen' "$HOOK_LOG" || fail "xcodegen ran without project.yml"
   touch project.yml && git add -A
@@ -55,6 +57,11 @@ if [ "$1" = --self-test ]; then
     git checkout -q main && git commit -q --allow-empty -m other || fail "setting up the merge"
   ! step git merge -q --no-edit grow || fail "a merge that pushes near.md over 50,000 bytes was committed"
   grep -q "near.md: 50,001 bytes" "$tmp/out" || fail "pre-merge-commit gave no reason: $(cat "$tmp/out")"
+  git merge --abort 2>/dev/null || true
+  echo "secret" > leak.txt && git add leak.txt
+  ! GITLEAKS_FAIL=1 step git commit -q -m leak || fail "a commit failing gitleaks was accepted"
+  grep -q "leak detected" "$tmp/out" || fail "pre-commit hid gitleaks output: $(cat "$tmp/out")"
+  git rm -q --cached leak.txt && rm leak.txt
   echo "git-hooks: self-test OK"
   exit 0
 fi
