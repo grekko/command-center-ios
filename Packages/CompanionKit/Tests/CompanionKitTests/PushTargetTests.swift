@@ -18,7 +18,7 @@ struct PushTargetTests {
 
     @Test func urlOpensOutside() throws {
         #expect(PushTarget(userInfo: try payload("api-error-stray"))
-            == .external(URL(string: "https://claude.ai/code/session_01AGebGUNykG9xU2q4xJJM5n")!))
+            == .external(URL(string: "https://claude.ai/code/session_01ExampleStraySession0000")!))
     }
 
     @Test func foreignPathOpensTheDashboard() throws {

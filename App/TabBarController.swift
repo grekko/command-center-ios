@@ -176,7 +176,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
 
 /// Every Navigator's stack. Hotwire calls `dismiss` on a stack at every visit to close the modal it may have presented;
 /// UIKit hands that to whoever presents, so a tab preloading in the background would close the sheet the selected tab
-/// has open (seen in the Depot-App, its ADR 0010). So a main stack closes only its own modal.
+/// has open (ADR 0010). So a main stack closes only its own modal.
 final class TabNavigationController: HotwireNavigationController {
     /// The Navigator's modal stack (`modalRootViewController`); nil on a modal stack, which dismisses as ever (UIKit
     /// sends it the dismissal of an alert or menu over a sheet).
