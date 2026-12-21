@@ -1,0 +1,38 @@
+title = "CC-iOS gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "local-home-path"
+description = "Local macOS home directory path"
+regex = '''/Users/[A-Za-z0-9._-]+/'''
+  [[rules.allowlists]]
+  description = "Synthetic placeholder home paths used in tests, stubs, and docs"
+  regexTarget = "match"
+  regexes = [
+    '''/Users/(?:me|operator|x)/''',
+  ]
+  [[rules.allowlists]]
+  description = "Pre-public non-secret history kept under Option A"
+  commits = [
+    "a94002f53f1c294a9b24de5fe81bad5cb50676e4",
+    "a88fe71f61616442ff27b9e9720273cf86438ced",
+    "c39a7b59af6c1753367d39a15f9f7d46adb783c2",
+    "00176fdc28f96b76a7837d9cdd2e8d5ff8b9ca7c",
+    "ba4117fe1a47cde5a58069d43a0c7220d2eb0264",
+    "48436bc0be20513b6c5ce0656d609b591b7e6521",
+    "d0bd95ab2b98b38d8e9c7e1ee486220d931eb22a",
+    "d1004c289e3a870a7e61ffaf928dc53104128ae4",
+    "e6c8239d61dea56103fb724bdb618cfee146f145",
+  ]
+
+[[rules]]
+id = "apple-authkey-filename"
+description = "Concrete Apple AuthKey .p8 filename"
+regex = '''AuthKey_[A-Z0-9]{10}\.p8'''
+  [[rules.allowlists]]
+  description = "Pre-public non-secret todo.md entry (no private key committed)"
+  commits = [
+    "6351e51379f24326f5028c3667c00069eda8e857",
+  ]
