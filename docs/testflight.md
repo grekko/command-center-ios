@@ -4,7 +4,7 @@ Internal TestFlight only, for the Main Operator (standing permission for interna
 
 ## Readiness
 
-- Version 1.0, build number `git rev-list --count HEAD` (set by `bin/testflight`).
+- Version 1.0, build number `git rev-list --count HEAD`, or one above App Store Connect's highest if that is more (set by `bin/testflight`, which tags the commit `testflight/<build>`, local and never pushed).
 - `ITSAppUsesNonExemptEncryption` NO (Info.plist via `project.yml`).
 - `App/PrivacyInfo.xcprivacy`: no tracking, no collected data, no required-reason APIs.
 - Usage strings (`project.yml`, App target `info.properties`): `NSFaceIDUsageDescription` (App Lock) and `NSCameraUsageDescription` (Take Photo in the Session Chat; copy approved 2026-11-30). Notifications and Live Activities need none.
@@ -17,7 +17,7 @@ Manual, Apple Distribution certificate (team `G42DG8HWAK`) in a dedicated signin
 
 ## Upload
 
-Deploys go through `bin/cc deploy --project`, which runs `bin/deploy` in the Home on a clean, pushed `main` (the Main Operator sets the deploy command in Project Settings). `bin/deploy` reads the newest build in App Store Connect, finds its commit (the one on main's first-parent line whose `git rev-list --count` is the build number) and uploads with `bin/testflight` only if `App`, `NeedsYouCard`, `Shared`, `Packages` or `project.yml` changed since. It then polls every 30 s for up to 30 minutes until the build is `VALID` and `IN_BETA_TESTING`, and exits non-zero with the state it saw otherwise. With nothing to upload it checks the newest build the same way, so re-running a failed deploy can't pass silently. If the newest build failed processing and HEAD's build number differs from it, it uploads HEAD; if HEAD is that build, it fails: that needs a new commit that changes app code or `bin/testflight`. `bin/deploy --dry-run` only says whether it would upload.
+Deploys go through `bin/cc deploy --project`, which runs `bin/deploy` in the Home on a clean, pushed `main` (the Main Operator sets the deploy command in Project Settings). `bin/deploy` reads the newest build in App Store Connect, finds its commit (the `testflight/<build>` tag, else the commit on main's first-parent line whose `git rev-list --count` is the build number) and uploads with `bin/testflight` only if `App`, `NeedsYouCard`, `Shared`, `Packages` or `project.yml` changed since. It then polls every 30 s for up to 30 minutes until the build is `VALID` and `IN_BETA_TESTING`, and exits non-zero with the state it saw otherwise. With nothing to upload it checks the newest build the same way, so re-running a failed deploy can't pass silently. If the newest build failed processing and it is not HEAD's own commit, it uploads HEAD; if HEAD is that build's own commit, it fails: it can't be uploaded again, and needs a new commit that changes app code or `bin/testflight`. `bin/deploy --dry-run` only says whether it would upload.
 
 Only to upload a commit that isn't on main, from a clean detached worktree of it:
 
@@ -26,6 +26,6 @@ git worktree add -q --detach "$PWD/tmp/tf" <commit> && (cd tmp/tf && bin/testfli
 git worktree remove --force tmp/tf; git worktree prune
 ```
 
-Limitation: after an upload from a branch, its build number can equal the count of a different commit on `main`, so `bin/deploy` on `main` may skip until the next app change.
+Limitation: tags are local. A clone without the `testflight/<build>` tag falls back to the commit count, so a build numbered above the count reads as "no commit matches" and `bin/deploy` uploads one extra build.
 
 By hand, write the build's notes to a file and run `bin/testflight-wait --build <n> --notes <file>` (see AGENTS.md "TestFlight"); it waits for `VALID` and `IN_BETA_TESTING`. `/v1/builds/<id>/betaGroups` can't tell you: it answers 403 (that relationship allows only CREATE and DELETE).

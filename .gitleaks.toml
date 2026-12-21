@@ -35,3 +35,26 @@ regex = '''AuthKey_[A-Z0-9]{10}\.p8'''
   commits = [
     "6351e51379f24326f5028c3667c00069eda8e857",
   ]
+
+[[rules]]
+id = "cloudflare-access-hostname"
+description = "Cloudflare Access tenant hostname"
+regex = '''(?i)[a-z0-9.-]*\.cloudflareaccess\.com'''
+  [[rules.allowlists]]
+  description = "The Access login host is public by design: LinkPolicy opens it in the web view, and the spec, tests and SECURITY.md name it"
+  paths = [
+    '''^SECURITY\.md$''',
+    '''^docs/spec/''',
+    '''^Packages/CompanionKit/''',
+  ]
+
+[allowlist]
+description = "Exclude this config file and git-ignored Xcode/SwiftPM build directories"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^build/''',
+  '''^DerivedData/''',
+  '''^\.build/''',
+  '''^\.swiftpm/''',
+  '''\.xcodeproj/''',
+]
