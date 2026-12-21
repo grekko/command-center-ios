@@ -24,12 +24,9 @@ __pycache__/
 *.keychain-db
 .env
 .env.*
-!.env.example
 *.xcconfig.local
 ExportOptions.plist
 
-# Local build/export artifacts and Command Center outbox
-.cc-outbox/
-tmp-*.log
+# Local build/export artifacts
 *.xcarchive/
 *.ipa

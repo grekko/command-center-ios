@@ -21,8 +21,7 @@
       "matchManagers": [
         "swift",
         "xcodegen"
-      ],
-      "automerge": false
+      ]
     }
   ]
 }

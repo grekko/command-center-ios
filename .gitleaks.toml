@@ -24,7 +24,6 @@ regex = '''/Users/[A-Za-z0-9._-]+/'''
     "48436bc0be20513b6c5ce0656d609b591b7e6521",
     "d0bd95ab2b98b38d8e9c7e1ee486220d931eb22a",
     "d1004c289e3a870a7e61ffaf928dc53104128ae4",
-    "e6c8239d61dea56103fb724bdb618cfee146f145",
   ]
 
 [[rules]]

@@ -11,4 +11,4 @@ fi
 # A commit from a shell without Homebrew on PATH (a launchd job, an agent's sandbox) still finds it; appended, so a PATH entry wins.
 PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 command -v gitleaks >/dev/null 2>&1 || { echo >&2 "gitleaks not found on PATH (brew install gitleaks)"; exit 2; }
-gitleaks git --pre-commit --staged --redact --no-banner
+gitleaks git --pre-commit --staged --redact --no-banner --verbose --log-level warn
