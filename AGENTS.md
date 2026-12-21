@@ -7,6 +7,8 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 - Each Stage ends when the user approves its output. Update the `Stage:` line in the same commit as the approval.
 - The server side (`/native/*` endpoints, APNs sending) belongs to the Command Center (`~/scm/grekko.command-center`); never edit that repo from here. The contract: `docs/spec/README.md`, "Contract with the Command Center".
 
+@docs/blueprint-rules.md
+
 ## Layout
 
 `docs/spec/` (Specification, push payload files in `docs/spec/payloads/`), `docs/adr/`, `bin/` (helpers: `check`, `deploy`, `asc`, `testflight`, `testflight-wait`, `release-gate`, `md-size`, `git-hooks/`, `stub-server`, `mcp.py`, `simulator`), `Packages/CompanionKit`, `App/`, `NeedsYouCard/` (Widget Extension), `Shared/` (code in both targets), `project.yml` (`xcodegen generate`; the `.xcodeproj` is git-ignored). `bin/git-hooks/` regenerates it after every merge, commit and checkout (setup: the header of `bin/git-hooks/xcodegen`). Without the hooks, run `xcodegen generate` yourself.

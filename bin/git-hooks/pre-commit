@@ -1,14 +1,12 @@
 #!/bin/sh
-# 1. Refuses a commit that makes a staged Markdown file too long for one Read (bin/md-size, docs/blueprint-rules.md).
-# 2. Scans staged changes for secrets with gitleaks before commit or merge commit.
+# Refuses a commit that makes a staged Markdown file too long for one Read (bin/md-size, docs/blueprint-rules.md),
+# or that stages a secret (gitleaks; a .gitleaksignore in the repo is honoured).
 # Checks the working-tree copy of each staged .md; git commit runs hooks from the top of the worktree.
-set -e
-top="$(git rev-parse --show-toplevel)"
-script="$top/bin/md-size"
-if [ -f "$script" ]; then
-  git diff --cached --name-only --diff-filter=AMR -z -- '*.md' | xargs -0 -r python3 "$script"
+script="$(git rev-parse --show-toplevel)/bin/md-size"
+if [ -f "$script" ]; then # a branch older than the check has none
+  git diff --cached --name-only --diff-filter=AMR -z -- '*.md' | xargs -0 -r python3 "$script" || exit 1
 fi
-# A commit from a shell without Homebrew on PATH (a launchd job, an agent's sandbox) still finds it; appended, so a PATH entry wins.
-PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
-command -v gitleaks >/dev/null 2>&1 || { echo >&2 "gitleaks not found on PATH (brew install gitleaks)"; exit 2; }
-gitleaks git --pre-commit --staged --redact --no-banner --verbose --log-level warn
+# Hooks may run with a reduced PATH: add Homebrew's. -v prints each finding (file, line, rule, fingerprint).
+PATH="$PATH:/opt/homebrew/bin"
+command -v gitleaks >/dev/null 2>&1 || { echo >&2 "gitleaks not found: brew install gitleaks"; exit 1; }
+gitleaks git --pre-commit --staged --redact --no-banner -v --no-color --log-level warn
