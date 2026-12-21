@@ -240,8 +240,8 @@ closed = set()  # closed entry keys, "applied12" (acknowledged), "car5" (decided
 NY_ENTRIES = {"n1": ("1", "Which merge first?", ["(a) the app", "(b) the server"]),
               "n2": ("worker7", "Which database?", ["Postgres", "SQLite"]),
               "n3": ("worker7", "Install the printer driver.", [])}
-NY_RUN = ("/Users/me/scm/headacy", "sudo installer -pkg driver.pkg -target /")  # n3's (directory, command)
-NY_HEADINGS = {"1": "Command Center iOS · Orchestrator", "worker7": "Headacy · Worker add-csv-export"}
+NY_RUN = ("/Users/me/scm/sample-app", "sudo installer -pkg driver.pkg -target /")  # n3's (directory, command)
+NY_HEADINGS = {"1": "Command Center iOS · Orchestrator", "worker7": "Sample App · Worker add-csv-export"}
 ny_closed = set()
 
 
@@ -394,13 +394,13 @@ WORKER_CARD = (session_row("Worker bridge-components-a4b2", "end", "End Worker b
 
 
 # The dashboard's Project cards (dashboard/_project.html.erb), each a <section id="project_N"> as dom_id(project) names it, under
-# bridge--jump-menu (spec NV-23…27). "Add a Project", "Rename Headacy" and "Remove every Project" change them as a morph would (NV-25).
+# bridge--jump-menu (spec NV-23…27). "Add a Project", "Rename Sample App" and "Remove every Project" change them as a morph would (NV-25).
 # SCROLL_MARGIN=<CSS length> gives the cards a scroll-margin-top, the Command Center's fix should scrollIntoView land under the bar (NV-24).
-PROJECTS = (("3", "Command Center"), ("5", "Command Center iOS"), ("1", "Headacy"), ("8", "Quiet Project"), ("9", "Paperless Setup"))
+PROJECTS = (("3", "Command Center"), ("5", "Command Center iOS"), ("1", "Sample App"), ("8", "Quiet Project"), ("9", "Garden Planner"))
 PROJECT_CARDS = (
     '<p><button onclick="const s=document.querySelector(\'#cards section\').cloneNode(true);s.id=\'project_\'+Date.now();'
     's.querySelector(\'h2\').textContent=\'New Project\';document.getElementById(\'cards\').append(s)">Add a Project</button> '
-    '<button onclick="document.querySelector(\'#project_1 h2\').textContent=\'Headacy (renamed)\'">Rename Headacy</button> '
+    '<button onclick="document.querySelector(\'#project_1 h2\').textContent=\'Sample App (renamed)\'">Rename Sample App</button> '
     '<button onclick="document.getElementById(\'cards\').replaceChildren()">Remove every Project</button></p>'
     '<div id="cards" data-controller="bridge--jump-menu">'
     + "".join(f'<section id="project_{pid}" style="border:1px solid #ccc;border-radius:8px;margin:8px 0;padding:0 8px;'
@@ -562,7 +562,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, page("CC", body).encode())
         if url.path == "/chats":  # the Chats page (TB-13): live managed Sessions by Project, waiting ones first
             # bridge--jump-menu (NV-28…31): each Orchestrator's row link carries its Project's dom_id(project), so the menu
-            # lists Command Center iOS and Headacy, not Paperless Setup, which has a Worker and no Orchestrator row.
+            # lists Command Center iOS and Sample App, not Garden Planner, which has a Worker and no Orchestrator row.
             def rows(project, pid, orchestrator, workers):
                 links = ([(orchestrator, "● Orchestrator", 4 if orchestrator == "1" else 0, pid)] if orchestrator else []) + [
                     (sid, name, 0, None) for sid, name in workers]
@@ -572,8 +572,8 @@ class Handler(BaseHTTPRequestHandler):
                     for sid, name, n, p in links)
             body = ('<div data-controller="bridge--jump-menu">'
                     + rows("Command Center iOS", "5", "1", (("worker7", "● Worker add-csv-export"), ("abc123", "○ Worker bridge-components")))
-                    + rows("Headacy", "1", "orca-headacy", [(f"headacy{i}", f"● Worker headacy-{i}") for i in range(12)])
-                    + rows("Paperless Setup", None, None, (("paperless1", "● Worker paperless-import"),))
+                    + rows("Sample App", "1", "orca-sample-app", [(f"sampleapp{i}", f"● Worker sample-app-{i}") for i in range(12)])
+                    + rows("Garden Planner", None, None, (("garden1", "● Worker garden-import"),))
                     + '</div><p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a> · <a href="/consumption">Bare consumption</a> · <a href="/consumption?project=1">Project consumption</a></p>')
             return self.send(200, page("Chats", body, heading=False).encode())
         if url.path == "/consumption":  # the Consumption page: a stand-in for the Command Center's

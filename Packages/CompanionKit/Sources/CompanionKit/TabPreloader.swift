@@ -2,7 +2,7 @@ import Foundation
 
 /// Preloads the other tabs' pages one at a time once a signed-in page has rendered and the selected tab's page has
 /// rendered or failed, so the Access login runs once (spec TB-20, ADR 0010). A tab that already has a page is skipped.
-/// The Depot-App's (its ADR 0009). Keys are the tabs' paths.
+/// Keys are the tabs' paths.
 public struct TabPreloader: Equatable, Sendable {
     /// Tabs whose page has rendered signed in.
     private var rendered: Set<String> = []

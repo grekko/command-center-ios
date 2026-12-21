@@ -347,9 +347,9 @@ struct ComposerBridgeTests {
 struct JumpMenuBridgeTests {
     @Test func connectKeepsTheItemsInTheOrderSent() throws {
         let data: JumpMenuConnect = try decode("""
-            {"items":[{"title":"Command Center","id":"project_3"},{"title":"Headacy","id":"project_1"}],"metadata":{"url":"https://cc.grekko.de/"}}
+            {"items":[{"title":"Command Center","id":"project_3"},{"title":"Sample App","id":"project_1"}],"metadata":{"url":"https://cc.grekko.de/"}}
             """)
-        #expect(data.items == [.init(title: "Command Center", id: "project_3"), .init(title: "Headacy", id: "project_1")])
+        #expect(data.items == [.init(title: "Command Center", id: "project_3"), .init(title: "Sample App", id: "project_1")])
     }
 
     /// NV-25: an item missing `title` or `id` (or with an empty or non-string one) is left out, the rest keep their order.
