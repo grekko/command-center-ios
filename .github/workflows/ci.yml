@@ -1,0 +1,85 @@
+# A backstop: bin/check stays the local gate. Same Xcode as the Mac that builds the App (see the runs-on comment).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sha256sum -c -
+          tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
+          sudo install -m 755 gitleaks /usr/local/bin/gitleaks
+
+      - name: Scan commits
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: gitleaks git --redact --no-banner --log-opts="${PR_BASE:+$PR_BASE..$PR_HEAD}" .
+
+  test-and-build:
+    name: Test & Build (macOS)
+    # xcode-27: the macOS 27 image, which carries Xcode 27.3 (the version the App is built with locally);
+    # macos-26/macos-latest stop at Xcode 26.6.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: CompanionKit unit tests
+        run: swift test
+        working-directory: Packages/CompanionKit
+
+      - name: Helper self-tests and Markdown size check
+        run: |
+          bin/md-size
+          bin/md-size --self-test
+          bin/asc --self-test
+          bin/deploy --self-test
+          bin/testflight --self-test
+          bin/testflight-group --self-test
+          bin/make-profiles --self-test
+          bin/testflight-wait --self-test
+          bin/tap --self-test
+          bin/push-tap --self-test
+          bin/git-hooks/xcodegen --self-test
+          bin/release-gate --self-test
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --quiet
+
+      - name: Build Debug for iOS Simulator (unsigned)
+        run: |
+          xcodebuild -quiet -project CCiOS.xcodeproj -scheme CCiOS \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages \
+            CODE_SIGNING_ALLOWED=NO build
