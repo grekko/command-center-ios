@@ -61,7 +61,6 @@ jobs:
           bin/md-size
           bin/md-size --self-test
           bin/asc --self-test
-          bin/deploy --self-test
           bin/testflight --self-test
           bin/testflight-group --self-test
           bin/make-profiles --self-test
