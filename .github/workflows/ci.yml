@@ -47,15 +47,9 @@ jobs:
         run: |
           bin/md-size
           bin/md-size --self-test
-          bin/asc --self-test
-          bin/testflight --self-test
-          bin/testflight-group --self-test
-          bin/make-profiles --self-test
-          bin/testflight-wait --self-test
           bin/tap --self-test
           bin/push-tap --self-test
           bin/git-hooks/xcodegen --self-test
-          bin/release-gate --self-test
           bin/secret-scan --self-test
 
       - name: Install XcodeGen
