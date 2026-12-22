@@ -18,10 +18,16 @@ extension AppConfig {
 }
 
 extension AppConfig {
-    /// `lockAfter <seconds>`: a shorter App Lock timeout than five minutes (SB-23).
+    /// `lockAfter <seconds>`: a shorter App Lock timeout than five minutes (SB-23). On a simulator, which has no
+    /// passcode to unlock with, no App Lock unless it is set (`.infinity`: never away long enough).
     static var debugLockAfter: TimeInterval? {
         let seconds = UserDefaults.standard.double(forKey: "lockAfter")
-        return seconds > 0 ? seconds : nil
+        if seconds > 0 { return seconds }
+        #if targetEnvironment(simulator)
+        return .infinity
+        #else
+        return nil
+        #endif
     }
 }
 
