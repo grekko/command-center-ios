@@ -8,6 +8,7 @@ enum AppConfig {
     static let access: URL = debugAccess ?? LinkPolicy.access
     static let api = NativeAPI(base: base)
     /// Debug builds take `defaults write de.grekko.cc-ios lockAfter <seconds>` to check the App Lock quickly.
+    /// A simulator's Debug build has no App Lock without `lockAfter` (see DebugHooks).
     static let lockAfter: TimeInterval = debugLockAfter ?? AppReturn.defaultLockAfter
 
     #if DEBUG

@@ -28,10 +28,8 @@ final class AppLock {
 
     private init() {
         let defaults = UserDefaults.standard
-        // No lock is ever set without a finite lockAfter (a simulator's Debug build, see DebugHooks): a lock saved earlier clears too.
         state = AppReturn(backgroundedAt: defaults.object(forKey: Self.backgroundedKey) as? Date,
-                          locked: AppConfig.lockAfter.isFinite && defaults.bool(forKey: Self.lockedKey),
-                          lockAfter: AppConfig.lockAfter)
+                          locked: defaults.bool(forKey: Self.lockedKey), lockAfter: AppConfig.lockAfter)
     }
 
     /// On resigning active, not only in the background: the app switcher opened from inside the app snapshots it while
