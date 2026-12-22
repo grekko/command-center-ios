@@ -1,31 +1,42 @@
-title = "CC-iOS gitleaks configuration"
+# Optional, for an App whose repo is or will be public: copy to the repo root as `.gitleaks.toml`. The pre-commit hook
+# (bin/git-hooks/pre-commit) runs gitleaks, which reads it from there. Adds two rules to gitleaks' defaults: a local macOS
+# home path (/Users/<name>/ names the person; the dummy /Users/x/ is fine) and a Cloudflare Access tenant hostname
+# (<tenant>.cloudflareaccess.com; a bare suffix check such as ".cloudflareaccess.com" is fine). An App adds its own
+# allowlist as another [[allowlists]] table below this text, unchanged (catch-up finds the text and keeps it current):
+# gitleaks refuses the old [allowlist] / [rules.allowlist] tables next to [[allowlists]].
+# The [[allowlists]] form needs gitleaks 8.25.0 or later: an older gitleaks (gitleaks-action installs 8.24.3 unless told
+# otherwise) drops it without an error, so the path allowlists do nothing there. bin/secret-scan runs a newer one.
+title = "App gitleaks config"
 
 [extend]
 useDefault = true
 
 [[rules]]
-id = "local-home-path"
-description = "Local macOS home directory path"
+id = "local-macos-home-path"
+description = "Local macOS user home directory path (/Users/<name>/)"
 regex = '''/Users/[A-Za-z0-9._-]+/'''
-  [[rules.allowlists]]
-  description = "Synthetic placeholder home paths used in tests, stubs, and docs"
-  regexTarget = "match"
-  regexes = [
-    '''/Users/(?:me|operator|x)/''',
-  ]
-  [[rules.allowlists]]
-  description = "Pre-public non-secret history kept under Option A"
-  commits = [
-    "a94002f53f1c294a9b24de5fe81bad5cb50676e4",
-    "a88fe71f61616442ff27b9e9720273cf86438ced",
-    "c39a7b59af6c1753367d39a15f9f7d46adb783c2",
-    "00176fdc28f96b76a7837d9cdd2e8d5ff8b9ca7c",
-    "ba4117fe1a47cde5a58069d43a0c7220d2eb0264",
-    "48436bc0be20513b6c5ce0656d609b591b7e6521",
-    "d0bd95ab2b98b38d8e9c7e1ee486220d931eb22a",
-    "d1004c289e3a870a7e61ffaf928dc53104128ae4",
-  ]
+[[rules.allowlists]]
+regexes = [
+  '''/Users/x/''',
+]
 
+[[rules]]
+id = "cloudflare-access-hostname"
+description = "Cloudflare Access tenant hostname"
+regex = '''(?i)[a-z0-9-]+\.cloudflareaccess\.com'''
+
+[[allowlists]]
+description = "Exclude this config file and git-ignored Xcode/SwiftPM build directories"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^build/''',
+  '''^DerivedData/''',
+  '''^\.build/''',
+  '''^\.swiftpm/''',
+  '''\.xcodeproj/''',
+]
+
+# The App's own: its rule, and the allowlists for the Blueprint's rules above.
 [[rules]]
 id = "apple-authkey-filename"
 description = "Concrete Apple AuthKey .p8 filename"
@@ -36,25 +47,33 @@ regex = '''AuthKey_[A-Z0-9]{10}\.p8'''
     "6351e51379f24326f5028c3667c00069eda8e857",
   ]
 
-[[rules]]
-id = "cloudflare-access-hostname"
-description = "Cloudflare Access tenant hostname"
-regex = '''(?i)[a-z0-9.-]*\.cloudflareaccess\.com'''
-  [[rules.allowlists]]
-  description = "The Access login host is public by design: LinkPolicy opens it in the web view, and the spec, tests and SECURITY.md name it"
-  paths = [
-    '''^SECURITY\.md$''',
-    '''^docs/spec/''',
-    '''^Packages/CompanionKit/''',
-  ]
+[[allowlists]]
+description = "Synthetic placeholder home paths used in tests, stubs, and docs"
+targetRules = ["local-macos-home-path"]
+regexTarget = "match"
+regexes = [
+  '''/Users/(?:me|operator|x)/''',
+]
 
-[allowlist]
-description = "Exclude this config file and git-ignored Xcode/SwiftPM build directories"
+[[allowlists]]
+description = "Pre-public non-secret history kept under Option A"
+targetRules = ["local-macos-home-path"]
+commits = [
+  "a94002f53f1c294a9b24de5fe81bad5cb50676e4",
+  "a88fe71f61616442ff27b9e9720273cf86438ced",
+  "c39a7b59af6c1753367d39a15f9f7d46adb783c2",
+  "00176fdc28f96b76a7837d9cdd2e8d5ff8b9ca7c",
+  "ba4117fe1a47cde5a58069d43a0c7220d2eb0264",
+  "48436bc0be20513b6c5ce0656d609b591b7e6521",
+  "d0bd95ab2b98b38d8e9c7e1ee486220d931eb22a",
+  "d1004c289e3a870a7e61ffaf928dc53104128ae4",
+]
+
+[[allowlists]]
+description = "The Access login host is public by design: LinkPolicy opens it in the web view, and the spec, tests and SECURITY.md name it"
+targetRules = ["cloudflare-access-hostname"]
 paths = [
-  '''^\.gitleaks\.toml$''',
-  '''^build/''',
-  '''^DerivedData/''',
-  '''^\.build/''',
-  '''^\.swiftpm/''',
-  '''\.xcodeproj/''',
+  '''^SECURITY\.md$''',
+  '''^docs/spec/''',
+  '''^Packages/CompanionKit/''',
 ]
