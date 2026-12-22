@@ -66,6 +66,22 @@ struct AppReturnTests {
         #expect(state.returnToForeground(at: left) == .init(refresh: false, lock: false))
     }
 
+    @Test func noLockWithoutATimeout() {
+        // Debug on a simulator (no passcode): lockAfter .infinity never locks, not even after a long trip or a clock set back.
+        var state = AppReturn(lockAfter: .infinity)
+        state.enterBackground(at: left)
+        #expect(state.returnToForeground(at: left + 3600) == .init(refresh: true, lock: false))
+        var setBack = AppReturn(lockAfter: .infinity)
+        setBack.enterBackground(at: left)
+        #expect(setBack.returnToForeground(at: left - 60) == .init(refresh: true, lock: false))
+        #expect(!setBack.locked)
+    }
+
+    @Test func savedLockClearsWithoutATimeout() {
+        let relaunched = AppReturn(backgroundedAt: nil, locked: true, lockAfter: .infinity)
+        #expect(!relaunched.locked)
+    }
+
     @Test func returnClearsTheTimestamp() {
         let (state, _) = away(40)
         #expect(state.backgroundedAt == nil)

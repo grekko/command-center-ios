@@ -25,7 +25,8 @@ public struct AppReturn: Equatable, Sendable {
 
     public init(backgroundedAt: Date? = nil, locked: Bool = false, lockAfter: TimeInterval = defaultLockAfter) {
         self.backgroundedAt = backgroundedAt
-        self.locked = locked
+        // An infinite lockAfter (Debug on a simulator, no passcode) never locks, so a lock saved earlier clears too.
+        self.locked = locked && lockAfter.isFinite
         self.lockAfter = lockAfter
     }
 
@@ -37,7 +38,7 @@ public struct AppReturn: Equatable, Sendable {
         defer { backgroundedAt = nil }
         guard let backgroundedAt else { return Outcome(refresh: false, lock: locked) }
         let away = now.timeIntervalSince(backgroundedAt)
-        if away < 0 || away >= lockAfter { locked = true }
+        if lockAfter.isFinite, away < 0 || away >= lockAfter { locked = true }
         return Outcome(refresh: away < 0 || away >= Self.refreshAfter, lock: locked)
     }
 
