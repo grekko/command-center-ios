@@ -7,7 +7,7 @@
       "count": 2,
       "top_title": "Command Center iOS · waits for you",
       "top_body": "Bash: git -C /Users/operator/scm/command-center-ios push origin worktree-add-live-activity-approve-5298",
-      "top_path": "/",
+      "top_path": "/needs_you",
       "top_why": "Show top_why on the Needs-you Card: the why of a Command Approval Request, or the Session's title for a prompt",
       "top_approve": {
         "kind": "permission_prompt",

@@ -84,11 +84,12 @@ extension [AppTab] {
     }
 
     /// The tab an entry point from outside the app opens `path` in (TB-7): its own when it is a tab's root, chats in
-    /// Chats, Log and Map in Settings, every other page in Projects; without that tab, the dashboard's, else the first.
+    /// Chats, Log and Map in Settings, `/needs_you/…` in Needs you, every other page in Projects; without that tab, the dashboard's, else the first.
     public func home(for path: String) -> AppTab {
         if let root = root(of: path) { return root }
         let bare = bare(path)
-        let parent = bare.hasPrefix("/sessions/") ? "/chats" : ["/log", "/map"].contains(bare) ? "/settings" : "/"
+        let parent = bare.hasPrefix("/sessions/") ? "/chats" : bare.hasPrefix("/needs_you/") ? "/needs_you"
+            : ["/log", "/map"].contains(bare) ? "/settings" : "/"
         return root(of: parent) ?? root(of: "/") ?? self[0]
     }
 

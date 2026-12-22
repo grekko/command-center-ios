@@ -7,7 +7,7 @@
       "count": 2,
       "top_title": "Command Center iOS · wants to run a command",
       "top_body": "cd /Users/operator/scm/command-center-ios && xcodegen generate · tap to see all",
-      "top_path": "/",
+      "top_path": "/needs_you/popovers/7",
       "top_why": "the sandbox refused writing .claude/settings.json; needed to add a permission rule so xcodegen can run in this worktree",
       "top_approve": {
         "kind": "command_request",

@@ -76,7 +76,8 @@ struct AppTabTests {
     }
 
     @Test(arguments: [("/", "/"), ("/projects/1/tasks/new", "/"), ("/popovers/popover_proposal_3", "/"),
-                      ("/needs_you", "/needs_you"), ("/sessions/abc/chat", "/chats"), ("/sessions/abc/screen", "/chats"),
+                      ("/needs_you", "/needs_you"), ("/needs_you/popovers/7", "/needs_you"), ("/needs_you/popovers/7?a=1", "/needs_you"),
+                      ("/sessions/abc/chat", "/chats"), ("/sessions/abc/screen", "/chats"),
                       ("/chats", "/chats"), ("/log?project=1", "/settings"), ("/map", "/settings")])
     func entryPointsOpenInTheirTab(path: String, tab: String) {
         #expect(tabs.home(for: path).path == tab)
