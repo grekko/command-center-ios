@@ -91,7 +91,7 @@ enum DebugHooks {
         case "YES":
             NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you",
                           topBody: "Bash: git -C /Users/operator/scm/command-center-ios push origin worktree-add-live-activity-approve-5298",
-                          topPath: "/sessions/00000000-0000-4000-8000-000000000011/chat",
+                          topPath: "/sessions/0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f/chat",
                           topWhy: "Show top_why on the Needs-you Card: the why of a Command Approval Request, or the Session's title for a prompt",
                           topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
         case "refused":
