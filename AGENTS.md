@@ -24,7 +24,7 @@ The App follows the `ios-app-pipeline` skill with only these Stages: Specificati
 
 - Pin the runtime on every `create`: `SIMULATOR_RUNTIME=27.3 bin/simulator create "<device>"` (the tap coordinates in `docs/simulator-checks.md` were measured on iOS 27.3; the pin holds per call). `.github/workflows/ci.yml` pins Xcode 27.3 in `DEVELOPER_DIR`: bump both together. After `boot`, the agent app is in front: press HOME or launch CC before the first listing.
 
-- Steps, stub server and tap coordinates: `docs/simulator-checks.md`. Never run `simctl launch --console` or `--console-pty`, even under `timeout`: killing it panicked this Mac's kernel three times, cutting off every Session. Read the app's output with `xcrun simctl spawn <udid> log show`.
+- Steps, stub server and tap coordinates: `docs/simulator-checks.md`. Read the app's log with `bin/simulator log <udid>`.
 
 ## TestFlight
 
