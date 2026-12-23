@@ -5,15 +5,15 @@ import Testing
 @Suite("App Push target (AP-1…4, NC-6)")
 struct PushTargetTests {
     @Test func pathOpensThePage() throws {
-        #expect(PushTarget(userInfo: try payload("low-disk")) == .page("/"))
-        #expect(PushTarget(userInfo: try payload("low-disk-satellite")) == .page("/"))
+        #expect(PushTarget(userInfo: try payload("low-disk")) == .page("/needs_you"))
+        #expect(PushTarget(userInfo: try payload("low-disk-satellite")) == .page("/needs_you"))
         #expect(PushTarget(userInfo: ["path": "/projects/1"]) == .page("/projects/1"))
         #expect(PushTarget(userInfo: try payload("api-error")) == .page("/sessions/1/chat"))
     }
 
     @Test(arguments: ["blocker", "blocker-still", "blocker-cleared"])
-    func blockerPushesOpenTheDashboardPage(name: String) throws {
-        #expect(PushTarget(userInfo: try payload(name)) == .page("/"))
+    func blockerPushesOpenTheNeedsYouPage(name: String) throws {
+        #expect(PushTarget(userInfo: try payload(name)) == .page("/needs_you"))
     }
 
     @Test func urlOpensOutside() throws {

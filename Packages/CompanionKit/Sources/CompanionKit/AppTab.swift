@@ -88,7 +88,7 @@ extension [AppTab] {
     public func home(for path: String) -> AppTab {
         if let root = root(of: path) { return root }
         let bare = bare(path)
-        let parent = bare.hasPrefix("/sessions/") ? "/chats" : bare.hasPrefix("/needs_you/") ? "/needs_you"
+        let parent = bare.hasPrefix("/sessions/") ? "/chats" : bare.hasPrefix("\(AppTab.needsYouPath)/") ? AppTab.needsYouPath
             : ["/log", "/map"].contains(bare) ? "/settings" : "/"
         return root(of: parent) ?? root(of: "/") ?? self[0]
     }

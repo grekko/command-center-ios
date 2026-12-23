@@ -58,7 +58,7 @@ enum DebugHooks {
               let activity = Activity<NeedsYouAttributes>.activities.first else { return }
         let old = activity.content.state
         let next = ActivityContent(state: NeedsYouState(count: max(old.count - 1, 1), topTitle: "Command Center iOS · next entry",
-                                                        topBody: "echo next", topPath: "/",
+                                                        topBody: "echo next", topPath: "/needs_you/popovers/popover_command_approval_request_8",
                                                         topApprove: .init(kind: "command_request", id: "8", digest: "ef56")),
                                    staleDate: nil)
         if mode == "after" {
@@ -85,13 +85,13 @@ enum DebugHooks {
         case "command":
             NeedsYouState(count: 2, topTitle: "Command Center iOS · wants to run a command",
                           topBody: "cd /Users/operator/scm/command-center-ios && xcodegen generate · tap to see all",
-                          topPath: "/",
+                          topPath: "/needs_you/popovers/popover_command_approval_request_7",
                           topWhy: "the sandbox refused writing .claude/settings.json; needed to add a permission rule so xcodegen can run in this worktree",
                           topApprove: .init(kind: "command_request", id: "7", digest: "cd34"))
         case "YES":
             NeedsYouState(count: 2, topTitle: "Command Center iOS · waits for you",
                           topBody: "Bash: git -C /Users/operator/scm/command-center-ios push origin worktree-add-live-activity-approve-5298",
-                          topPath: "/",
+                          topPath: "/sessions/00000000-0000-4000-8000-000000000011/chat",
                           topWhy: "Show top_why on the Needs-you Card: the why of a Command Approval Request, or the Session's title for a prompt",
                           topApprove: .init(kind: "permission_prompt", id: "0f3c2a9e-5b1d-4c7a-9e2f-6a8b1c3d4e5f", digest: "ab12"))
         case "refused":
@@ -100,7 +100,8 @@ enum DebugHooks {
                           topApprove: .init(kind: "permission_prompt", id: "00000000-0000-4000-8000-000000000422", digest: "ab12"))
         default:
             NeedsYouState(count: 2, topTitle: "Command Center iOS · needs you",
-                          topBody: "Worker proposer-38d5: Propose the next Improvement", topPath: "/")
+                          topBody: "Worker proposer-38d5: Propose the next Improvement",
+                          topPath: "/sessions/00000000-0000-4000-8000-000000000011/chat")
         }
         // `-cardStatus approving|approved|already_decided|failed`: the Card as it looks after an Approve tap (NC-19).
         state.approveStatus = UserDefaults.standard.string(forKey: "cardStatus").flatMap(NeedsYouState.ApproveStatus.init(rawValue:))

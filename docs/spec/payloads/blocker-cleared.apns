@@ -4,5 +4,5 @@
     "alert": { "title": "Cleared: reconcile stuck", "body": "Blocked from 15:05 to 15:50; the Command Center works again" },
     "sound": "default"
   },
-  "path": "/"
+  "path": "/needs_you"
 }

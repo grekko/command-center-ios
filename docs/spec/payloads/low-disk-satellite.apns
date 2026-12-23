@@ -4,5 +4,5 @@
     "alert": { "title": "satellite-1 · low disk", "body": "8 GB free" },
     "sound": "default"
   },
-  "path": "/"
+  "path": "/needs_you"
 }

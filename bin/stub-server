@@ -302,8 +302,8 @@ def needs_you_list(sid):  # (count, _needs_you_list): NeedsYou::ChatList
         row = lambda href, text, extra="": ('<section style="border:1px solid #ccc;border-radius:8px;padding:8px;margin:8px 0">'
                                             f'<a href="{href}" data-turbo-prefetch="false" style="display:inline-block;min-height:44px">{text}</a>{extra}</section>')
         if "car5" not in closed:
-            rows.append(row("/popovers/popover_command_approval_request_5", "wants to run a command: worker-a4b2"))
-        rows.append(row("/", "low disk: 3 GB available"))
+            rows.append(row("/needs_you/popovers/popover_command_approval_request_5", "wants to run a command: worker-a4b2"))
+        rows.append(row("/needs_you", "low disk: 3 GB available"))  # Dashboard::NEEDS_YOU_URL
         rows.append(row("/sessions/worker7/chat", "worker-a4b2 · waiting"))
         rows.append(row("/sessions/1/chat", "Orchestrator · waiting"))  # its own chat: the app pops back to it
         rows.append(row("/proposals/459?from=1", "Improvement #459 · Check the list"))
@@ -586,7 +586,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/consumption/detail":  # a page pushed in Consumption that links back to its root with a query
             return self.send(200, page("Consumption detail", '<p><a href="/consumption?range=90d&by=project">Detail to 90d</a></p>').encode())
         if url.path == "/needs_you":  # the Needs you page (NY-1): one sorted list, a heading link per run of one Session's entries
-            return self.send(200, page("Needs you", needs_you_page()).encode())
+            shown = notices()
+            flash.clear()
+            link = "" if "car5" in closed else ('<p><a href="/needs_you/popovers/popover_command_approval_request_5" '
+                                                'style="display:inline-block;min-height:44px">wants to run a command: worker-a4b2</a></p>')
+            return self.send(200, page("Needs you", shown + link + needs_you_page()).encode())
         if url.path == "/settings":  # the Settings page (TB-12)
             shown = notices()
             flash.clear()
@@ -623,7 +627,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/projects/1/history":
             return self.send(200, page("Change Requests · Command Center iOS", '<form method="get"><input name="q"><button>Search</button></form>'
                                        f'<p>Results for: {query.get("q", [""])[0]}</p>' + CHANGE_REQUEST_ROW).encode())
-        if url.path == "/popovers/popover_command_approval_request_5" and "car5" not in closed:  # needs_you/command_approval_requests/_decide
+        if url.path == "/needs_you/popovers/popover_command_approval_request_5" and "car5" not in closed:  # needs_you/command_approval_requests/_decide
             f = lambda act, label: f'<form method="post" action="/command_approval_requests/5/{act}"><button style="min-height:44px">{label}</button></form>'
             return self.send(200, page("Command Approval Request #5", "<p>Why: a test.</p><pre>bin/true</pre>"
                                        + f("approve", "Approve and run") + f("decline", "Decline"), heading=False).encode())
@@ -752,10 +756,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/proposals/12/acknowledge":  # the applied Lesson's ✓ in a chat's list
             closed.add("applied12")
             return self.send(200, needs_you_update(parse_qs(body.decode()).get("from", ["1"])[0]).encode(), "text/vnd.turbo-stream.html")
-        if (m := re.fullmatch(r"/command_approval_requests/5/(approve|decline)", url.path)):  # refresh_or_redirect_to_root
+        if (m := re.fullmatch(r"/command_approval_requests/5/(approve|decline)", url.path)):  # recede_or_redirect_with_flash
             closed.add("car5")
             flash.append(f"{m[1].title()}d Command Approval Request #5.")
-            return self.send(303, headers=[("Location", "/refresh_historical_location" if self.native else "/")])
+            return self.send(303, headers=[("Location", "/recede_historical_location" if self.native else "/needs_you")])  # recede_or_redirect_with_flash
         if url.path == "/projects/1/backlog/sort":
             print("backlog sort:", parse_qs(body.decode()).get("id[]"), flush=True)
             return self.send(204)

@@ -4,5 +4,5 @@
     "alert": { "title": "Still: reconcile stuck", "body": "since 15:05, pid 4711 (reconcile): waiting with no child process, likely on a file open: a macOS permission dialog may be open on this Mac. No resumes, pushes or cleanup run and a Deploy waits unti..." },
     "sound": "default"
   },
-  "path": "/"
+  "path": "/needs_you"
 }
