@@ -4,5 +4,5 @@
     "alert": { "title": "Command Center · low disk", "body": "4.2 GB available" },
     "sound": "default"
   },
-  "path": "/"
+  "path": "/needs_you"
 }
