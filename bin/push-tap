@@ -23,7 +23,7 @@ Exits: 0 tapped and the strip changed (with --log: the GET showed up); 1 no bann
 Mac), not an iPhone 17 screenshot (1206 px wide), the screen not settled after the tap, or a failed command; 2 tapped, but the screen after the tap matches the one
 before the push: the banner faded first, or the tap opened the page already showing (check the stub's log for the
 target's GET); 3 tapped and missed: the banner is still on screen (with --log: no new GET of the path); 4 bin/mcp.py's: its first call only started the agent, run step 1's warm-up of docs/simulator-checks.md, then
-push again; anything else is bin/mcp.py's own output and exit code. Bash timeout 600000 ms, as for bin/tap.
+push again; anything else is bin/mcp.py's own output and exit code. Bash timeout 600000 ms, as for bin/mcp.py.
 $XCRUN, $SIPS and $MCP_PY (a Python script) replace the tools (the self-test); $PUSH_TAP_WAIT the 5 s.
 """
 import json, os, random, re, shutil, struct, subprocess, sys, tempfile, time
