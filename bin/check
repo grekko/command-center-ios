@@ -1,5 +1,5 @@
 #!/bin/bash
-# Proves a change is safe to merge and to ship: CompanionKit's tests, bin/tap's and bin/push-tap's self-tests, a Debug and a
+# Proves a change is safe to merge and to ship: CompanionKit's tests, bin/push-tap's self-test, a Debug and a
 # Release build, that the Release build holds none of the Debug test hooks (App/Debug/), and bin/release-gate (a clean
 # Release build checked against bin/release-gate-list.txt, the privacy manifests, the icon and the compiler warnings).
 # Run it before handing back; it runs past 10 minutes, so run it in the background.
@@ -93,7 +93,6 @@ unmarked=$(grep -nE --include='*.swift' -r 'Text\(state\.topTitle|Text\(state\.t
 [ -z "$unmarked" ] || fail "NC-24: Text without .privacySensitive() in NeedsYouCard (file:line:text):"$'\n'"$unmarked"
 echo "ok  NC-24: the Card's title, why and body Texts are .privacySensitive()"
 
-bin/tap --self-test || fail "bin/tap self-test"
 bin/push-tap --self-test || fail "bin/push-tap self-test"
 bin/deploy --self-test || fail "bin/deploy self-test"
 

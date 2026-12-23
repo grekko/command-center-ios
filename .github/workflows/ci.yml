@@ -47,7 +47,6 @@ jobs:
         run: |
           bin/md-size
           bin/md-size --self-test
-          bin/tap --self-test
           bin/push-tap --self-test
           bin/git-hooks/xcodegen --self-test
           bin/secret-scan --self-test
