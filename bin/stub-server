@@ -9,7 +9,7 @@
   cookie, spec SB-27) with Log and Map (spec SB-36), the Tab Bar's roots `/chats` and `/settings` with the `nav.main` the tabs are read from (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; the tokens live in tmp/stub-tokens,
-  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats; bare resets) changes the top navigation; GET /__low_quota/on (and /off) sets Low Quota Mode's data-low-quota on nav.main (spec TB-21); GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu.
+  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats, ?front=/log; bare resets) changes the top navigation; GET /__low_quota/on (and /off) sets Low Quota Mode's data-low-quota on nav.main (spec TB-21); GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu.
 - Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
   for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does);
   DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DISCUSS_PROMPT=1 for a Discuss whose Worker is held at a Startup Prompt (the chat shows the flash); DECIDED_REDIRECT for a decided
@@ -533,6 +533,11 @@ class Handler(BaseHTTPRequestHandler):
                 nav[path] = path.strip("/").capitalize() or "Projects"
             for path in query.get("drop", []):
                 nav.pop(path, None)
+            for path in query.get("front", []):  # a new link first: the tabs' kept ones move (Duo overlap check)
+                kept = dict(nav)
+                nav.clear()
+                nav[path] = path.strip("/").capitalize() or "Projects"
+                nav.update(kept)
             return self.send(200, f"nav: {', '.join(nav)}\n".encode(), "text/plain")
         if url.path == "/__logout":
             with tokens_lock:
