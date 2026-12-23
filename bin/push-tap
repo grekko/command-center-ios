@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
 """Push a payload to the simulator, wait until its banner is on screen, then tap it (or only save a screenshot).
 
-    MCP_DEVICE=<udid> bin/push-tap docs/spec/payloads/<name>.apns [--shot FILE]
+    MCP_DEVICE=<udid> bin/push-tap docs/spec/payloads/<name>.apns [--shot FILE | --log STUBLOG]
     bin/push-tap --self-test
 
 The banner isn't in mobile_list_elements_on_screen, so it is told from screenshots: the strip where it shows
 (iPhone 17: y 60 to 130 pt, below the status bar clock) differs from the one taken before the push and is the same
 in two shots in a row (the banner stopped sliding in). Shots run back to back (each takes about 0.5 s) for up to 5 s.
 Then it taps x 200, y 90 through bin/mcp.py, or with --shot copies that screenshot (the whole screen, banner on it)
-to FILE and taps nothing. After a tap it takes one more shot: a strip back at the pre-push one means the banner
-faded before the tap landed (the tap itself takes 1.5 to 3 s), or the tap opened the page already showing: the
+to FILE and taps nothing. After a tap it takes shots until two in a row match (the screen settled, up to 5 s):
+a banner strip still there is a missed tap (a tapped banner goes away); a strip back at the pre-push one means the
+banner faded before the tap landed (the tap itself takes 1.5 to 3 s), or the tap opened the page already showing: the
 screen can't tell these apart.
-Exits: 0 tapped and the strip changed; 1 no banner within 5 s (nothing tapped; the push may have shown none, or the banner came late on a loaded
-Mac), not an iPhone 17 screenshot (1206 px wide), or a failed command; 2 tapped, but the screen after the tap matches the one
+--log STUBLOG (the file bin/stub-server's output goes to) is the sure sign: the payload's "path" must show up as a new
+GET in it within 5 s of the tap (a payload without "path" is refused), and the screen after the tap is not looked at.
+Nothing is pushed a second time: a stacked banner would confuse the next check.
+Exits: 0 tapped and the strip changed (with --log: the GET showed up); 1 no banner within 5 s (nothing tapped; the push may have shown none, or the banner came late on a loaded
+Mac), not an iPhone 17 screenshot (1206 px wide), the screen not settled after the tap, or a failed command; 2 tapped, but the screen after the tap matches the one
 before the push: the banner faded first, or the tap opened the page already showing (check the stub's log for the
-target's GET); 4 bin/mcp.py's: its first call only started the agent, run step 1's warm-up of docs/simulator-checks.md, then
+target's GET); 3 tapped and missed: the banner is still on screen (with --log: no new GET of the path); 4 bin/mcp.py's: its first call only started the agent, run step 1's warm-up of docs/simulator-checks.md, then
 push again; anything else is bin/mcp.py's own output and exit code. Bash timeout 600000 ms, as for bin/tap.
 $XCRUN, $SIPS and $MCP_PY (a Python script) replace the tools (the self-test); $PUSH_TAP_WAIT the 5 s.
 """
-import os, shutil, struct, subprocess, sys, tempfile, time
+import json, os, shutil, struct, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 XCRUN = os.environ.get("XCRUN") or "xcrun"
@@ -49,6 +53,12 @@ def shot(udid, path, tmp):
     return open(strip, "rb").read()
 
 
+def gets(log, path):
+    """How many GETs of `path` (with or without a query) the stub's log holds."""
+    text = open(log, errors="replace").read()
+    return text.count(f'"GET {path} ') + text.count(f'"GET {path}?')
+
+
 def main(args):
     udid = os.environ.get("MCP_DEVICE") or die("set MCP_DEVICE=<udid>")
     out = None
@@ -56,8 +66,18 @@ def main(args):
         i = args.index("--shot")
         out = args[i + 1] if i + 1 < len(args) else die("--shot needs a file")
         args = args[:i] + args[i + 2:]
-    if len(args) != 1 or not os.path.isfile(args[0]):
-        die("usage: MCP_DEVICE=<udid> bin/push-tap <payload.apns> [--shot FILE]")
+    log = None
+    if "--log" in args:
+        i = args.index("--log")
+        log = args[i + 1] if i + 1 < len(args) else die("--log needs a file")
+        args = args[:i] + args[i + 2:]
+    if len(args) != 1 or not os.path.isfile(args[0]) or (out and log):
+        die("usage: MCP_DEVICE=<udid> bin/push-tap <payload.apns> [--shot FILE | --log STUBLOG]")
+    if log:
+        if not os.path.isfile(log):
+            die(f"no such stub log: {log}")
+        path = json.load(open(args[0])).get("path") or die("--log needs a payload with a \"path\"")
+        before = gets(log, path)
     with tempfile.TemporaryDirectory() as tmp:
         full = os.path.join(tmp, "full.png")
         base = shot(udid, full, tmp)
@@ -73,18 +93,36 @@ def main(args):
         if out:
             shutil.copy(full, out)
             return
+        banner = cur
         rc = subprocess.run([sys.executable, MCP, "mobile_click_on_screen_at_coordinates",
                              f'{{"x": {TAP[0]}, "y": {TAP[1]}}}']).returncode
         if rc:
             sys.exit(rc)
-        if shot(udid, full, tmp) == base:
+        end = time.monotonic() + WAIT
+        if log:
+            while gets(log, path) <= before:
+                if time.monotonic() > end:
+                    die(f"missed tap: no new GET {path} in {log} within {WAIT:g} s", 3)
+                time.sleep(0.2)
+            return
+        last = None
+        while True:  # the banner may still be sliding out
+            cur = shot(udid, full, tmp)
+            if cur == last:
+                break
+            last = cur
+            if time.monotonic() > end:
+                die(f"the screen did not settle within {WAIT:g} s after the tap")
+        if cur == banner:
+            die("missed tap: the banner is still on screen after the tap (no page opened)", 3)
+        if cur == base:
             die("the screen after the tap matches the one before the push: the banner faded first, or the tap opened the page "
             "already showing; check the stub's log for the target's GET", 2)
 
 
 def self_test():
     """Fake xcrun, sips and mcp.py: a screenshot is a PNG-sized header and a token, the next one of $FAKE_SEQ (the
-    last repeats; 'unique' gives each its own); the crop copies the token; mcp.py logs its arguments, exits $FAKE_RC."""
+    last repeats; 'unique' gives each its own); the crop copies the token; mcp.py logs its arguments, adds a GET /x line to stub.log if $FAKE_GET, exits $FAKE_RC."""
     with tempfile.TemporaryDirectory() as d:
         def write(name, body):
             p = os.path.join(d, name)
@@ -108,25 +146,42 @@ open(a[a.index("--out") + 1], "wb").write(open(a[-3], "rb").read()[24:])
 ''')
         mcp = write("mcp.py", '''
 open(D + "/log", "a").write("mcp " + " ".join(sys.argv[1:]) + "\\n")
+if os.environ.get("FAKE_GET"):
+    open(D + "/stub.log", "a").write('12:00:00 localhost "GET /x HTTP/1.1" 200 -\\n')
 sys.exit(int(os.environ.get("FAKE_RC", "0")))
 ''')
         payload = os.path.join(d, "p.apns")
         open(payload, "w").write("{}")
+        pathed = os.path.join(d, "q.apns")
+        open(pathed, "w").write('{"path": "/x"}')
 
-        def run(seq, *args, rc=0, w=1206):
-            for f in ("log", "n", "shot.png"):
+        def run(seq, *args, rc=0, w=1206, get=False):
+            for f in ("log", "n", "shot.png", "stub.log"):
                 if os.path.exists(os.path.join(d, f)):
                     os.remove(os.path.join(d, f))
-            env = {**os.environ, "XCRUN": xcrun, "SIPS": sips, "MCP_PY": mcp, "MCP_DEVICE": "U", "FAKE_SEQ": seq,
+            open(d + "/stub.log", "w").write('11:59:59 localhost "GET /x HTTP/1.1" 200 -\n')  # an earlier one
+            env = {**os.environ, "FAKE_GET": "1" if get else "", "XCRUN": xcrun, "SIPS": sips, "MCP_PY": mcp, "MCP_DEVICE": "U", "FAKE_SEQ": seq,
                    "FAKE_RC": str(rc), "FAKE_W": str(w), "PUSH_TAP_WAIT": "1"}
             r = subprocess.run([sys.executable, __file__, *args], env=env, capture_output=True, text=True, timeout=30)
             assert "Traceback" not in r.stderr, r.stderr
             log = open(d + "/log").read() if os.path.exists(d + "/log") else ""
             return r, log.count("mcp mobile_click_on_screen_at_coordinates"), log
 
-        r, clicks, log = run("a,b,b", payload)  # banner shows, tap, the strip stays changed
+        r, clicks, log = run("a,b,b,c", payload)  # banner shows, tap, the page changes
         assert r.returncode == 0 and clicks == 1 and 'mcp mobile_click_on_screen_at_coordinates {"x": 200, "y": 90}' in log, (r, log)
         assert log.index("push") < log.index("mcp"), log  # pushed first
+        r, clicks, _ = run("a,b,b", payload)  # the banner is still there after the tap: missed
+        assert r.returncode == 3 and clicks == 1 and "missed tap" in r.stderr, r
+        r, clicks, _ = run("a,b,b,x,a,a", payload)  # still sliding out after the first shot, then the old screen: not a pass
+        assert r.returncode == 2 and clicks == 1, r
+        r, clicks, _ = run("a,b,b," + ",".join(f"z{i}" for i in range(3000)), payload)  # never settles
+        assert r.returncode == 1 and clicks == 1 and "did not settle" in r.stderr, r
+        r, clicks, _ = run("a,b,b", pathed, "--log", d + "/stub.log", get=True)  # the GET shows up: sure sign, screen not read
+        assert r.returncode == 0 and clicks == 1, r
+        r, clicks, _ = run("a,b,b,c", pathed, "--log", d + "/stub.log")  # the page changed, but no new GET
+        assert r.returncode == 3 and clicks == 1 and "no new GET /x" in r.stderr, r
+        r, clicks, _ = run("a,b,b", payload, "--log", d + "/stub.log")  # no path in the payload
+        assert r.returncode == 1 and clicks == 0 and '"path"' in r.stderr, r
         r, clicks, _ = run("a", payload)  # no banner
         assert r.returncode == 1 and clicks == 0 and "no banner within" in r.stderr, r
         r, clicks, _ = run("unique", payload)  # never settles
