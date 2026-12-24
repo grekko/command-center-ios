@@ -16,6 +16,7 @@ final class Registrar {
     private var drainRequested = false
     private var cookieWrite: Task<Void, Never>?
     private var asking = false
+    private var apnsTokenArrived = false
     private var keyboardIsClosing = false
     private var keyboardClosed: CheckedContinuation<Void, Never>?
 
@@ -68,11 +69,19 @@ final class Registrar {
             let center = UNUserNotificationCenter.current()
             // Every signed-in page lands here while the permission is undecided: one wait and one question at a time
             // (`asking` is set before any suspension), and a later page may ask again once this one has ended.
-            guard await center.notificationSettings().authorizationStatus == .notDetermined, !asking else { return }
+            let status = await center.notificationSettings().authorizationStatus
+            // Allowed while the app was closed (the question outlives it) or right after `requestAuthorization` answered
+            // `false` (the status turns `.authorized` about 100 ms later): register now, not at the next launch.
+            if status == .authorized, !apnsTokenArrived {
+                log.info("Allowed, no APNs token yet: registering")
+                UIApplication.shared.registerForRemoteNotifications()
+            }
+            guard status == .notDetermined, !asking else { return }
             asking = true
             defer { asking = false }
-            // The question while the keyboard is still closing after the PIN stops the closing: on an iPhone Duo its
-            // bar then stays over the tab bar and the last tab ignores taps. Wait only while it closes: with no keyboard up the question comes at once.
+            // The question while the keyboard is still closing after the PIN stops the closing. Linus Tracker iOS showed the
+            // keyboard's bar staying over the tab bar and the last tab ignoring taps; CC's bar stayed off-screen (10 of 10 runs
+            // that left one) and the tab still worked. Wait only while it closes: with no keyboard up the question comes at once.
             if keyboardIsClosing {
                 await withCheckedContinuation { continuation in
                     keyboardClosed = continuation
@@ -89,6 +98,7 @@ final class Registrar {
     }
 
     func didRegister(apnsToken token: Data) {
+        apnsTokenArrived = true
         // Change the expected identity before writing WebKit's cookie. Any report that starts
         // while the write is pending sees the old cookie and stays queued.
         queue.setAPNsToken(token)
