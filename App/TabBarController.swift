@@ -39,8 +39,11 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         navigators = Dictionary(uniqueKeysWithValues: read.map { ($0.path, navigators[$0.path] ?? makeNavigator($0)) })
         // Workaround for an iOS bug (27.3, iPhone Duo's side bar): a shown bar keeps the kept tabs' old places, so two tabs
         // are drawn on top of each other until a tap. `setTabs(_:animated:)` and `performBatchUpdates` do the same; a bar
-        // hidden during the change is laid out anew. Nothing is drawn in between, so it doesn't flicker.
-        isTabBarHidden = true
+        // hidden during the change is laid out anew. Nothing is drawn in between, so it doesn't flicker. Only where the bar
+        // stands upright (taller than wide, the Duo's side bar): on an iPhone's bottom bar, hiding it moves a page scrolled
+        // to its end 49 points down, so its last row sits under the bar until the next swipe (TB-19, check 20a).
+        let sideBar = tabBar.bounds.height > tabBar.bounds.width
+        isTabBarHidden = sideBar
         defer { isTabBarHidden = false }
         tabs = read.map { tab in
             let navigator = navigators[tab.path]!
