@@ -28,4 +28,4 @@ git worktree remove --force tmp/tf; git worktree prune
 
 Limitation: tags are local. A clone without the `testflight/<build>` tag falls back to the commit count, so a build numbered above the count reads as "no commit matches" and `bin/deploy` uploads one extra build.
 
-By hand, write the build's notes to a file and run `bin/testflight-wait --build <n> --notes <file>` (see AGENTS.md "TestFlight"); it waits for `VALID` and `IN_BETA_TESTING`. `/v1/builds/<id>/betaGroups` can't tell you: it answers 403 (that relationship allows only CREATE and DELETE).
+By hand, write the build's notes to a file and run `bin/testflight-wait --build <n> --notes <file> --testers` (see AGENTS.md "TestFlight"); with `--testers` it waits for `VALID` and `IN_BETA_TESTING`, so testers can install the build. Without it, it only waits until Apple has processed the build. To check a build already uploaded, read-only: `bin/testflight-wait --build <n> --testers --timeout 0` (exit 0 and `IN_BETA_TESTING`). `/v1/builds/<id>/betaGroups` can't tell you: it answers 403 (that relationship allows only CREATE and DELETE).
