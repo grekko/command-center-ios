@@ -44,6 +44,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         launched = true
+        Registrar.shared.appBecameActive()
         AppLock.shared.didBecomeActive()
         ThemeFollower.shared.apply()
     }

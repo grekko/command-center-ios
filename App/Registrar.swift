@@ -53,11 +53,29 @@ final class Registrar {
             }
         }
         Activity<NeedsYouAttributes>.activities.forEach(observe)
-        Task {
-            if await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized {
-                UIApplication.shared.registerForRemoteNotifications()
-            }
+        Task { _ = await pushStep(mayAsk: false) } // also a background launch, which no scene reaches
+    }
+
+    /// The scene became active, which iOS does when the permission alert closes: "Allow" tapped after reopening the
+    /// app ends here, 430 ms after `requestAuthorization` answered, with the status already `.authorized`.
+    func appBecameActive() {
+        Task { _ = await pushStep(mayAsk: false) }
+    }
+
+    /// The one place that turns the permission into a step (spec SB-7): registers when allowed and no APNs token has
+    /// arrived in this launch. `.ask` comes back only when `mayAsk` (a signed-in page) and no question is open;
+    /// `asking` is set before the caller's next suspension.
+    private func pushStep(mayAsk: Bool) async -> PushStep {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        let step = queue.pushStep(permission: NotificationPermission(status), asking: asking || !mayAsk)
+        switch step {
+        case .register:
+            log.info("Allowed, no APNs token yet: registering")
+            UIApplication.shared.registerForRemoteNotifications()
+        case .ask: asking = true
+        case .none: break
         }
+        return step
     }
 
     func signedInPageLoaded() {
@@ -66,13 +84,14 @@ final class Registrar {
             queue.signedInPageLoaded()
             scheduleDrain()
             let center = UNUserNotificationCenter.current()
-            // Every signed-in page lands here while the permission is undecided: one wait and one question at a time
-            // (`asking` is set before any suspension), and a later page may ask again once this one has ended.
-            guard await center.notificationSettings().authorizationStatus == .notDetermined, !asking else { return }
-            asking = true
+            // Every signed-in page lands here: it asks while the permission is undecided (one wait and one question at a
+            // time, a later page may ask again once this one has ended) and registers again while no token has arrived,
+            // which retries a registration iOS never answered (offline launch).
+            guard await pushStep(mayAsk: true) == .ask else { return }
             defer { asking = false }
-            // The question while the keyboard is still closing after the PIN stops the closing: on an iPhone Duo its
-            // bar then stays over the tab bar and the last tab ignores taps. Wait only while it closes: with no keyboard up the question comes at once.
+            // The question while the keyboard is still closing after the PIN stops the closing. Linus Tracker iOS showed the
+            // keyboard's bar staying over the tab bar and the last tab ignoring taps; CC's bar stayed off-screen (10 of 10 runs
+            // that left one) and the tab still worked. Wait only while it closes: with no keyboard up the question comes at once.
             if keyboardIsClosing {
                 await withCheckedContinuation { continuation in
                     keyboardClosed = continuation
@@ -83,8 +102,10 @@ final class Registrar {
                 }
             }
             log.info("Asking for notification permission")
+            // `granted` can be `false` for "Allow" with the status still undecided for about 100 ms: `appBecameActive` registers then.
             let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-            if granted { UIApplication.shared.registerForRemoteNotifications() }
+            log.info("Notification permission answered: granted \(granted)")
+            _ = await pushStep(mayAsk: false)
         }
     }
 
@@ -155,4 +176,14 @@ final class Registrar {
         uname(&info)
         return DeviceModel(machine: withUnsafeBytes(of: info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) })
     }()
+}
+
+private extension NotificationPermission {
+    init(_ status: UNAuthorizationStatus) {
+        switch status {
+        case .notDetermined: self = .notDetermined
+        case .authorized: self = .authorized
+        default: self = .other
+        }
+    }
 }
