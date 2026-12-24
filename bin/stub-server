@@ -3,6 +3,7 @@
 
     bin/stub-server [port]          # no port: a free one; its first line names it. Then point the app at http://localhost:<port>
     bin/stub-server --self-test     # bin/check runs it
+    bin/stub-server --help          # this text
 
 - http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged, its Needs you entries, button and list, SB-34, SB-35;
   `/sessions/1/chat` plays the Orchestrator, `/sessions/worker7/chat` a Worker), a Proposal's Discuss (a 303 to its Discussion Worker's chat, `/sessions/discuss<id>/chat`, as ProposalsController#discuss answers), the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), a Command Approval Request's Popover, Popovers, the ＋ Change Request
@@ -17,25 +18,19 @@
   Proposal's Popover; SCROLL_MARGIN (a CSS length) for the Project cards' scroll-margin-top (NV-24); TURBO_JS overrides the Turbo path.
 
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
-use. Standard library only.
+use. Standard library only; bin/stub_base.py, the part every App's stub shares, is a copy from the ios-app-pipeline blueprint.
 """
-import base64, email, email.policy, functools, glob, html, json, os, re, secrets, socket, sys, time, threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import base64, email, email.policy, functools, html, json, os, re, secrets, socket, sys, time, threading
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
+sys.dont_write_bytecode = True  # before the import: no bin/__pycache__
+import stub_base
+from stub_base import ROOT, TURBO, sessions as tokens
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = 0
 registration_failures = set()
 registration_lock = threading.Lock()
-# The Command Center's Ruby (Homebrew) first: its turbo-rails is the version cc.grekko.de serves.
-def gem_js(gem, file):
-    return next(iter(sorted(glob.glob(f"/opt/homebrew/lib/ruby/gems/*/gems/{gem}-*/app/assets/javascripts/{file}"), reverse=True)
-                     + sorted(glob.glob(os.path.expanduser(
-                         f"~/.local/share/mise/installs/ruby/*/lib/ruby/gems/*/gems/{gem}-*/app/assets/javascripts/{file}")), reverse=True)), None)
-
-
-TURBO = os.environ.get("TURBO_JS") or gem_js("turbo-rails", "turbo.min.js")
-STIMULUS = gem_js("stimulus-rails", "stimulus.min.js")
+STIMULUS = stub_base.gem_js("stimulus-rails", "stimulus.min.js")
 
 
 @functools.cache
@@ -156,10 +151,6 @@ app.register("copy", CopyController)
 """
 BRIDGE_CSS = """<style>[data-bridge-components~=form] [data-controller~=bridge--form] [type=submit],
 [data-bridge-components~=menu] .worker-drawer, [data-bridge-components~=composer] [data-controller~=bridge--composer], html:not([data-bridge-components~=menu]) .worker-menu {display:none}</style>"""
-TOKENS_FILE = os.path.join(ROOT, "tmp", "stub-tokens")  # one token per line: a restart keeps the sign-ins
-tokens_lock = threading.Lock()
-os.makedirs(os.path.dirname(TOKENS_FILE), exist_ok=True)
-tokens = set(open(TOKENS_FILE).read().split()) if os.path.exists(TOKENS_FILE) else set()
 decided = set()  # Proposal ids dismissed in their Popover, "<kind>/<id>" approved on the Card
 # The permission prompt whose Approve is refused (NC-13): `-cardApprove refused` starts a Card on this Session.
 REFUSED_SESSION = "00000000-0000-4000-8000-000000000422"
@@ -460,27 +451,16 @@ def proposal_page(pid, back, shown):  # proposals/show.html.erb: Approve, Dismis
                 + f("discuss", "Discuss"), heading=False)
 
 
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, fmt, *args):
-        sys.stdout.write(f"{time.strftime('%H:%M:%S')} {self.headers.get('Host')} {fmt % args}\n")
-        sys.stdout.flush()
-
+class Handler(stub_base.Handler):
     def send(self, status, body=b"", type="text/html; charset=utf-8", headers=()):
-        self.send_response(status)
-        for k, v in headers:
-            self.send_header(k, v)
         if body and type.startswith("text/html"):  # the Theme, as CC's layout renders it from the cookie
             # The token hides the web's top navigation in the app only; an older build keeps it (ADR 0010).
             token = 'class="native-nav" ' if "CC-App native-nav/" in self.headers.get("User-Agent", "") else ""
             body = body.replace(b"<body ", f'<body {token}data-theme="{self.cookies.get("theme", "default")}" '.encode(), 1)
-        if body:
-            self.send_header("Content-Type", type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        super().send(status, body, type, headers)
 
     def redirect(self, location, headers=()):
-        self.send(302, headers=[("Location", location), *headers])
+        super().redirect(location, headers, 302)  # after a POST too
 
     @property
     def native(self):  # the Command Center's hotwire_native_app?
@@ -489,10 +469,6 @@ class Handler(BaseHTTPRequestHandler):
     @property
     def access_role(self):
         return self.headers.get("Host", "").startswith("127.0.0.1")
-
-    @property
-    def cookies(self):
-        return dict(c.strip().split("=", 1) for c in self.headers.get("Cookie", "").split(";") if "=" in c)
 
     def signed_in(self):
         return self.cookies.get("CF_Authorization") in tokens
@@ -541,9 +517,7 @@ class Handler(BaseHTTPRequestHandler):
                 nav.update(kept)
             return self.send(200, f"nav: {', '.join(nav)}\n".encode(), "text/plain")
         if url.path == "/__logout":
-            with tokens_lock:
-                tokens.clear()
-                open(TOKENS_FILE, "w").close()
+            tokens.clear()
             return self.send(200, b"logged out\n", "text/plain")
         if url.path == "/native/path_configuration/ios_v1.json":  # the URL the app asks for (SceneDelegate)
             return self.send(200, open(os.path.join(ROOT, "App/path-configuration.json"), "rb").read(), "application/json")
@@ -673,10 +647,7 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         if self.access_role and url.path == "/cdn-cgi/access/pin":
             token = jwt()
-            with tokens_lock:
-                tokens.add(token)
-                with open(TOKENS_FILE, "a") as f:
-                    f.write(token + "\n")
+            tokens.add(token)
             back = parse_qs(url.query).get("redirect_url", ["/"])[0]
             return self.redirect(f"http://localhost:{PORT}/cdn-cgi/access/authorized?token={token}&redirect_url={quote(back)}")
         if not self.signed_in():
@@ -807,19 +778,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404)
 
 
-class ServerV6(ThreadingHTTPServer):
-    address_family = socket.AF_INET6
-
-
-def bind(port):
-    """The stub on 127.0.0.1 and ::1 at one port: `localhost` tries ::1 first, so a python3 -m http.server that holds only the
-    other address can't take it over. A port that either address refuses exits with "port <n> is taken"."""
-    try:
-        v4 = ThreadingHTTPServer(("127.0.0.1", port), Handler)  # 0: the OS picks a free port
-        port = v4.server_address[1]
-        return v4, ServerV6(("::1", port), Handler)
-    except OSError as e:
-        sys.exit(f"port {port} is taken ({e.strerror})")
+def serve(port):
+    """On 127.0.0.1 and ::1 at one port: `localhost` tries ::1 first, so a python3 -m http.server that holds only the
+    other address can't take it over."""
+    global PORT
+    server = stub_base.serve(port, Handler, ipv6=True)
+    PORT = server.server_address[1]
+    return server
 
 
 def self_test():  # bin/check runs it
@@ -858,11 +823,5 @@ def self_test():  # bin/check runs it
     print("ok  stub-server: a port held on 127.0.0.1 or ::1 is refused; the stub answers on 127.0.0.1, localhost and ::1, beside a server on all addresses too")
 
 
-if sys.argv[1:] == ["--self-test"]:
-    self_test()
-    sys.exit(0)
-server, server6 = bind(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
-PORT = server.server_address[1]
-print(f"Stub Command Center on http://localhost:{PORT}, fake Access on http://127.0.0.1:{PORT}, Turbo: {TURBO}", flush=True)
-threading.Thread(target=server6.serve_forever, daemon=True).start()
-server.serve_forever()
+if __name__ == "__main__":
+    stub_base.main(__doc__, serve, lambda: f"Stub Command Center on http://localhost:{PORT}, fake Access on http://127.0.0.1:{PORT}, Turbo: {TURBO}", self_test)
