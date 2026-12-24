@@ -15,6 +15,28 @@ final class Registrar {
     private var draining = false
     private var drainRequested = false
     private var cookieWrite: Task<Void, Never>?
+    private var asking = false
+    private var keyboardIsClosing = false
+    private var keyboardClosed: CheckedContinuation<Void, Never>?
+
+    /// Called from launch, or the closing after Sign in is missed. Tracks only the closing
+    /// (`keyboardWillHide` to `keyboardDidHide`), never "up": iOS posts an extra `keyboardDidHide` before the real one.
+    func watchKeyboard() {
+        for (name, closing) in [(UIResponder.keyboardWillHideNotification, true), (UIResponder.keyboardDidHideNotification, false),
+                                (UIResponder.keyboardWillShowNotification, false)] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    self.keyboardIsClosing = closing
+                    if !closing { self.resumeKeyboardWait() }
+                }
+            }
+        }
+    }
+
+    private func resumeKeyboardWait() {
+        keyboardClosed?.resume()
+        keyboardClosed = nil
+    }
 
     func start() {
         Task {
@@ -44,11 +66,25 @@ final class Registrar {
             queue.signedInPageLoaded()
             scheduleDrain()
             let center = UNUserNotificationCenter.current()
-            if await center.notificationSettings().authorizationStatus == .notDetermined {
-                log.info("Asking for notification permission")
-                let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-                if granted { UIApplication.shared.registerForRemoteNotifications() }
+            // Every signed-in page lands here while the permission is undecided: one wait and one question at a time
+            // (`asking` is set before any suspension), and a later page may ask again once this one has ended.
+            guard await center.notificationSettings().authorizationStatus == .notDetermined, !asking else { return }
+            asking = true
+            defer { asking = false }
+            // The question while the keyboard is still closing after the PIN stops the closing: on an iPhone Duo its
+            // bar then stays over the tab bar and the last tab ignores taps. Wait only while it closes: with no keyboard up the question comes at once.
+            if keyboardIsClosing {
+                await withCheckedContinuation { continuation in
+                    keyboardClosed = continuation
+                    Task { // never wait for a `keyboardDidHide` that doesn't come (the app left the screen mid-closing)
+                        try? await Task.sleep(for: .seconds(2))
+                        resumeKeyboardWait()
+                    }
+                }
             }
+            log.info("Asking for notification permission")
+            let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+            if granted { UIApplication.shared.registerForRemoteNotifications() }
         }
     }
 
