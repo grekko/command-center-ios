@@ -94,6 +94,7 @@ unmarked=$(grep -nE --include='*.swift' -r 'Text\(state\.topTitle|Text\(state\.t
 echo "ok  NC-24: the Card's title, why and body Texts are .privacySensitive()"
 
 bin/deploy --self-test || fail "bin/deploy self-test"
+bin/stub-server --self-test || fail "bin/stub-server self-test"
 
 (cd Packages/CompanionKit && swift test --quiet --disable-sandbox --scratch-path ../../build/kit) || fail "CompanionKit tests"
 echo "ok  CompanionKit tests"
