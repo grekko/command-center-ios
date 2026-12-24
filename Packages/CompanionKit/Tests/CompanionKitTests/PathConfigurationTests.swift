@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-/// The bundled path configuration, matched the way Hotwire Native 1.3.1 does: path, `?` and query
+/// The bundled path configuration, matched the way Hotwire Native 1.3.2 does: path, `?` and query
 /// (`matchQueryStrings` is on by default), every rule whose regex is found anywhere, later rules winning.
 @Suite("Path configuration (SB-13 to SB-19)")
 struct PathConfigurationTests {

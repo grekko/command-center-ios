@@ -231,6 +231,7 @@ enum TopNavigation {
 
     final class Messages: NSObject, WKScriptMessageHandler {
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.frameInfo.isMainFrame else { return }
             MainActor.assumeIsolated { AppRouter.shared.tabsArrived(message.body) }
         }
     }

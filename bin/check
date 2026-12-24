@@ -66,7 +66,7 @@ scan() {
 
 build() {  # configuration, destination
   # ponytail: these two turn off sandboxes Xcode and Swift start inside a Worker's sandbox, which macOS refuses to nest.
-  # -IDEPackageSupportDisableManifestSandbox also runs HotwireNative's manifest unsandboxed (pinned to exactVersion 1.3.1
+  # -IDEPackageSupportDisableManifestSandbox also runs HotwireNative's manifest unsandboxed (pinned by exactVersion
   # in project.yml); OTHER_SWIFT_FLAGS also runs macro plugins unsandboxed (Apple's #Preview, Swift Testing). Accepted trade-off.
   xcodebuild -quiet -jobs 5 -project CCiOS.xcodeproj -scheme CCiOS -configuration "$1" -destination "$2" \
     -derivedDataPath build -clonedSourcePackagesDirPath build/SourcePackages -IDEPackageSupportDisableManifestSandbox=YES \
@@ -92,6 +92,18 @@ echo "ok  source: Debug keys only in App/Debug, all its files named Debug*.swift
 unmarked=$(grep -nE --include='*.swift' -r 'Text\(state\.topTitle|Text\(state\.topBody|Text\(topWhy' NeedsYouCard | grep -v '\.privacySensitive()' || true)
 [ -z "$unmarked" ] || fail "NC-24: Text without .privacySensitive() in NeedsYouCard (file:line:text):"$'\n'"$unmarked"
 echo "ok  NC-24: the Card's title, why and body Texts are .privacySensitive()"
+
+# Message handlers answer the main frame only: iOS also delivers a page's embedded frames' messages (Hotwire Native iOS 1.3.2).
+# ponytail: the guard must be the next line after the signature; a signature split over lines isn't seen, and then the count is 0.
+handlers=$(grep -rn --include='*.swift' -A1 -E 'didReceive [A-Za-z]+: WKScriptMessage' App || true)
+[ -n "$handlers" ] || fail "no 'didReceive <name>: WKScriptMessage' signature found in App: the message-handler check is broken"
+unguarded=$(printf '%s\n' "$handlers" | awk '
+  /didReceive [A-Za-z]+: WKScriptMessage/ { if (sig != "") print sig; line = $0; sub(/^.*didReceive /, "", line); sub(/:.*/, "", line); name = line; sig = $0; next }
+  sig != "" { if (index($0, "guard " name ".frameInfo.isMainFrame else { return }") == 0) print sig; sig = ""; next }
+  /^--$/ { if (sig != "") print sig; sig = "" }
+  END { if (sig != "") print sig }')
+[ -z "$unguarded" ] || fail "WKScriptMessage handler without 'guard <name>.frameInfo.isMainFrame else { return }' on the next line (file-line:signature):"$'\n'"$unguarded"
+echo "ok  source: every WKScriptMessage handler in App starts with the main-frame guard"
 
 bin/deploy --self-test || fail "bin/deploy self-test"
 bin/stub-server --self-test || fail "bin/stub-server self-test"
