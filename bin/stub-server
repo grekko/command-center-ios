@@ -2,6 +2,7 @@
 """A local stand-in for cc.grekko.de and its Cloudflare Access login, for Debug builds on the simulator.
 
     bin/stub-server [port]          # no port: a free one; its first line names it. Then point the app at http://localhost:<port>
+    bin/stub-server --self-test     # bin/check runs it
 
 - http://localhost:<port> plays the Command Center: the dashboard, a Project page, a Session Chat (its uploads logged, its Needs you entries, button and list, SB-34, SB-35;
   `/sessions/1/chat` plays the Orchestrator, `/sessions/worker7/chat` a Worker), a Proposal's Discuss (a 303 to its Discussion Worker's chat, `/sessions/discuss<id>/chat`, as ProposalsController#discuss answers), the Change Requests view, the Backlog page, the Proposal Page, `?popover=` pages (SB-28, SB-32, SB-33), a Command Approval Request's Popover, Popovers, the ＋ Change Request
@@ -18,7 +19,7 @@
 Turbo and Stimulus come from the turbo-rails and stimulus-rails gems on this Mac, the bridge JS from jsdelivr on first
 use. Standard library only.
 """
-import base64, email, email.policy, functools, glob, html, json, os, re, secrets, sys, time, threading
+import base64, email, email.policy, functools, glob, html, json, os, re, secrets, socket, sys, time, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
@@ -806,7 +807,62 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404)
 
 
-server = ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else 0), Handler)  # 0: the OS picks a free port
+class ServerV6(ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+
+
+def bind(port):
+    """The stub on 127.0.0.1 and ::1 at one port: `localhost` tries ::1 first, so a python3 -m http.server that holds only the
+    other address can't take it over. A port that either address refuses exits with "port <n> is taken"."""
+    try:
+        v4 = ThreadingHTTPServer(("127.0.0.1", port), Handler)  # 0: the OS picks a free port
+        port = v4.server_address[1]
+        return v4, ServerV6(("::1", port), Handler)
+    except OSError as e:
+        sys.exit(f"port {port} is taken ({e.strerror})")
+
+
+def self_test():  # bin/check runs it
+    import http.client, subprocess
+    me = [sys.executable, os.path.abspath(__file__)]
+    for family, host in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):  # an address held exactly: refused
+        with socket.socket(family) as holder:
+            holder.bind((host, 0))
+            holder.listen()
+            port = holder.getsockname()[1]
+            run = subprocess.run(me + [str(port)], capture_output=True, text=True, timeout=20)
+            assert run.returncode != 0 and f"port {port} is taken" in run.stderr, f"{host}: {run.returncode} {run.stderr!r}"
+
+    def answers(*port):  # the stub's first line names its port; then the three names the app, the fake Access page and a browser use
+        stub = subprocess.Popen(me + [str(p) for p in port], stdout=subprocess.PIPE, text=True)
+        try:
+            first = stub.stdout.readline()
+            assert (m := re.search(r"localhost:(\d+)", first)), f"the stub didn't start on {port or 'a free port'}: {first!r}"
+            port = int(m[1])
+            for host in ("127.0.0.1", "localhost", "[::1]"):
+                conn = http.client.HTTPConnection(host.strip("[]"), port, timeout=5)
+                conn.request("GET", "/__nav", headers={"Host": f"{host}:{port}"})
+                assert (got := conn.getresponse().status) == 200, (host, got)
+        finally:
+            stub.terminate()
+
+    answers()  # a free port
+    # What this is for: python3 -m http.server holds the port on all addresses (a dual-stack socket, SO_REUSEADDR on), the
+    # stub binds its own two addresses beside it, and `localhost` (::1 first) must reach the stub, not that server.
+    with socket.socket(socket.AF_INET6) as holder:
+        holder.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        holder.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        holder.bind(("::", 0))
+        holder.listen()
+        answers(holder.getsockname()[1])
+    print("ok  stub-server: a port held on 127.0.0.1 or ::1 is refused; the stub answers on 127.0.0.1, localhost and ::1, beside a server on all addresses too")
+
+
+if sys.argv[1:] == ["--self-test"]:
+    self_test()
+    sys.exit(0)
+server, server6 = bind(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
 PORT = server.server_address[1]
 print(f"Stub Command Center on http://localhost:{PORT}, fake Access on http://127.0.0.1:{PORT}, Turbo: {TURBO}", flush=True)
+threading.Thread(target=server6.serve_forever, daemon=True).start()
 server.serve_forever()

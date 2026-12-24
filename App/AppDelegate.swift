@@ -16,6 +16,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.debugLoggingEnabled = true
         #endif
         UNUserNotificationCenter.current().delegate = self
+        Registrar.shared.watchKeyboard()
         Registrar.shared.start()
         DebugHooks.run()
         return true
