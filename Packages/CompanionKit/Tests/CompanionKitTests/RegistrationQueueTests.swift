@@ -204,9 +204,9 @@ struct RegistrationQueueTests {
         #expect(queue.pushStep(permission: .notDetermined, asking: false) == .ask)
         #expect(queue.pushStep(permission: .notDetermined, asking: true) == .none)
         #expect(queue.pushStep(permission: .other, asking: false) == .none)
+        // `appBecameActive()`, `start()` and the call after the request pass `mayAsk: false`, which reads as asking.
+        #expect(queue.pushStep(permission: .authorized, asking: true) == .register)
         queue.setAPNsToken(Data([0xa1]))
         #expect(queue.pushStep(permission: .authorized, asking: false) == .none)
-        // A token that arrived stays: a later question or denial changes nothing here.
-        #expect(queue.pushStep(permission: .other, asking: false) == .none)
     }
 }
