@@ -196,4 +196,17 @@ struct RegistrationQueueTests {
         }
         return sent
     }
+
+    /// What the Registrar does with the notification permission at launch, when the app becomes active and on each signed-in page (SB-7).
+    @Test func pushStepByPermissionAndToken() {
+        var queue = RegistrationQueue()
+        #expect(queue.pushStep(permission: .authorized, asking: false) == .register)
+        #expect(queue.pushStep(permission: .notDetermined, asking: false) == .ask)
+        #expect(queue.pushStep(permission: .notDetermined, asking: true) == .none)
+        #expect(queue.pushStep(permission: .other, asking: false) == .none)
+        queue.setAPNsToken(Data([0xa1]))
+        #expect(queue.pushStep(permission: .authorized, asking: false) == .none)
+        // A token that arrived stays: a later question or denial changes nothing here.
+        #expect(queue.pushStep(permission: .other, asking: false) == .none)
+    }
 }

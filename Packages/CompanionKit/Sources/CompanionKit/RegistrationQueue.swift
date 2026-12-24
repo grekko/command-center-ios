@@ -1,5 +1,12 @@
 import Foundation
 
+/// `UNAuthorizationStatus` without UserNotifications: everything but undecided and allowed is "other" (denied, and the
+/// provisional and ephemeral statuses, which this app never requests).
+public enum NotificationPermission: Sendable { case notDetermined, authorized, other }
+
+/// What to do about push right now (SB-7).
+public enum PushStep: Equatable, Sendable { case none, register, ask }
+
 /// The latest registration inputs and the one report currently being sent. A completion only
 /// settles the exact revision it sent; a later token or Card change remains pending.
 public struct RegistrationQueue {
@@ -62,6 +69,17 @@ public struct RegistrationQueue {
         guard cards[id]?.value != token else { return }
         nextRevision += 1
         cards[id] = Pending(value: token, revision: nextRevision)
+    }
+
+    /// Allowed and no APNs token yet in this launch: register, at launch, when the app becomes active (the permission
+    /// alert closing) and on each signed-in page, which also retries a registration iOS never answered. Undecided and
+    /// not yet asking: ask. `device` exists only once `setAPNsToken` ran.
+    public func pushStep(permission: NotificationPermission, asking: Bool) -> PushStep {
+        switch permission {
+        case .authorized: device == nil ? .register : .none
+        case .notDetermined: asking ? .none : .ask
+        case .other: .none
+        }
     }
 
     /// A failed revision gets one more chance on the next signed-in page load.
