@@ -18,3 +18,14 @@ The Tab Bar's four tabs were fixed in the app (ADR 0009), so a new main page in 
 Entry points from outside the app still pick their tab by path (`[AppTab].home(for:)`). A tab the web drops falls back to the dashboard's, then the first.
 
 **Against the blueprint** (`rails-companion-ios`, `reference/tabs.md`): the one exception is its fixed last tab with the ☰ menu sheet (its App half 4), kept out by the Main Operator's answer to fl1g. So its limit reads as five web links here, not four plus the fixed tab.
+
+## Amendment 2026-12-28: the start tab is Needs you, wherever the web lists it
+
+Status: accepted by the Main Operator on 2026-12-28 (Needs you entry 3bvx).
+
+The Main Operator moved Epics to the very left of the web's top navigation (Epics, Needs you, Projects, Chats, Settings) and asked only for the tab's place, not for the app to open on it. This amends two decisions above; the rest stands.
+
+- **"The first link is the first tab and the start page" becomes:** the tab order is still the web's, and the app does not pin Needs you's place. The app opens on `/needs_you` if the list has it, else on the first tab (`[AppTab].startTab`, CompanionKit). The same choice applies when the selected tab disappears from a new list (the Consumption tab, at the first page read after the web's change) and to where the login's landing page counts as "the start page".
+- **"The four known paths keep theirs" becomes:** `/epics` has its own symbol too (`flag`), so the app knows five; any other path still gets `doc.text`.
+- **The stored and fresh-install lists** are Epics, Needs you, Projects, Chats, Settings. An install that stored the old list (with Consumption) keeps it until the first page read, then takes the web's.
+- **Consumption is no tab**: it opens as a page pushed in Settings, or in the tab where its link was tapped.
