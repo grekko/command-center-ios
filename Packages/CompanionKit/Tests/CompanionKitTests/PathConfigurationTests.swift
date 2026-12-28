@@ -31,6 +31,14 @@ struct PathConfigurationTests {
         #expect(try properties(for: "/projects/12/tasks/new") == halfSheet)
     }
 
+    @Test func onlyConsumptionReplacesItselfOnAQuery() throws {
+        #expect(try properties(for: "/consumption")["query_string_presentation"] == AnyHashable("replace"))
+        #expect(try properties(for: "/consumption?range=30d")["query_string_presentation"] == AnyHashable("replace"))
+        // A Popover opens off its page as `<same path>?popover=<id>` and is pushed (SB-32, SB-35).
+        #expect(try properties(for: "/projects/1/backlog?popover=x")["query_string_presentation"] == nil)
+        #expect(try properties(for: "/sessions/1/chat?popover=x")["query_string_presentation"] == nil)
+    }
+
     @Test func otherPagesArePushed() throws {
         #expect(try properties(for: "/projects/12/tasks")["context"] == AnyHashable("default"))
         #expect(try properties(for: "/projects/12/other")["context"] == AnyHashable("default"))

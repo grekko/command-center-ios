@@ -164,7 +164,9 @@ def jwt():
 
 
 # The Command Center's `nav.main`, the app's tabs (spec TB-19); GET /__nav?add=/log, ?drop=/chats or bare (reset).
-NAV = {"/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/consumption": "Consumption", "/settings": "Settings"}
+NAV = {"/epics": "Epics", "/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/settings": "Settings"}
+# ?legacy=1: the list from before Epics (an install that stored it, then meets the new one: upgrade check).
+LEGACY_NAV = {"/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/consumption": "Consumption", "/settings": "Settings"}
 nav = dict(NAV)
 
 
@@ -505,7 +507,7 @@ class Handler(stub_base.Handler):
             return self.send(200, f"low quota {m[1]}\n".encode(), "text/plain")
         if url.path == "/__nav":
             nav.clear()
-            nav.update(NAV)
+            nav.update(LEGACY_NAV if query.get("legacy") else NAV)
             for path in query.get("add", []):
                 nav[path] = path.strip("/").capitalize() or "Projects"
             for path in query.get("drop", []):
@@ -556,6 +558,11 @@ class Handler(stub_base.Handler):
                     + rows("Garden Planner", None, None, (("garden1", "● Worker garden-import"),))
                     + '</div><p><a href="/settings">Settings (a root link, TB-3)</a> · <a href="/">Dashboard</a> · <a href="/consumption">Bare consumption</a> · <a href="/consumption?project=1">Project consumption</a></p>')
             return self.send(200, page("Chats", body, heading=False).encode())
+        if url.path == "/epics":  # the Epics page: a stand-in, first tab but not the one the app opens on
+            return self.send(200, page("Epics", "<p>Epics: the first tab, the app still opens on Needs you.</p>"
+                                       '<p><a href="/epics/popovers/1">Epic 1</a></p>', heading=False).encode())
+        if url.path == "/epics/popovers/1":
+            return self.send(200, page("Epic 1", "<p>An Epic's own page</p>").encode())
         if url.path == "/consumption":  # the Consumption page: a stand-in for the Command Center's
             rng, by = query.get("range", ["7d"])[0], query.get("by", ["kind"])[0]
             pills = lambda key, vals: " · ".join(f'<a href="/consumption?range={v if key == "range" else rng}&by={v if key == "by" else by}">{key} {v}</a>' for v in vals)
@@ -575,7 +582,7 @@ class Handler(stub_base.Handler):
             shown = notices()
             flash.clear()
             return self.send(200, page("Settings", shown + SETTINGS_BODY
-                                       + '<form method="post" action="/card_device"><button>Needs-you Card on this device</button></form>', heading=False).encode())
+                                       + '<p><a href="/consumption">Consumption</a></p><form method="post" action="/card_device"><button>Needs-you Card on this device</button></form>', heading=False).encode())
         if url.path == "/map":  # MapsController: docs/command-center-map.html as it is, no layout, with Turbo's script added (SB-36)
             return self.send(200, (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
                                    '<title>Command Center map</title><style data-turbo-track="reload">:root{color-scheme:dark;--bg:#1a0f1f}'

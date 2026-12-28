@@ -35,7 +35,7 @@ One of the two entries a long press on the Companion App's icon offers: "Needs y
 _Avoid_: quick action (ambiguous with Card Action), shortcut
 
 **Tab Bar**:
-The Companion App's bar, at the bottom on iPhone and at the top on iPad (ADR 0011; no sidebar), one tab per link of the Top Navigation, today five, left to right: Needs you (the Command Center's Needs you page, `/needs_you`), Projects (the dashboard), Chats (every live Session Chat), Consumption (where the Claude quota went) and Settings (what Dashboard Settings holds). Each tab keeps its own stack of pages; a link to another tab's root page switches to that tab.
+The Companion App's bar, at the bottom on iPhone and at the top on iPad (ADR 0011; no sidebar), one tab per link of the Top Navigation, today five, left to right: Epics (`/epics`), Needs you (the Command Center's Needs you page, `/needs_you`; the tab the app opens on, wherever the web lists it), Projects (the dashboard), Chats (every live Session Chat) and Settings (what Dashboard Settings holds; its Consumption link opens the Consumption page inside it). Each tab keeps its own stack of pages; a link to another tab's root page switches to that tab.
 _Avoid_: menu, navigation bar (the bar at the top), sidebar
 
 **Top Navigation**:

@@ -96,11 +96,11 @@ struct WaitingPushTargetTests {
         #expect(PushTarget.routeAfterStart(pending: .dashboard, landed: URL(string: "https://cc.grekko.de/needs_you")!, base: base, tabs: AppTab.initial) == dashboard)
     }
 
-    @Test func theFirstTabIsWhateverTheWebListsFirst() {
-        let projectsFirst = [AppTab.initial[1], AppTab.initial[0]]
+    @Test func theStartTabIsNeedsYouWhereverTheWebListsIt() {
+        let projectsFirst = [AppTab.initial[2], AppTab.initial[1]]
         let dashboard = URL(string: "https://cc.grekko.de/")!
         let needsYou = URL(string: "https://cc.grekko.de/needs_you")!
-        #expect(PushTarget.routeAfterStart(pending: nil, landed: dashboard, base: dashboard, tabs: projectsFirst) == nil)
-        #expect(PushTarget.routeAfterStart(pending: nil, landed: needsYou, base: dashboard, tabs: projectsFirst) == needsYou)
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: dashboard, base: dashboard, tabs: projectsFirst) == dashboard)
+        #expect(PushTarget.routeAfterStart(pending: nil, landed: needsYou, base: dashboard, tabs: projectsFirst) == nil)
     }
 }

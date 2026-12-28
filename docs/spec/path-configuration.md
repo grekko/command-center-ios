@@ -19,6 +19,10 @@ The Command Center serves this at `GET /native/path_configuration/ios_v1.json` (
       "properties": { "presentation": "clear_all" }
     },
     {
+      "patterns": ["^/consumption(\\?|$)"],
+      "properties": { "query_string_presentation": "replace" }
+    },
+    {
       "patterns": ["^/popovers/"],
       "properties": { "context": "modal", "pull_to_refresh_enabled": false }
     },
@@ -35,6 +39,7 @@ The Command Center serves this at `GET /native/path_configuration/ios_v1.json` (
 ```
 
 - Hotwire Native 1.3.1 matches each rule against the path plus `?` and the query (`matchQueryStrings`, on by default), so every sheet rule anchored at its end with `$` ends in `(\?|$)` instead (`^/$` stays: `clear_all` reloads the dashboard at its own URL, which would drop a query): `^/projects/1/history$` missed a search, `/projects/1/history?q=…`, which then left the sheet (`SB-20`).
+- The Consumption page (`/consumption`, opened in Settings or from a link, no tab of its own since 2026-12-28) switches its range and grouping with query links to itself: `query_string_presentation: replace` (Hotwire Native's own setting) replaces the page for a link to the same path with another query, instead of stacking one page per tap. Only Consumption has it: a Popover is `<same path>?popover=<id>` and is pushed (`SB-32`, `SB-35`). Pending in the Command Center's copy (Handoff), which replaces the bundled one.
 - Every page is pushed onto the stack with pull to refresh (`SB-3`, `SB-10`).
 - A link to the dashboard `/` clears the stack back to it rather than pushing a second dashboard. Check in Implementation that dashboard forms redirecting to `/` still morph in place with scroll kept (`SB-4`, Command Center ADR 0009); if `clear_all` breaks that, drop this rule.
 - Form redirects back to the same page are replaced in place by Hotwire Native itself (`SB-4`); no rule needed.

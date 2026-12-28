@@ -27,7 +27,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     }
 
     /// `read` is the page's top navigation (TB-19). A path that stays keeps its tab, Navigator and page, and stays
-    /// selected if it was; when the selected one is gone the first tab is selected. The caller starts the selected tab.
+    /// selected if it was; when the selected one is gone (and at launch) the start tab, Needs you, is selected. The caller starts the selected tab.
     /// ponytail: at most five tabs fit the iPhone before iOS's "More" list, which doesn't show a Navigator's page;
     /// handle more when the web gets a sixth link.
     func update(_ read: [AppTab]) {
@@ -54,7 +54,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
             item.title = tab.title
             return item
         }
-        selectedTab = tabs.first { $0.identifier == selected } ?? tabs.first
+        selectedTab = tabs.first { $0.identifier == selected } ?? tab(forIdentifier: read.startTab?.path ?? "") ?? tabs.first
     }
 
     private func makeNavigator(_ tab: AppTab) -> Navigator {
@@ -64,7 +64,7 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
         return navigator
     }
 
-    var selectedPath: String { selectedTab?.identifier ?? appTabs[0].path }
+    var selectedPath: String { selectedTab?.identifier ?? appTabs.startTab!.path }
 
     var activeNavigator: Navigator { navigators[selectedPath]! }
 
