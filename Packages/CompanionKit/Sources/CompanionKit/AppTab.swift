@@ -14,13 +14,14 @@ public struct AppTab: Hashable, Codable, Sendable {
     public static let needsYouPath = "/needs_you"
 
     /// The tabs before any page has been read.
-    public static let initial = [AppTab(path: needsYouPath, title: "Needs you"), AppTab(path: "/", title: "Projects"),
-                                 AppTab(path: "/chats", title: "Chats"), AppTab(path: "/consumption", title: "Consumption"),
+    public static let initial = [AppTab(path: "/epics", title: "Epics"), AppTab(path: needsYouPath, title: "Needs you"),
+                                 AppTab(path: "/", title: "Projects"), AppTab(path: "/chats", title: "Chats"),
                                  AppTab(path: "/settings", title: "Settings")]
 
     /// The page has no symbol: the app's own for the known tabs, one neutral symbol for any other (ADR 0010).
     public var symbol: String {
         switch path {
+        case "/epics": "flag"
         case Self.needsYouPath: "bell.badge"
         case "/": "folder"
         case "/chats": "bubble.left.and.bubble.right"
@@ -77,6 +78,10 @@ public struct AppTab: Hashable, Codable, Sendable {
 }
 
 extension [AppTab] {
+    /// The tab the app opens on, and the one selected when the selected tab is gone: `/needs_you` if the list has it,
+    /// else the first tab (ADR 0010).
+    public var startTab: AppTab? { root(of: AppTab.needsYouPath) ?? first }
+
     /// The tab whose root `path` is (a query or a trailing slash ignored), nil for any other page.
     public func root(of path: String) -> AppTab? {
         let bare = AppTab.normalized(bare(path))

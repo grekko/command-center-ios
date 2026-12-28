@@ -56,7 +56,7 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         // `pending` stays until a page has loaded signed in: if Access takes over first, the next Tab Bar opens it.
         if let target = PushTarget.routeAfterStart(pending: pending, landed: landed, base: AppConfig.base,
                                                    tabs: tabBar.appTabs) { tabBar.show(target) }
-        tabBar.startSelected()  // the first tab, unless the target already gave its tab a page
+        tabBar.startSelected()  // the start tab, unless the target already gave its tab a page
     }
 
     /// The page's top navigation (TB-19): another list rebuilds the Tab Bar and is stored.

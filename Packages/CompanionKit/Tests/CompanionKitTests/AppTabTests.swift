@@ -3,22 +3,35 @@ import Testing
 @testable import CompanionKit
 
 private let webBase = URL(string: "https://cc.grekko.de")!
-private let tabs = AppTab.initial
-private let paths = ["/needs_you", "/", "/chats", "/consumption", "/settings"]
+private let initial = AppTab.initial
+private let paths = ["/epics", "/needs_you", "/", "/chats", "/settings"]
+/// The Tab Bar as the website listed it before Epics: the stand-in for any list of tabs the logic must handle.
+private let tabs = [AppTab(path: "/needs_you", title: "Needs you"), AppTab(path: "/", title: "Projects"),
+                    AppTab(path: "/chats", title: "Chats"), AppTab(path: "/consumption", title: "Consumption"),
+                    AppTab(path: "/settings", title: "Settings")]
 
 private func message(_ links: [(String, String)]) -> [String: Any] {
     ["tabs": links.map { ["title": $0.0, "href": $0.1] }]
 }
 
 struct AppTabTests {
-    @Test func consumptionHasItsOwnSymbol() {
-        #expect(tabs.map(\.symbol) == ["bell.badge", "folder", "bubble.left.and.bubble.right", "chart.bar", "gearshape"])
+    @Test func everyKnownTabHasItsOwnSymbol() {
+        #expect(initial.map(\.symbol) == ["flag", "bell.badge", "folder", "bubble.left.and.bubble.right", "gearshape"])
         #expect(AppTab(path: "/x", title: "X").symbol == "doc.text")
     }
 
     @Test func startsWithTheFiveTabs() {
-        #expect(tabs.map(\.path) == paths)
-        #expect(tabs.map(\.title) == ["Needs you", "Projects", "Chats", "Consumption", "Settings"])
+        #expect(initial.map(\.path) == paths)
+        #expect(initial.map(\.title) == ["Epics", "Needs you", "Projects", "Chats", "Settings"])
+    }
+
+    @Test func opensOnNeedsYouWhereverTheWebListsIt() {
+        #expect(tabs.startTab?.path == "/needs_you")
+        #expect([tabs[1], tabs[0]].startTab?.path == "/needs_you")
+        #expect(initial.startTab?.path == "/needs_you")
+        let without = [AppTab(path: "/epics", title: "Epics"), AppTab(path: "/", title: "Projects")]
+        #expect(without.startTab?.path == "/epics")
+        #expect([AppTab]().startTab == nil)
     }
 
     @Test func readsTheTopNavigationInOrder() {
@@ -51,11 +64,11 @@ struct AppTabTests {
     @Test func storesTheList() {
         let defaults = UserDefaults(suiteName: "AppTabTests")!
         defaults.removePersistentDomain(forName: "AppTabTests")
-        #expect(AppTab.stored(in: defaults) == tabs)
+        #expect(AppTab.stored(in: defaults) == initial)
         AppTab.store([AppTab(path: "/x", title: "X")], in: defaults)
         #expect(AppTab.stored(in: defaults) == [AppTab(path: "/x", title: "X")])
         AppTab.store([], in: defaults)
-        #expect(AppTab.stored(in: defaults) == tabs)
+        #expect(AppTab.stored(in: defaults) == initial)
     }
 
     @Test func theRootTabStartsAtTheBareBaseURL() {
