@@ -1,4 +1,4 @@
-# Simulator checks: Tab Bar, Jump Menu and bar titles (steps 16 to 20d)
+# Simulator checks: Tab Bar, Jump Menu and bar titles (steps 16 to 20b and 20d)
 
 Part of `docs/simulator-checks.md` (setup, stub server and `bin/mcp.py` there).
 
