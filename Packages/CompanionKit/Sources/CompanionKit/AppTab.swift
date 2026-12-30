@@ -31,10 +31,10 @@ public struct AppTab: Hashable, Codable, Sendable {
         }
     }
 
-    /// The navigation bar's title (TB-22): a tab's first page shows the tab's name, since the dashboard's `<title>` is
-    /// "(3) CC"; every other page and sheet its own, and an empty one keeps `current`.
-    public static func barTitle(isTabRoot: Bool, tabTitle: String?, pageTitle: String?, current: String?) -> String? {
-        if isTabRoot, let tabTitle { return tabTitle }
+    /// The navigation bar's title (TB-22): a tab's first page (`tabTitle`, nil for every other page and sheet) shows the
+    /// tab's name, since the dashboard's `<title>` is "(3) CC"; every other page its own, and an empty one keeps `current`.
+    public static func barTitle(tabTitle: String?, pageTitle: String?, current: String?) -> String? {
+        if let tabTitle { return tabTitle }
         guard let pageTitle, !pageTitle.isEmpty else { return current }
         return pageTitle
     }
