@@ -11,7 +11,9 @@ final class PageViewController: HotwireWebViewController {
     private var titleObservation: NSKeyValueObservation?
     private var urlObservation: NSKeyValueObservation?
     private var loadingObservation: NSKeyValueObservation?
-    private var completionObserver: NSObjectProtocol?
+    private var loadObserver: NSObjectProtocol?
+    /// What the web view last loaded while this controller held it, since the last failure; not always this page (`removeErrorIfLoaded`).
+    var loadedURL: URL?
 
     /// On iPad the top Tab Bar takes the bar's centre, so the title goes to the leading edge (ADR 0011).
     override init(url: URL) {
@@ -61,8 +63,12 @@ final class PageViewController: HotwireWebViewController {
 
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
-        completionObserver = NotificationCenter.default.addObserver(forName: .pageDidComplete, object: webView, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { if let self { ConnectionErrorView.remove(from: self) } }
+        loadObserver = NotificationCenter.default.addObserver(forName: .pageDidLoad, object: webView, queue: .main) { [weak self] note in
+            let url = note.userInfo?["url"] as? URL
+            MainActor.assumeIsolated {
+                self?.loadedURL = url
+                self?.removeErrorIfLoaded()
+            }
         }
         titleObservation = webView.observe(\.title, options: [.new]) { [weak self] webView, _ in
             MainActor.assumeIsolated { self?.updateBarTitle() }
@@ -109,10 +115,20 @@ final class PageViewController: HotwireWebViewController {
         AppRouter.shared.route(landed)
     }
 
+    /// SB-9a: the error goes once this page itself has loaded. After a failed cold boot the document before it still runs in
+    /// the web view, maybe another page's, and reloads itself, so the address decides. Hotwire has hidden the web view then,
+    /// and no visit of its own shows it again.
+    private func removeErrorIfLoaded() {
+        guard ConnectionErrorView.isShown(on: self), let loadedURL, LoadedPage.isSame(loadedURL, currentVisitableURL) else { return }
+        ConnectionErrorView.remove(from: self)
+        visitableView.hideScreenshot()
+    }
+
     /// Hotwire also reports the render of Turbo's cached preview, up to about 90 ms later and possibly after the visit failed:
-    /// the error screen goes by `.pageDidComplete` instead (spec SB-9a), never here.
+    /// a render alone doesn't remove the error. It does settle `currentVisitableURL` after a redirect, so look again.
     override func visitableDidRender() {
         super.visitableDidRender()
+        removeErrorIfLoaded()
         updateBarTitle()  // Hotwire has just copied `webView.title` over it
         AppRouter.shared.pageDidRender(at: initialVisitableURL, from: self)
     }
@@ -122,8 +138,8 @@ final class PageViewController: HotwireWebViewController {
         titleObservation = nil
         urlObservation = nil
         loadingObservation = nil
-        completionObserver.map(NotificationCenter.default.removeObserver)
-        completionObserver = nil
+        loadObserver.map(NotificationCenter.default.removeObserver)
+        loadObserver = nil
         super.visitableWillDeactivateWebView()
     }
 }

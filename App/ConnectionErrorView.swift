@@ -40,6 +40,11 @@ struct ConnectionErrorView: View {
     }
 
     @MainActor
+    static func isShown(on controller: UIViewController) -> Bool {
+        controller.children.contains { $0 is UIHostingController<ConnectionErrorView> }
+    }
+
+    @MainActor
     static func remove(from controller: UIViewController) {
         controller.children.filter { $0 is UIHostingController<ConnectionErrorView> }.forEach { $0.removeFromParent(); $0.view.removeFromSuperview() }
     }
