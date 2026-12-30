@@ -11,8 +11,8 @@
   cookie, spec SB-27) with Log and Map (spec SB-36), the Tab Bar's roots `/chats` and `/settings` with the `nav.main` the tabs are read from (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; the tokens live in tmp/stub-tokens,
-  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats, ?front=/log; bare resets) changes the top navigation; GET /__low_quota/on (and /off) sets Low Quota Mode's data-low-quota on nav.main (spec TB-21); GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu; GET /__fail/<status> makes every page answer that status (not /__*, /native/* or the scripts) until /__fail/off (spec SB-9).
-- Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
+  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats, ?front=/log, ?rename=/chats=Talks; bare resets) changes the top navigation; GET /__low_quota/on (and /off) sets Low Quota Mode's data-low-quota on nav.main (spec TB-21); GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu; GET /__fail/<status> makes every page answer that status (not /__*, /native/* or the scripts) until /__fail/off (spec SB-9).
+- Environment: PAGE_DELAY (seconds, default 0) for every page answer of a signed-in app (not /native/*, not /__*); TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
   for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does);
   DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DISCUSS_PROMPT=1 for a Discuss whose Worker is held at a Startup Prompt (the chat shows the flash); DECIDED_REDIRECT for a decided
   Proposal's Popover; SCROLL_MARGIN (a CSS length) for the Project cards' scroll-margin-top (NV-24); TURBO_JS overrides the Turbo path.
@@ -538,7 +538,7 @@ class Handler(stub_base.Handler):
                 nav[path] = path.strip("/").capitalize() or "Projects"
             for path in query.get("drop", []):
                 nav.pop(path, None)
-            for rename in query.get("rename", []):  # `/chats=Talks`: the tab keeps its path, the title changes (TB-22)
+            for rename in query.get("rename", []):  # `?rename=/chats=Talks`: the tab keeps its path, the title changes (TB-22)
                 path, _, title = rename.partition("=")
                 if path in nav and title:
                     nav[path] = title
@@ -560,6 +560,8 @@ class Handler(stub_base.Handler):
             return self.send(fail_status[0], b"stub failure\n", "text/plain")
         if not self.signed_in():
             return self.to_login()
+        if not url.path.startswith(("/__", "/native/")):  # a page answers late: the previous page's title must not show meanwhile (TB-22)
+            time.sleep(float(os.environ.get("PAGE_DELAY", 0)))
         if (m := re.fullmatch(r"/__needs_you/([^/]+)", url.path)):
             return self.send(200, needs_you_update(m[1]).encode(), "text/vnd.turbo-stream.html")
         if url.path == "/":
