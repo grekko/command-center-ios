@@ -60,12 +60,9 @@ final class PageViewController: HotwireWebViewController {
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
         titleObservation = webView.observe(\.title, options: [.new]) { [weak self] webView, _ in
-            MainActor.assumeIsolated {
-                guard let self, let title = webView.title, !title.isEmpty else { return }
-                log.debug("page title: \(title, privacy: .public) (was \(self.navigationItem.title ?? "nil", privacy: .public))")
-                self.navigationItem.title = title
-            }
+            MainActor.assumeIsolated { self?.updateBarTitle(pageTitle: webView.title) }
         }
+        updateBarTitle(pageTitle: webView.title)  // `title` may not change for this page
         urlObservation = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
             MainActor.assumeIsolated { self?.leaveSheetIfRedirected(to: webView.url) }
         }
@@ -76,6 +73,17 @@ final class PageViewController: HotwireWebViewController {
                 jumpMenu.pageWillLoad()
             }
         }
+    }
+
+    /// TB-22: a tab's first page shows the tab's name, every other page and sheet its own title.
+    func updateBarTitle(pageTitle: String? = nil) {
+        let tabTitle = AppRouter.shared.tabTitle(ofRoot: self)
+        let title = AppTab.barTitle(isTabRoot: tabTitle != nil, tabTitle: tabTitle,
+                                    pageTitle: pageTitle ?? (isViewLoaded ? visitableView.webView?.title : nil),
+                                    current: navigationItem.title)
+        guard navigationItem.title != title else { return }
+        log.debug("bar title: \(title ?? "nil", privacy: .public) (was \(self.navigationItem.title ?? "nil", privacy: .public))")
+        navigationItem.title = title
     }
 
     /// A sheet's first page is a cold boot, and Hotwire 1.3.1 follows its server redirect without proposing it
@@ -95,6 +103,7 @@ final class PageViewController: HotwireWebViewController {
     /// Only a page that loaded renders: never the Access login (its own view controller), nor a cancelled or failed visit.
     override func visitableDidRender() {
         super.visitableDidRender()
+        updateBarTitle()  // Hotwire has just copied `webView.title` over it
         AppRouter.shared.pageDidRender(at: initialVisitableURL, from: self)
     }
 

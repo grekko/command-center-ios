@@ -39,6 +39,7 @@ How to check an App change on the simulator against `bin/stub-server`. The gotch
 - "Don't Allow" (step 4): asked once, no "registering" line, no POST, also after `xcrun simctl launch com.apple.Preferences` and CC again.
 - Relaunch with notifications already allowed: one POST.
 Right after a simulator boot (roughly the first 3 minutes) no APNs token arrived, even in a launch already allowed. After a fresh erase the first `notificationSettings()` call can hang until `xcrun simctl spawn <udid> launchctl kickstart -k user/501/com.apple.usernotificationsd`, which can swallow the alert: terminate and launch CC again.
+20b. Bar titles (spec TB-22; iPhone 17, iOS 27.3, signed in, stub running, Needs you entries waiting): each tab's root lists one bar title, its tab's name, and no repeated heading element: Epics, Needs you, Projects (not "(N) CC"), Chats, Settings. `python3 bin/mcp.py tap '{"label": "Session Chat"}'` on Projects: the bar reads "Orchestrator"; Back: "Projects" again. `path=/popovers/popover_proposal_1` (a sheet): its page title. `curl 'localhost:<port>/__nav?rename=/chats=Talks'`, then pull to refresh a page: Chats' tab and its root's bar title read "Talks" without a relaunch; `curl localhost:<port>/__nav` and refresh restores it.
 21. Done: `bin/simulator down` before `cc done`.
 
 ## Registration ordering and Card identity (SB-7, SB-8, NC-2, NC-3, NC-22)
