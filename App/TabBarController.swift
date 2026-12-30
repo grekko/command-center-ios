@@ -54,6 +54,8 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
             item.title = tab.title
             return item
         }
+        // A renamed tab's first page follows its name now (TB-22).
+        for navigator in navigators.values { (navigator.rootViewController.viewControllers.first as? PageViewController)?.updateBarTitle() }
         selectedTab = tabs.first { $0.identifier == selected } ?? tab(forIdentifier: read.startTab?.path ?? "") ?? tabs.first
     }
 
@@ -76,6 +78,12 @@ final class TabBarController: UITabBarController, UITabBarControllerDelegate {
     /// The path of the tab whose navigation stack holds `controller`; nil for a sheet's page.
     func path(of controller: UIViewController) -> String? {
         navigators.first { $0.value.rootViewController.viewControllers.contains(controller) }?.key
+    }
+
+    /// The name of the tab whose first page `controller` is (TB-22); nil for any other page, and for a sheet's.
+    func tabTitle(ofRoot controller: UIViewController) -> String? {
+        guard let path = path(of: controller), navigators[path]?.rootViewController.viewControllers.first === controller else { return nil }
+        return appTabs.first { $0.path == path }?.title
     }
 
     /// Tabs that already have a page (shown, routed or preloading).

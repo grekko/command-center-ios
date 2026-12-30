@@ -26,6 +26,9 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     /// The Tab Bar's tabs.
     var appTabs: [AppTab] { tabBar?.appTabs ?? AppTab.initial }
 
+    /// The name of the tab whose first page `controller` is, else nil (TB-22).
+    func tabTitle(ofRoot controller: UIViewController) -> String? { tabBar?.tabTitle(ofRoot: controller) }
+
     func open(_ target: PushTarget) {
         if case .external(let url) = target {
             UIApplication.shared.open(url)

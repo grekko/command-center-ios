@@ -31,6 +31,14 @@ public struct AppTab: Hashable, Codable, Sendable {
         }
     }
 
+    /// The navigation bar's title (TB-22): a tab's first page shows the tab's name, since the dashboard's `<title>` is
+    /// "(3) CC"; every other page and sheet its own, and an empty one keeps `current`.
+    public static func barTitle(isTabRoot: Bool, tabTitle: String?, pageTitle: String?, current: String?) -> String? {
+        if isTabRoot, let tabTitle { return tabTitle }
+        guard let pageTitle, !pageTitle.isEmpty else { return current }
+        return pageTitle
+    }
+
     private static let defaultsKey = "tabs"
 
     /// The page script's `tabs: [{title, href}]` in the web's order, one per path. Nil when none is left: a page

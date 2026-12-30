@@ -199,8 +199,8 @@ const restore = () => {{ const sent = document.body._sent; if (sent && !document
 addEventListener("turbo:render", restore); addEventListener("DOMContentLoaded", restore)</script>
 <style>[data-theme=linear] {{ color-scheme: dark; background: #08090a; color: #f7f8f8 }} :root:has([data-theme=linear]) {{ color-scheme: dark }}
 [data-theme=paper] {{ color-scheme: light; background: #f7f5f0; color: #1c1917 }}
-body.native-nav nav.main {{ display: none }}</style></head>
-<body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))">{top_navigation() if scripts else ""}{f"<h1>{title}</h1>" if heading else ""}{body}</body></html>"""
+body.native-nav nav.main, body.native-nav .app-headline {{ display: none }}</style></head>
+<body style="font-family:-apple-system;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))">{top_navigation() if scripts else ""}{f'<h1 class="app-headline">{title}</h1>' if heading else ""}{body}</body></html>"""
 
 
 def multipart_files(content_type, body):  # (filename, bytes, content type) of each file part
@@ -538,6 +538,10 @@ class Handler(stub_base.Handler):
                 nav[path] = path.strip("/").capitalize() or "Projects"
             for path in query.get("drop", []):
                 nav.pop(path, None)
+            for rename in query.get("rename", []):  # `/chats=Talks`: the tab keeps its path, the title changes (TB-22)
+                path, _, title = rename.partition("=")
+                if path in nav and title:
+                    nav[path] = title
             for path in query.get("front", []):  # a new link first: the tabs' kept ones move (Duo overlap check)
                 kept = dict(nav)
                 nav.clear()
@@ -572,7 +576,8 @@ class Handler(stub_base.Handler):
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
                     f'<p>Decided: {decided}</p>' + WORKER_CARD + "<p>filler</p>" * 25 +
                     task + "<p>filler</p>" * 15 + (PROJECT_CARDS if jump_menu[0] else ""))
-            return self.send(200, page("CC", body).encode())
+            waiting = len([k for k in NY_ENTRIES if k not in ny_closed])  # the Command Center's content_for :title
+            return self.send(200, page(f"({waiting}) CC" if waiting else "CC", body).encode())
         if url.path == "/chats":  # the Chats page (TB-13): live managed Sessions by Project, waiting ones first
             # bridge--jump-menu (NV-28…31): each Orchestrator's row link carries its Project's dom_id(project), so the menu
             # lists Command Center iOS and Sample App, not Garden Planner, which has a Worker and no Orchestrator row.
