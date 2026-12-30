@@ -15,6 +15,18 @@ private func message(_ links: [(String, String)]) -> [String: Any] {
 }
 
 struct AppTabTests {
+    @Test func aTabsFirstPageShowsTheTabsNameAndEveryOtherPageItsOwnTitle() {
+        #expect(AppTab.barTitle(tabTitle: "Projects", pageTitle: "(3) CC", current: nil) == "Projects")
+        #expect(AppTab.barTitle(tabTitle: "Projects", pageTitle: nil, current: nil) == "Projects")
+        // A pushed page, a sheet, or a pushed page whose path is a tab root (the caller says it is no tab's first page).
+        #expect(AppTab.barTitle(tabTitle: nil, pageTitle: "Orchestrator", current: "Chats") == "Orchestrator")
+    }
+
+    @Test func anEmptyPageTitleOnAPushedPageKeepsTheCurrentTitle() {
+        #expect(AppTab.barTitle(tabTitle: nil, pageTitle: "", current: "Log") == "Log")
+        #expect(AppTab.barTitle(tabTitle: nil, pageTitle: nil, current: nil) == nil)
+    }
+
     @Test func everyKnownTabHasItsOwnSymbol() {
         #expect(initial.map(\.symbol) == ["flag", "bell.badge", "folder", "bubble.left.and.bubble.right", "gearshape"])
         #expect(AppTab(path: "/x", title: "X").symbol == "doc.text")

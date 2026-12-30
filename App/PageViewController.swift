@@ -1,8 +1,9 @@
+import CompanionKit
 @preconcurrency import HotwireNative
 import UIKit
 import WebKit
 
-/// Hotwire's web view controller, titled by the page it shows (spec SB-18). Hotwire 1.3.1 copies
+/// Hotwire's web view controller, titled by the page it shows, except a tab's first page (spec SB-18, TB-22). Hotwire 1.3.1 copies
 /// `webView.title` once, in `visitableDidRender`; a sheet's web view can still hold the previous page's
 /// title then (a Proposal sheet titled "Change Requests · Command Center iOS"). Following the title while this controller holds
 /// the web view picks up the page's own title as soon as WebKit reports it.
@@ -60,11 +61,7 @@ final class PageViewController: HotwireWebViewController {
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
         titleObservation = webView.observe(\.title, options: [.new]) { [weak self] webView, _ in
-            MainActor.assumeIsolated {
-                guard let self, let title = webView.title, !title.isEmpty else { return }
-                log.debug("page title: \(title, privacy: .public) (was \(self.navigationItem.title ?? "nil", privacy: .public))")
-                self.navigationItem.title = title
-            }
+            MainActor.assumeIsolated { self?.updateBarTitle() }
         }
         urlObservation = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
             MainActor.assumeIsolated { self?.leaveSheetIfRedirected(to: webView.url) }
@@ -76,6 +73,22 @@ final class PageViewController: HotwireWebViewController {
                 jumpMenu.pageWillLoad()
             }
         }
+    }
+
+    /// TB-22: a tab's first page shows the tab's name, every other page and sheet its own title. Never called as the web
+    /// view activates: the shared web view still holds the previous page's title until this page's own arrives.
+    func updateBarTitle() {
+        let title = AppTab.barTitle(tabTitle: AppRouter.shared.tabTitle(ofRoot: self),
+                                    pageTitle: visitableView.webView?.title, current: navigationItem.title)
+        guard navigationItem.title != title else { return }
+        log.debug("bar title: \(title ?? "nil", privacy: .public) (was \(self.navigationItem.title ?? "nil", privacy: .public))")
+        navigationItem.title = title
+    }
+
+    /// A tab's first page shows its name from the start, while it loads or fails; any other page has no title until its own renders.
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if AppRouter.shared.tabTitle(ofRoot: self) != nil { updateBarTitle() }
     }
 
     /// A sheet's first page is a cold boot, and Hotwire 1.3.1 follows its server redirect without proposing it
@@ -95,6 +108,7 @@ final class PageViewController: HotwireWebViewController {
     /// Only a page that loaded renders: never the Access login (its own view controller), nor a cancelled or failed visit.
     override func visitableDidRender() {
         super.visitableDidRender()
+        updateBarTitle()  // Hotwire has just copied `webView.title` over it
         AppRouter.shared.pageDidRender(at: initialVisitableURL, from: self)
     }
 
