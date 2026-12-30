@@ -163,7 +163,7 @@ def jwt():
     return f"{part({'alg': 'none'})}.{part({'exp': int(time.time()) + 730 * 3600, 'n': secrets.token_hex(4)})}.sig"
 
 
-# The Command Center's `nav.main`, the app's tabs (spec TB-19); GET /__nav?add=/log, ?drop=/chats or bare (reset).
+# The Command Center's `nav.main`, the app's tabs (spec TB-19); GET /__nav: see the help at the top of this file.
 NAV = {"/epics": "Epics", "/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/settings": "Settings"}
 # ?legacy=1: the list from before Epics (an install that stored it, then meets the new one: upgrade check).
 LEGACY_NAV = {"/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/consumption": "Consumption", "/settings": "Settings"}
@@ -872,7 +872,7 @@ def self_test():  # bin/check runs it
                 conn = http.client.HTTPConnection("localhost", port, timeout=5)
                 conn.request("GET", path)
                 return conn.getresponse().status
-            assert status("/__fail/502") == 200 and status("/chats") == 502 and status("/__logout") == 200, "/__fail/<status>"
+            assert status("/__fail/502") == 200 and status("/chats") == 502 and status("/__nav") == 200, "/__fail/<status>"
             conn = http.client.HTTPConnection("localhost", port, timeout=5)
             conn.request("GET", "/chats")
             assert conn.getresponse().getheader("Content-Type", "").startswith("text/html"), "/__fail answers text/html"
