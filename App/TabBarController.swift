@@ -217,6 +217,8 @@ final class TabNavigationController: HotwireNavigationController {
 /// Posts the Command Center's top navigation links, the tabs (TB-19), and its `data-low-quota` (TB-21) after every Turbo
 /// render: `turbo:load` (a visit) and `turbo:morph` (a same-page refresh). `textContent`, since the web hides `nav.main`
 /// in the app. `lowQuota` is "" without the attribute and null without `nav.main` or on a restoration visit (Back).
+/// `loaded` is the page's address once a visit completed (`turbo:load`; a cached preview and a failed visit send none), null
+/// for a visit without a request, Back from Turbo's cache: that page's error screen goes then (`.pageDidLoad`, spec SB-9a).
 @MainActor
 enum TopNavigation {
     static let name = "topNavigation"
@@ -224,23 +226,31 @@ enum TopNavigation {
     static let script = WKUserScript(source: """
         (() => {
           let action  // the latest visit's: a "restore" renders Turbo's cached snapshot, whose data-low-quota may be stale
-          const post = () => {
+          const post = loaded => {
             const nav = document.querySelector("nav.main")
             window.webkit.messageHandlers.\(name).postMessage({
               tabs: [...document.querySelectorAll("nav.main > a")].map(a => ({ title: a.textContent, href: a.href })),
-              lowQuota: action == "restore" ? null : nav && (nav.dataset.lowQuota ?? "")
+              lowQuota: action == "restore" ? null : nav && (nav.dataset.lowQuota ?? ""),
+              loaded
             })
           }
           document.addEventListener("turbo:visit", event => action = event.detail.action)
-          document.addEventListener("turbo:load", post)
-          document.addEventListener("turbo:morph", () => { action = null; post() })
+          document.addEventListener("turbo:load", () => {
+            const visit = window.Turbo?.navigator.currentVisit  // none on a cold boot
+            post(visit && !visit.response ? null : location.href)
+          })
+          document.addEventListener("turbo:morph", () => { action = null; post(null) })
         })()
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
 
     final class Messages: NSObject, WKScriptMessageHandler {
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame else { return }
-            MainActor.assumeIsolated { AppRouter.shared.tabsArrived(message.body) }
+            MainActor.assumeIsolated {
+                AppRouter.shared.tabsArrived(message.body)
+                guard let url = LoadedPage.url(message: message.body) else { return }
+                NotificationCenter.default.post(name: .pageDidLoad, object: message.webView, userInfo: ["url": url])
+            }
         }
     }
 }

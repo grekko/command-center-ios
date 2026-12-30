@@ -98,7 +98,10 @@ Recorded defaults.
 | `card.count` | %d need you / 1 needs you | Needs-you Card count: end of the title row on the Lock Screen, headline on the Apple Watch |
 | `card.compact` | %d | Dynamic Island, compact trailing and minimal |
 | `error.offline.title` | Can't reach the Command Center | Connection error screen |
-| `error.offline.body` | Check your connection, then try again. | Connection error screen |
+| `error.offline.body` | Check your connection, then try again. | Connection error screen, no answer at all |
+| `error.down.body` | Your connection works, but the Command Center doesn't answer. | Connection error screen, status 502-504 or 520-530 (title `error.offline.title`) |
+| `error.gone.title` / `error.gone.body` | This page is gone / What it showed has ended or was removed. | Connection error screen, status 404 or 410 |
+| `error.server.title` / `error.server.body` | The Command Center had an error / It answered with error %lld. Try again in a moment. | Connection error screen, any other status |
 | `error.retry` | Try again | Connection error screen |
 | `lock.unlock`, `lock.reason` | Unlock CC | The App Lock's button and the Face ID prompt's reason (approved 2026-11-08) |
 | `NSFaceIDUsageDescription` | CC asks for Face ID after five minutes away, before it shows the Command Center again. | iOS's Face ID permission prompt (approved 2026-11-08) |
@@ -166,6 +169,8 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-12-16: the Tab Bar follows the shared companion-app pattern (the Main Operator's decision for all their companion apps): tabs read from the Command Center's `nav.main` (`tab-bar.md`, TB-19, TB-20; ADR 0010; glossary **Top Navigation**). No fixed last tab and no ☰ (Needs you entry fl1g); the web lists Needs you first, and the app opens on the first tab (j5jn). The Command Center's part goes as a Handoff.
 
 2026-12-23: the app catches up with the Command Center's compact Needs you tab (merge `d5051488`, its `NeedsYouCard` change): a Needs you entry's detail is `/needs_you/popovers/<id>`, so every `/needs_you/…` address from outside the app opens in the Needs you tab (`AppTab.home(for:)`; TB-7, TB-18), and Back shows the list. A Command Approval Request's Card `top_path` is its detail, a managed Session's its Session Chat, a refused GitHub review's its detail, a failed Auto Deploy's `/projects/<id>`, any other entry `/needs_you`; low disk, memory pressure, reconcile and blocker pushes send `path: "/needs_you"` (they sent `/`). Rewritten: TB-18, SB-35, NC-13, `app-push.md`, the Card and push payloads, `bin/stub-server`.
+
+2026-12-30: the connection error screen says what went wrong (SB-9: gone, server error, unreachable with or without a status) and goes away by itself once the page itself has loaded (SB-9a); `bin/stub-server` gets `/__fail/<status>`.
 
 2026-12-30: the Tab Bar's bar title follows the web's hidden headings (`tab-bar.md`, TB-22): a tab's first page shows the tab's name, since the dashboard's `<title>` is "(3) CC"; pushed pages and sheets keep the page title. The Command Center served `nav.main` since `d06ec912` (2026-12-17), the headline hiding since `94873f41` (2026-12-18) and `data-low-quota` since `8ab60e41` (2026-12-20); `tab-bar.md`'s contract drops its "not built yet" notes.
 

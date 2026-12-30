@@ -11,8 +11,8 @@
   cookie, spec SB-27) with Log and Map (spec SB-36), the Tab Bar's roots `/chats` and `/settings` with the `nav.main` the tabs are read from (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; the tokens live in tmp/stub-tokens,
-  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats, ?front=/log, ?rename=/chats=Talks; bare resets) changes the top navigation; GET /__low_quota/on (and /off) sets Low Quota Mode's data-low-quota on nav.main (spec TB-21); GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu.
-- Environment: PAGE_DELAY (seconds, default 0) for every page answer of a signed-in app (not /native/*, not /__*); TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
+  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats, ?front=/log, ?rename=/chats=Talks; bare resets) changes the top navigation; GET /__low_quota/on (and /off) sets Low Quota Mode's data-low-quota on nav.main (spec TB-21); GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu; GET /__fail/<status> makes every page answer that status as HTML (with ?only=/chats: that path only; not /__*, /native/* or the scripts; PAGE_DELAY applies) until /__fail/off (spec SB-9); /moved redirects to /log.
+- Environment: RELOAD_IN (seconds, default off): the dashboard and Chats reload themselves that often, as the Command Center's do every 30 s (spec SB-9a); PAGE_DELAY (seconds, default 0) for every page answer of a signed-in app (not /native/*, not /__*); TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
   for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does);
   DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DISCUSS_PROMPT=1 for a Discuss whose Worker is held at a Startup Prompt (the chat shows the flash); DECIDED_REDIRECT for a decided
   Proposal's Popover; SCROLL_MARGIN (a CSS length) for the Project cards' scroll-margin-top (NV-24); TURBO_JS overrides the Turbo path.
@@ -170,6 +170,11 @@ LEGACY_NAV = {"/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/c
 nav = dict(NAV)
 
 
+fail_status = [None]  # GET /__fail/<status> (and /off): every page answers it, as HTML (spec SB-9)
+# The Command Center's refresh_controller.js: the dashboard and Chats reload themselves, here every RELOAD_IN seconds (spec SB-9a).
+RELOAD_IN = float(os.environ.get("RELOAD_IN", 0))
+RELOAD_JS = f"""<script>setInterval(() => document.querySelector("[data-reload]") && Turbo.visit(location.href, {{ action: "replace" }}), {RELOAD_IN * 1000:.0f})</script>""" if RELOAD_IN else ""
+fail_only = [None]  # GET /__fail/<status>?only=/chats: only that path fails (a background load, TB-11)
 low_quota = [False]  # GET /__low_quota/on (and /off): `nav.main` carries data-low-quota="on" (spec TB-21), on every page
 
 
@@ -182,7 +187,7 @@ def page(title, body, heading=True, scripts=True):
     return f"""<!DOCTYPE html><html><head><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 {module("/turbo.min.js")}
-{module("/bridge-controllers.js")}{BRIDGE_CSS}
+{module("/bridge-controllers.js")}{BRIDGE_CSS}{RELOAD_JS if scripts else ""}
 <meta name="turbo-refresh-method" content="morph"><meta name="turbo-refresh-scroll" content="preserve">
 <script>// CC's keep_draft_controller.js without Stimulus: drafts survive a reload, dropped after a successful submit renders
 // Its state lives on <body> (CC's controller instance), so a visit that replaces the body forgets it; only a morph keeps it.
@@ -552,6 +557,14 @@ class Handler(stub_base.Handler):
             return self.send(200, b"logged out\n", "text/plain")
         if url.path == "/native/path_configuration/ios_v1.json":  # the URL the app asks for (SceneDelegate)
             return self.send(200, open(os.path.join(ROOT, "App/path-configuration.json"), "rb").read(), "application/json")
+        if (m := re.fullmatch(r"/__fail/(\d{3}|off)", url.path)):
+            fail_status[0] = None if m[1] == "off" else int(m[1])
+            fail_only[0] = query.get("only", [None])[0]
+            return self.send(200, f"fail {m[1]}\n".encode(), "text/plain")
+        if fail_status[0] and not url.path.startswith(("/__", "/native/")) and fail_only[0] in (None, url.path):
+            time.sleep(float(os.environ.get("PAGE_DELAY", 0)))
+            # HTML like the Command Center's error pages: Turbo takes another path for text/plain (spec SB-9a)
+            return self.send(fail_status[0], f"<!doctype html><title>Error {fail_status[0]}</title><p>Stub failure {fail_status[0]}</p>".encode())
         if not self.signed_in():
             return self.to_login()
         if not url.path.startswith(("/__", "/native/")):  # a page answers late: the previous page's title must not show meanwhile (TB-22)
@@ -566,7 +579,7 @@ class Handler(stub_base.Handler):
             task = ('<p><a href="/projects/1/tasks/new">＋ Change Request</a></p>' if self.native else
                     '<details><summary>＋ Change Request</summary><form method="post" action="/projects/1/tasks">'
                     '<textarea name="brief" required></textarea><button type="submit">Start</button></form></details>')
-            body = (shown + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Change Requests</a> · <a href="/projects/1/backlog">Backlog</a></p>'
+            body = ('<i data-reload></i>' + shown + '<p><a href="/projects/1">Project Command Center iOS</a> · <a href="/projects/1/history">Change Requests</a> · <a href="/projects/1/backlog">Backlog</a></p>'
                     '<p><a href="/popovers/popover_proposal_1">Proposal 1 (Popover)</a></p>'
                     '<p><a href="/sessions/1/chat">Session Chat</a> · <a href="https://claude.ai/code" target="_blank">Remote Control link (a Stray)</a></p>'
                     '<form method="post" action="/proposals/459/dismiss"><button>Dismiss Proposal 459</button></form>'
@@ -574,6 +587,8 @@ class Handler(stub_base.Handler):
                     task + "<p>filler</p>" * 15 + (PROJECT_CARDS if jump_menu[0] else ""))
             waiting = len([k for k in NY_ENTRIES if k not in ny_closed])  # the Command Center's content_for :title
             return self.send(200, page(f"({waiting}) CC" if waiting else "CC", body).encode())
+        if url.path == "/moved":  # its address differs from the page that loads (spec SB-9a)
+            return self.redirect("/log")
         if url.path == "/chats":  # the Chats page (TB-13): live managed Sessions by Project, waiting ones first
             # bridge--jump-menu (NV-28…31): each Orchestrator's row link carries its Project's dom_id(project), so the menu
             # lists Command Center iOS and Sample App, not Garden Planner, which has a Worker and no Orchestrator row.
@@ -584,7 +599,7 @@ class Handler(stub_base.Handler):
                     f'<p style="min-height:44px"><a href="/sessions/{sid}/chat"'
                     + (f' id="project_{p}" data-title="{project}"' if p else "") + f'>{name}</a>{f" · Needs you {n}" if n else ""}</p>'
                     for sid, name, n, p in links)
-            body = ('<div data-controller="bridge--jump-menu">'
+            body = ('<i data-reload></i><div data-controller="bridge--jump-menu">'
                     + rows("Command Center iOS", "5", "1", (("worker7", "● Worker add-csv-export"), ("abc123", "○ Worker bridge-components")))
                     + rows("Sample App", "1", "orca-sample-app", [(f"sampleapp{i}", f"● Worker sample-app-{i}") for i in range(12)])
                     + rows("Garden Planner", None, None, (("garden1", "● Worker garden-import"),))
@@ -853,6 +868,16 @@ def self_test():  # bin/check runs it
                 conn = http.client.HTTPConnection(host.strip("[]"), port, timeout=5)
                 conn.request("GET", "/__nav", headers={"Host": f"{host}:{port}"})
                 assert (got := conn.getresponse().status) == 200, (host, got)
+            def status(path):
+                conn = http.client.HTTPConnection("localhost", port, timeout=5)
+                conn.request("GET", path)
+                return conn.getresponse().status
+            assert status("/__fail/502") == 200 and status("/chats") == 502 and status("/__logout") == 200, "/__fail/<status>"
+            conn = http.client.HTTPConnection("localhost", port, timeout=5)
+            conn.request("GET", "/chats")
+            assert conn.getresponse().getheader("Content-Type", "").startswith("text/html"), "/__fail answers text/html"
+            assert status("/__fail/404?only=/chats") == 200 and status("/chats") == 404 and status("/settings") != 404, "/__fail?only="
+            assert status("/__fail/off") == 200 and status("/chats") == 302, "/__fail/off"
         finally:
             stub.terminate()
 
