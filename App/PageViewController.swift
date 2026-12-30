@@ -95,6 +95,7 @@ final class PageViewController: HotwireWebViewController {
     /// Only a page that loaded renders: never the Access login (its own view controller), nor a cancelled or failed visit.
     override func visitableDidRender() {
         super.visitableDidRender()
+        ConnectionErrorView.remove(from: self)  // a reload after an outage (SB-22, TB-11) renders under the old error
         AppRouter.shared.pageDidRender(at: initialVisitableURL, from: self)
     }
 

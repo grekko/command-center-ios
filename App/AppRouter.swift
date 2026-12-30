@@ -166,11 +166,11 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
     }
 
     func visitableDidFailRequest(_ visitable: Visitable, error: HotwireNativeError, retryHandler: RetryBlock?) {
-        log.info("Page failed: \(error.localizedDescription, privacy: .public)")
+        log.info("Page failed (status \(error.statusCode.map(String.init) ?? "none", privacy: .public)): \(error.localizedDescription, privacy: .public)")
         targetSettled()
         let failed = tabBar?.path(of: visitable.visitableViewController)
         preloader.visitFailed(in: failed)
-        ConnectionErrorView.present(on: visitable.visitableViewController, retry: retryHandler.map { retry in
+        ConnectionErrorView.present(on: visitable.visitableViewController, failure: PageFailure(status: error.statusCode), retry: retryHandler.map { retry in
             { [weak self] in
                 self?.preloader.visitStarted(in: failed)  // no preload next to the retry
                 retry()

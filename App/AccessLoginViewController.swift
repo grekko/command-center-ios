@@ -47,7 +47,7 @@ final class AccessLoginViewController: UIViewController, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        ConnectionErrorView.present(on: self) { [weak self] in
+        ConnectionErrorView.present(on: self, failure: .unreachable(status: nil)) { [weak self] in
             guard let self else { return }
             webView.load(URLRequest(url: url))
         }

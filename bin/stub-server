@@ -11,7 +11,7 @@
   cookie, spec SB-27) with Log and Map (spec SB-36), the Tab Bar's roots `/chats` and `/settings` with the `nav.main` the tabs are read from (spec tab-bar.md), the historical locations and the /native/* endpoints. Every request is
   logged, /native/* with its body. The Card's approve answers 204, a repeat 409, and REFUSED_SESSION's a 422.
 - http://127.0.0.1:<port> plays Cloudflare Access: any PIN signs in and sets CF_Authorization; the tokens live in tmp/stub-tokens,
-  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats, ?front=/log; bare resets) changes the top navigation; GET /__low_quota/on (and /off) sets Low Quota Mode's data-low-quota on nav.main (spec TB-21); GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu.
+  so a restart keeps the app signed in; GET /__logout on localhost invalidates every token; GET /__nav?add=/log (or ?drop=/chats, ?front=/log; bare resets) changes the top navigation; GET /__low_quota/on (and /off) sets Low Quota Mode's data-low-quota on nav.main (spec TB-21); GET /__jump_menu/off (and /on) drops the dashboard's Project cards and bridge--jump-menu; GET /__fail/<status> makes every page answer that status (not /__*, /native/* or the scripts) until /__fail/off (spec SB-9).
 - Environment: TASK_DELAY (seconds, default 8), TASK_FAIL=1, TASK_DROP=1 for ＋ Change Request; CHAT_DELAY (seconds, default 0)
   for a Session Chat send, whose text the chat then shows (a leading `!` or nothing is refused with a 422, as the Command Center does);
   DEVICE_DELAY and CARD_DELAY (seconds), DEVICE_FAIL_ONCE=1 and CARD_FAIL_ONCE=1 for registration checks; DISCUSS_PROMPT=1 for a Discuss whose Worker is held at a Startup Prompt (the chat shows the flash); DECIDED_REDIRECT for a decided
@@ -170,6 +170,7 @@ LEGACY_NAV = {"/needs_you": "Needs you", "/": "Projects", "/chats": "Chats", "/c
 nav = dict(NAV)
 
 
+fail_status = [None]  # GET /__fail/<status> (and /off): every page answers it (spec SB-9)
 low_quota = [False]  # GET /__low_quota/on (and /off): `nav.main` carries data-low-quota="on" (spec TB-21), on every page
 
 
@@ -523,6 +524,11 @@ class Handler(stub_base.Handler):
             return self.send(200, b"logged out\n", "text/plain")
         if url.path == "/native/path_configuration/ios_v1.json":  # the URL the app asks for (SceneDelegate)
             return self.send(200, open(os.path.join(ROOT, "App/path-configuration.json"), "rb").read(), "application/json")
+        if (m := re.fullmatch(r"/__fail/(\d{3}|off)", url.path)):
+            fail_status[0] = None if m[1] == "off" else int(m[1])
+            return self.send(200, f"fail {m[1]}\n".encode(), "text/plain")
+        if fail_status[0] and not url.path.startswith(("/__", "/native/")):
+            return self.send(fail_status[0], b"stub failure\n", "text/plain")
         if not self.signed_in():
             return self.to_login()
         if (m := re.fullmatch(r"/__needs_you/([^/]+)", url.path)):
@@ -815,6 +821,12 @@ def self_test():  # bin/check runs it
                 conn = http.client.HTTPConnection(host.strip("[]"), port, timeout=5)
                 conn.request("GET", "/__nav", headers={"Host": f"{host}:{port}"})
                 assert (got := conn.getresponse().status) == 200, (host, got)
+            def status(path):
+                conn = http.client.HTTPConnection("localhost", port, timeout=5)
+                conn.request("GET", path)
+                return conn.getresponse().status
+            assert status("/__fail/502") == 200 and status("/chats") == 502 and status("/__logout") == 200, "/__fail/<status>"
+            assert status("/__fail/off") == 200 and status("/chats") == 302, "/__fail/off"
         finally:
             stub.terminate()
 

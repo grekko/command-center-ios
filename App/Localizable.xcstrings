@@ -1,6 +1,11 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "error.down.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Your connection works, but the Command Center doesn't answer." } } } },
+    "error.gone.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "What it showed has ended or was removed." } } } },
+    "error.gone.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This page is gone" } } } },
+    "error.server.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "It answered with error %lld. Try again in a moment." } } } },
+    "error.server.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The Command Center had an error" } } } },
     "error.offline.body" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Check your connection, then try again." } } } },
     "error.offline.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Can't reach the Command Center" } } } },
     "error.retry" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } } } },
