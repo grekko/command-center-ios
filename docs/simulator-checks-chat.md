@@ -1,6 +1,6 @@
 # Simulator checks: Session Chat, Composer and pushed pages (steps 10 to 12)
 
-Part of `docs/simulator-checks.md` (setup, stub server and `bin/mcp.py` there).
+Part of `docs/simulator-checks.md` (there: steps 1 to 9, setup, stub server, taps, pushes, logs; step 21, shutting down).
 
 10. Session Chat (spec SB-29 to SB-31; iPhone 17, iOS 27.3, signed in on the dashboard):
     - Open it: the dashboard's link (`python3 bin/mcp.py tap '{"label": "Session Chat"}'`); the link form `xcrun simctl openurl <udid> 'cc-ios://open?path=/sessions/1/chat'` (the Card's `widgetURL` is `cc-ios://open?path=/needs_you` since 2026-12-16, NC-6: it selects the Needs you tab at its root, also cold and after `/__logout`); the App Push `docs/spec/payloads/api-error.apns` (the push command, step 6). Each with the app running and after `xcrun simctl terminate <udid> de.grekko.cc-ios`: the chat is pushed with a back button (`python3 bin/mcp.py tap '{"label": "BackButton"}'` goes back).
