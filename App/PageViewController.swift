@@ -1,3 +1,4 @@
+import CompanionKit
 @preconcurrency import HotwireNative
 import UIKit
 import WebKit
