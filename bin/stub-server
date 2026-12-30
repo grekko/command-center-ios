@@ -226,12 +226,12 @@ ASKS = {"k1": ("1", "Look at the Backlog page.", "Two Work Items wait there.\nSo
         "k2": ("1", "Which merge first?", None, "https://github.com/grekko/command-center-ios/pull/1", "(a) the app"),
         "k3": ("1", "Refused by its Session?", None, None, "(a) yes"),  # its Session refuses every line: 422 into the card
         "k4": ("1", "Pane gone?", None, None, "(a) fine"),  # its Session has no pane: closes, notice in #chat-error
-        "k5": ("1", "Which database should the export use?", None, None, "Keep SQLite for now"),  # --option x3: options card, k5's recommendation is OPTIONS["k5"][0]
+        "k5": ("1", "Which database should the export use?", None, None, "Keep SQLite for now"),  # --option x3: options card; the recommendation is the second of OPTIONS["k5"], as filed
         "k6": ("1", "Run the migration.", None, None, None),  # --run: Copy and Decline only (RUNS)
-        "k7": ("1", "Merge the options card change?", None, None, None),  # --approve: Approve and Decline (APPROVALS)
+        "k7": ("1", "Merge #12 a1b2c3d", None, None, None),  # --approve: Approve and Decline (APPROVALS)
         "w1": ("worker7", "Check the screenshots.", None, "/proposals/459", None)}
-OPTIONS = {"k5": ["Keep SQLite for now", "Move the export to Postgres, with the nightly job writing to a separate schema and a read replica for the reports",
-                  "Drop the export"]}  # Needs you entry options (--option): the recommendation is first
+OPTIONS = {"k5": ["Move the export to Postgres, with the nightly job writing to a separate schema and a read replica for the reports",
+                  "Keep SQLite for now", "Drop the export"]}  # Needs you entry options (--option), in the order filed; the recommendation (ASKS) is one of them, not first here
 RUNS = {"k6": ("/Users/me/scm/sample-app", "bin/rails db:migrate")}  # key: (directory, command)
 APPROVALS = {"k7"}
 closed = set()  # closed entry keys, "applied12" (acknowledged), "car5" (decided)
@@ -304,12 +304,12 @@ def run_card(key, f):  # --run: `cd <dir> && <command>` with Copy, Decline only
             + f("Decline", f"Decline to run: {run}", '<input type="hidden" name="decline" value="1">'))
 
 
-def options_card(key, f):  # _needs_you_entry with several options: one full-width button per option, the recommended one first, Decline all last
+def options_card(key, f):  # _needs_you_entry with several options: one full-width button per option in the order filed, the recommended one marked, Decline all last (listing the recommendation first)
     block = lambda h: h.replace('style="display:inline"', 'style="display:block"').replace('style="min-width:44px', 'style="width:100%;text-align:left;min-width:44px')
-    opts = OPTIONS[key]
+    opts, rec = OPTIONS[key], ASKS[key][4]
     return ('<div style="display:flex;flex-direction:column;gap:8px">'
-            + "".join(block(f(o + (" · recommended" if i == 0 else ""), f"{'Go with the recommendation' if i == 0 else 'Pick'}: {o}", f'<input type="hidden" name="choice" value="{i}">')) for i, o in enumerate(opts))
-            + block(f("Decline all", "Decline every option: " + "; ".join(opts), '<input type="hidden" name="decline" value="1">')) + "</div>")
+            + "".join(block(f(o + (" · recommended" if o == rec else ""), f"{'Go with the recommendation' if o == rec else 'Pick'}: {o}", f'<input type="hidden" name="choice" value="{i}">')) for i, o in enumerate(opts))
+            + block(f("Decline all", "Decline every option: " + "; ".join([rec] + [o for o in opts if o != rec]), '<input type="hidden" name="decline" value="1">')) + "</div>")
 
 
 def needs_you_entries(sid):  # under the conversation: the Session's own
@@ -763,11 +763,11 @@ class Handler(stub_base.Handler):
             sentence, rec = ASKS[key][1], ASKS[key][4]
             dot = lambda t: t if t[-1] in ".!?…" else t + "."  # NeedsYou::Entry#with_period
             opts = OPTIONS.get(key, [])
-            picked = int(fields["choice"][0]) if "choice" in fields else 0
+            picked = opts[int(fields["choice"][0])] if opts and "choice" in fields else rec  # choice: the index in the order filed
             line = (f"The Main Operator declines to run `{RUNS[key][1]}` for Needs you entry {key} (now closed). Ask in this chat what they want instead, or wait for them." if key in RUNS
                     else (f"Decline: {sentence}" if "decline" in fields else f"Approve: {sentence}") if key in APPROVALS
-                    else f"The Main Operator declines every option of Needs you entry {key} (now closed): {dot('; '.join(opts))} Ask in this chat what they want instead, or wait for them." if opts and "decline" in fields
-                    else f"The Main Operator picks another option for Needs you entry {key} (now closed), not your recommendation: {opts[picked]}" if opts and picked
+                    else f"The Main Operator declines every option of Needs you entry {key} (now closed): {dot('; '.join([rec] + [o for o in opts if o != rec]))} Ask in this chat what they want instead, or wait for them." if opts and "decline" in fields
+                    else f"The Main Operator picks another option for Needs you entry {key} (now closed), not your recommendation: {picked}" if opts and picked != rec
                     else f"The Main Operator dismissed Needs you entry {key} (now closed) without an answer: {dot(sentence)} Don't ask it again unless it still blocks you; then ask in this chat." if not rec
                     else f"The Main Operator declines your recommendation for Needs you entry {key} (now closed): {dot(rec)} Ask in this chat what they want instead, or wait for them." if "decline" in fields
                     else f"The Main Operator goes with your recommendation for Needs you entry {key} (now closed): {rec}")
