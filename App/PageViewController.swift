@@ -11,6 +11,7 @@ final class PageViewController: HotwireWebViewController {
     private var titleObservation: NSKeyValueObservation?
     private var urlObservation: NSKeyValueObservation?
     private var loadingObservation: NSKeyValueObservation?
+    private var completionObserver: NSObjectProtocol?
 
     /// On iPad the top Tab Bar takes the bar's centre, so the title goes to the leading edge (ADR 0011).
     override init(url: URL) {
@@ -60,6 +61,9 @@ final class PageViewController: HotwireWebViewController {
 
     override func visitableDidActivateWebView(_ webView: WKWebView) {
         super.visitableDidActivateWebView(webView)
+        completionObserver = NotificationCenter.default.addObserver(forName: .pageDidComplete, object: webView, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { ConnectionErrorView.remove(from: self) } }
+        }
         titleObservation = webView.observe(\.title, options: [.new]) { [weak self] webView, _ in
             MainActor.assumeIsolated { self?.updateBarTitle() }
         }
@@ -105,10 +109,10 @@ final class PageViewController: HotwireWebViewController {
         AppRouter.shared.route(landed)
     }
 
-    /// Only a page that loaded renders: never the Access login (its own view controller), nor a cancelled or failed visit.
+    /// Hotwire also reports the render of Turbo's cached preview, up to about 90 ms later and possibly after the visit failed:
+    /// the error screen goes by `.pageDidComplete` instead (spec SB-9a), never here.
     override func visitableDidRender() {
         super.visitableDidRender()
-        ConnectionErrorView.remove(from: self)  // a reload after an outage (SB-22, TB-11) renders under the old error
         updateBarTitle()  // Hotwire has just copied `webView.title` over it
         AppRouter.shared.pageDidRender(at: initialVisitableURL, from: self)
     }
@@ -118,6 +122,8 @@ final class PageViewController: HotwireWebViewController {
         titleObservation = nil
         urlObservation = nil
         loadingObservation = nil
+        completionObserver.map(NotificationCenter.default.removeObserver)
+        completionObserver = nil
         super.visitableWillDeactivateWebView()
     }
 }

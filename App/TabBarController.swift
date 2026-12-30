@@ -214,6 +214,8 @@ final class TabNavigationController: HotwireNavigationController {
     }
 }
 
+/// Every post is also a visit that completed (`turbo:load` is not sent for a cached preview or a failed visit): the page
+/// that holds the web view drops its error screen then (`.pageDidComplete`, spec SB-9a).
 /// Posts the Command Center's top navigation links, the tabs (TB-19), and its `data-low-quota` (TB-21) after every Turbo
 /// render: `turbo:load` (a visit) and `turbo:morph` (a same-page refresh). `textContent`, since the web hides `nav.main`
 /// in the app. `lowQuota` is "" without the attribute and null without `nav.main` or on a restoration visit (Back).
@@ -240,7 +242,10 @@ enum TopNavigation {
     final class Messages: NSObject, WKScriptMessageHandler {
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame else { return }
-            MainActor.assumeIsolated { AppRouter.shared.tabsArrived(message.body) }
+            MainActor.assumeIsolated {
+                AppRouter.shared.tabsArrived(message.body)
+                NotificationCenter.default.post(name: .pageDidComplete, object: message.webView)
+            }
         }
     }
 }

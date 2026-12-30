@@ -47,13 +47,11 @@ struct ConnectionErrorView: View {
     @MainActor
     static func present(on controller: UIViewController, failure: PageFailure, retry: (() -> Void)?) {
         remove(from: controller)
-        var host: UIHostingController<ConnectionErrorView>?
-        host = UIHostingController(rootView: ConnectionErrorView(failure: failure) {
-            host?.view.removeFromSuperview()
-            host?.removeFromParent()
+        // The button holds the controller weakly, not its own hosting controller: a closed error screen is freed.
+        let host = UIHostingController(rootView: ConnectionErrorView(failure: failure) { [weak controller] in
+            if let controller { remove(from: controller) }
             retry?()
         })
-        guard let host else { return }
         controller.addChild(host)
         host.view.frame = controller.view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]

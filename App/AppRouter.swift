@@ -173,7 +173,6 @@ final class AppRouter: NSObject, @preconcurrency NavigatorDelegate {
         targetSettled()
         let failed = tabBar?.path(of: visitable.visitableViewController)
         preloader.visitFailed(in: failed)
-        (visitable.visitableViewController as? PageViewController)?.updateBarTitle()  // a tab's first page keeps its name over the error (TB-22)
         ConnectionErrorView.present(on: visitable.visitableViewController, failure: PageFailure(status: error.statusCode), retry: retryHandler.map { retry in
             { [weak self] in
                 self?.preloader.visitStarted(in: failed)  // no preload next to the retry
@@ -209,4 +208,6 @@ struct LinkPolicyRouteHandler: RouteDecisionHandler {
 
 extension Notification.Name {
     static let lowQuotaChanged = Notification.Name("lowQuotaChanged")
+    /// A visit completed in the web view that is the notification's object (TopNavigation's message).
+    static let pageDidComplete = Notification.Name("pageDidComplete")
 }
