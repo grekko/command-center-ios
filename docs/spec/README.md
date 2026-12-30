@@ -170,7 +170,7 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 
 2026-12-23: the app catches up with the Command Center's compact Needs you tab (merge `d5051488`, its `NeedsYouCard` change): a Needs you entry's detail is `/needs_you/popovers/<id>`, so every `/needs_you/…` address from outside the app opens in the Needs you tab (`AppTab.home(for:)`; TB-7, TB-18), and Back shows the list. A Command Approval Request's Card `top_path` is its detail, a managed Session's its Session Chat, a refused GitHub review's its detail, a failed Auto Deploy's `/projects/<id>`, any other entry `/needs_you`; low disk, memory pressure, reconcile and blocker pushes send `path: "/needs_you"` (they sent `/`). Rewritten: TB-18, SB-35, NC-13, `app-push.md`, the Card and push payloads, `bin/stub-server`.
 
-2026-12-30: the connection error screen says what went wrong (SB-9: gone, server error, unreachable with or without a status) and goes away by itself once the page renders (SB-9a); `bin/stub-server` gets `/__fail/<status>`.
+2026-12-30: the connection error screen says what went wrong (SB-9: gone, server error, unreachable with or without a status) and goes away by itself once the page itself has loaded (SB-9a); `bin/stub-server` gets `/__fail/<status>`.
 
 2026-12-30: the Tab Bar's bar title follows the web's hidden headings (`tab-bar.md`, TB-22): a tab's first page shows the tab's name, since the dashboard's `<title>` is "(3) CC"; pushed pages and sheets keep the page title. The Command Center served `nav.main` since `d06ec912` (2026-12-17), the headline hiding since `94873f41` (2026-12-18) and `data-low-quota` since `8ab60e41` (2026-12-20); `tab-bar.md`'s contract drops its "not built yet" notes.
 
