@@ -57,6 +57,8 @@ How the app reads the approves' answers: `needs-you-card.md` NC-19.
   - An App Push answered gone deletes the device (`CompanionApp::Device#delivered`), and with it the Card Device flag. The app registers again on every launch (upsert), so a live device comes back on its next launch.
   - A push-to-start answered gone clears that device's `push_to_start_token` and its Card Device flag; the row stays (`CompanionApp::NeedsYouCard.sync`). The next launch posts the token again, but the Card Device must be picked again in Dashboard Settings.
   - An update token answered gone ends the server's Card row, and the next sync starts a new Card (`CompanionApp::NeedsYouCard.sync`).
+- The server signs with `~/.apns/AuthKey_<KEYID>.p8`, in production only. Without that file it sends nothing, neither a Card push (start, update, end) nor an App Push, and the app can't tell; registering (`POST /native/devices`) still works (`CompanionApp::Apns.configured?`).
+- While the file is missing and a device is registered, Needs you lists the entry `push_key_missing` ("Command Center · iPhone gets no pushes", "The APNs key file is missing"). It goes away once the file is there and is never pushed (not in `ALERT_KINDS`; `CompanionApp::Apns.key_missing?`).
 - The Card's pushes (start by push-to-start, update, end) are the server's alone (NC-7); the app queues the latest update token when `pushTokenUpdates` yields it and on every rotation, then posts it when `cc_device` is ready (NC-3, NC-22).
 
 ## Decisions
@@ -175,3 +177,5 @@ Specification approved 2026-11-07 as written, with its defaulted questions and c
 2026-12-30: the Tab Bar's bar title follows the web's hidden headings (`tab-bar.md`, TB-22): a tab's first page shows the tab's name, since the dashboard's `<title>` is "(3) CC"; pushed pages and sheets keep the page title. The Command Center served `nav.main` since `d06ec912` (2026-12-17), the headline hiding since `94873f41` (2026-12-18) and `data-low-quota` since `8ab60e41` (2026-12-20); `tab-bar.md`'s contract drops its "not built yet" notes.
 
 2026-12-30: the app's spec, stub and checks catch up with the Session Chat's Needs you cards of 2026-12-14 to 29 (Command Center `4da610cc`, `568c9307` options with "Decline all", `a130c15d` a command to run, `52f84c40` an approval, `8cb25b58` a login request). Rewritten: `SB-34`, `SB-35`, `bin/stub-server` (k5, k6, k7), check 15 (`docs/simulator-checks-pushes.md`). No change to what the app does: the web view shows what the server sends. Checked on the simulator against the stub (`SB-34`, `SB-35`). A Work Item of the Orchestrator.
+
+2027-01-01: "APNs" says what the server does without its key file and that Needs you then lists `push_key_missing` (the Command Center's merge `74b5aed08`). Docs only; no change to what the app does.
